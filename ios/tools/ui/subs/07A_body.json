@@ -1,0 +1,8 @@
+{
+  "_comment": "07A BODY (b5_body_settings.html phone 1) with the app's production art: body_male_legs_asleep / body_male_praise replace the h_body_* candidates, coach_mack_idle the h_coach candidate.",
+  "ops": [
+    {"sel": ".figwrap img", "attr": {"src": "{art:body_male_legs_asleep}"}},
+    {"sel": ".goal .pic img", "attr": {"src": "{art:body_male_praise}"}},
+    {"sel": ".say .who img", "attr": {"src": "{art:coach_mack_idle}"}}
+  ]
+}

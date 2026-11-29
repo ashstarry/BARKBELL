@@ -1,0 +1,618 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "widget.sticker.training": {
+      "comment": "Sticker on a training day when the session has no name",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TRAINING DAY"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DÍA DE ENTRENO"
+          }
+        }
+      }
+    },
+    "widget.sticker.impatient": {
+      "comment": "Sticker: afternoon, not trained yet",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TICK TOCK"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TIC TAC"
+          }
+        }
+      }
+    },
+    "widget.sticker.furious": {
+      "comment": "Sticker: evening, not trained (DRILL, SAVAGE)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MOVE IT!"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¡MUÉVETE!"
+          }
+        }
+      }
+    },
+    "widget.sticker.gentle": {
+      "comment": "Sticker: evening, not trained (CHILL)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "STILL TIME"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AÚN HAY TIEMPO"
+          }
+        }
+      }
+    },
+    "widget.sticker.done": {
+      "comment": "Sticker: trained today",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DONE!"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¡HECHO!"
+          }
+        }
+      }
+    },
+    "widget.sticker.rest": {
+      "comment": "Sticker: planned rest day",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "REST DAY"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DESCANSO"
+          }
+        }
+      }
+    },
+    "widget.sticker.shield": {
+      "comment": "Sticker: Rest Shield is on",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SHIELD UP"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ESCUDO ARRIBA"
+          }
+        }
+      }
+    },
+    "widget.sticker.care": {
+      "comment": "Sticker: ended early unwell, or rest chosen after a short night",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "REST UP"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A DESCANSAR"
+          }
+        }
+      }
+    },
+    "widget.sticker.absent": {
+      "comment": "Sticker: planned training days missed in a row (always 2 or more)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ DAYS MISSED"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ DÍAS SIN ENTRENAR"
+          }
+        }
+      }
+    },
+    "widget.sticker.invite": {
+      "comment": "Sticker: before onboarding",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PICK YOUR COACH"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ELIGE TU COACH"
+          }
+        }
+      }
+    },
+    "widget.label.today": {
+      "comment": "Small caps over the session name; %@ is the usual training time",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TODAY · %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HOY · %@"
+          }
+        }
+      }
+    },
+    "widget.label.todayDone": {
+      "comment": "Small caps over the session name after training",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TODAY · DONE"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HOY · HECHO"
+          }
+        }
+      }
+    },
+    "widget.label.next": {
+      "comment": "%@ is the weekday of the next training day",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NEXT · %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SIGUE · %@"
+          }
+        }
+      }
+    },
+    "widget.label.frozen": {
+      "comment": "Small caps while the shield is up",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "STREAK FROZEN"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RACHA CONGELADA"
+          }
+        }
+      }
+    },
+    "widget.label.tap": {
+      "comment": "Small caps before onboarding",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TAP TO START"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TOCA PARA EMPEZAR"
+          }
+        }
+      }
+    },
+    "widget.label.restUp": {
+      "comment": "Big line on shield and excused days",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "REST UP"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A DESCANSAR"
+          }
+        }
+      }
+    },
+    "widget.label.notYet": {
+      "comment": "Lock screen, evening, not trained (DRILL, SAVAGE)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NOT DONE YET"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AÚN SIN ENTRENAR"
+          }
+        }
+      }
+    },
+    "widget.label.stillTime": {
+      "comment": "Lock screen, evening, not trained (CHILL)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "STILL TIME TONIGHT"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AÚN HAY TIEMPO HOY"
+          }
+        }
+      }
+    },
+    "widget.label.streakSafe": {
+      "comment": "Lock screen under SHIELD UP / REST UP",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "STREAK SAFE"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RACHA A SALVO"
+          }
+        }
+      }
+    },
+    "widget.label.done": {
+      "comment": "Lock screen title after training",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DONE"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HECHO"
+          }
+        }
+      }
+    },
+    "widget.label.restDay": {
+      "comment": "Lock screen title on a planned rest day",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "REST DAY"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DÍA DE DESCANSO"
+          }
+        }
+      }
+    },
+    "widget.label.sessionToday": {
+      "comment": "Lock screen line under N DAYS MISSED; %@ is today's session",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ TODAY"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HOY: %@"
+          }
+        }
+      }
+    },
+    "widget.line.invite": {
+      "comment": "Coach balloon before onboarding (draft, no pack line fits)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Four coaches, one job: get you off the couch. Pick yours."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuatro coaches, una misión: sacarte del sillón. Elige el tuyo."
+          }
+        }
+      }
+    },
+    "widget.gallery.name": {
+      "comment": "Widget gallery title",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coach"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coach"
+          }
+        }
+      }
+    },
+    "widget.gallery.description": {
+      "comment": "Widget gallery description",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your coach on your Home Screen. Their mood changes through the day."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu coach en la pantalla de inicio. Su humor cambia a lo largo del día."
+          }
+        }
+      }
+    },
+    "widget.a11y.streak": {
+      "comment": "VoiceOver",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@-day streak"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Racha de %@ días"
+          }
+        }
+      }
+    },
+    "widget.a11y.coach": {
+      "comment": "VoiceOver, %@ is the coach's name",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coach %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coach %@"
+          }
+        }
+      }
+    },
+    "widget.sticker.absentOne": {
+      "comment": "Sticker: one planned training day missed",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 DAY MISSED"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 DÍA SIN ENTRENAR"
+          }
+        }
+      }
+    },
+    "widget.sticker.poked": {
+      "comment": "Sticker for a few minutes after the user pokes the coach on the medium widget",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HEY!"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¡OYE!"
+          }
+        }
+      }
+    },
+    "widget.a11y.poke": {
+      "comment": "VoiceOver name of the poke button on the coach; %@ is the coach's name",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poke %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Darle un toque a %@"
+          }
+        }
+      }
+    },
+    "widget.intent.poke": {
+      "comment": "Shortcut title of the poke action",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poke the coach"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Darle un toque al coach"
+          }
+        }
+      }
+    },
+    "widget.sticker.poked.what": {
+      "comment": "Sticker of the second poke reaction in a row (TASK-014)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WHAT NOW?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Y AHORA QUÉ?"
+          }
+        }
+      }
+    },
+    "widget.sticker.poked.again": {
+      "comment": "Sticker of the third poke reaction in a row (TASK-014)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AGAIN?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿OTRA VEZ?"
+          }
+        }
+      }
+    },
+    "widget.sticker.poked.see": {
+      "comment": "Sticker of the fourth poke reaction in a row (TASK-014)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I SEE YOU"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TE VEO"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

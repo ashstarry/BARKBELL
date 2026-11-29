@@ -1,0 +1,17 @@
+// Copy to Local.xcconfig and enter your personal development team.
+BARKBELL_DEVELOPMENT_TEAM =
+
+// TASK-018: the private iCloud (CloudKit) container. Empty = the local build (no iCloud entitlement, data only on the
+// device). Set it after the container exists in the developer account (see handoff/TASK-018 report), e.g.
+// BARKBELL_ICLOUD_CONTAINER = iCloud.app.barkbell.ios
+BARKBELL_ICLOUD_CONTAINER =
+
+// TASK-019: the admin ("cheat") build keeps its own data and syncs only when this is set to its own container.
+BARKBELL_ADMIN_ICLOUD_CONTAINER =
+
+// TASK-014: the coach's notifications as text messages (the coach's face as the sender, Communication Notifications).
+// Off (empty) by default: every nudge, forgotten-workout notice and rest-over alert is then an ordinary notification
+// from the coach (the coach's name, the line, the mood picture, the quick replies). Before setting YES, turn on the
+// "Communication Notifications" capability for the app's identifier in the developer account (Certificates,
+// Identifiers & Profiles → Identifiers → the app → Capabilities), then build again. Exactly YES; anything else is off.
+BARKBELL_COACH_MESSAGES =

@@ -1,0 +1,6 @@
+{
+  "_comment": "04C week reveal with the duffel art.",
+  "ops": [
+    {"sel": ".gift img", "attr": {"src": "{ios}/../assets/production/images/02_keyart/loot_duffel.png"}}
+  ]
+}

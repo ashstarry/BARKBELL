@@ -1,0 +1,9 @@
+{
+  "_comment": "Screen 07B LOG (b5_plan_log.html phone 2). App art (coach_mack_avatar face crop, card_001_barkbell_alpha). November 2026 has 30 days: the 29th and 30th are added as a fifth row. The perfect-month line is the production copy (log.perfect_month.sub), its second sentence in the mockup's yellow.",
+  "ops": [
+    {"sel": ".say .who img", "attr": {"src": "{art:coach_mack_avatar}"}, "style": "width:100%;height:100%;margin:0;object-fit:cover;display:block"},
+    {"sel": ".detail img", "attr": {"src": "{art:card_001_barkbell_alpha}"}},
+    {"sel": ".cal .d:nth-child(28)", "after": "<div class=\"d\"><i>29</i></div><div class=\"d\"><i>30</i></div>"},
+    {"sel": ".perfect b", "html": "3 of 4 weeks clean. <i>Clear all four for a Gold Pack.</i>"}
+  ]
+}

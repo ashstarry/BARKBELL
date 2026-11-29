@@ -1,0 +1,411 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+name: BARKBELL
+options:
+  # TASK-019: Admin = Release (optimised, no DEBUG) + the admin flavour (tools/release/Admin.xcconfig).
+  # Keep Debug first: xcodebuild and the existing scripts use it by default.
+  defaultConfig: Debug
+  deploymentTarget:
+    iOS: '17.0'
+    watchOS: '10.0'
+  developmentLanguage: en
+  knownRegions: [en, es, Base]
+packages:
+  DesignSystem:
+    path: Packages/DesignSystem
+  BarkbellData:
+    path: Packages/BarkbellData
+  CardEngine:
+    path: Packages/CardEngine
+  CoachDirector:
+    path: Packages/CoachDirector
+  OpenGymCore:
+    path: Packages/OpenGymCore
+  ImportKit:
+    path: Packages/ImportKit
+  WatchLink:
+    path: Packages/WatchLink
+configs:
+  Debug: debug
+  Release: release
+  Admin: release
+# TASK-019: tools/release/Flavor.xcconfig (included by both) is the one source of every identifier of both flavours.
+configFiles:
+  Debug: tools/release/Signing.xcconfig
+  Release: tools/release/Signing.xcconfig
+  Admin: tools/release/Admin.xcconfig
+settings:
+  base:
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: "$(BARKBELL_DEVELOPMENT_TEAM)"
+    SWIFT_VERSION: '5.0'
+    IPHONEOS_DEPLOYMENT_TARGET: '17.0'
+    TARGETED_DEVICE_FAMILY: '1'
+    # This shell declares no App Intents. Enable metadata extraction with the first intent.
+    LM_SKIP_METADATA_EXTRACTION: YES
+    # 1.0 everywhere: the App Store refuses an upload whose watch app or extension carries another version than the app.
+    MARKETING_VERSION: '1.0'
+    CURRENT_PROJECT_VERSION: '1'
+targets:
+  BARKBELL:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+        excludes: ["**/STATUS.md", STATUS.md, ShellTests, AppTests, AdminTests, Admin/Watch, Admin/WatchAdminIcon.xcassets, Resources/Fonts, Resources/Content, Resources/VoicePacks, Resources/Sounds, Resources/PrivacyInfo.xcprivacy, Resources/Notices, Barkbell.entitlements, BarkbellCloud.entitlements, BarkbellMessages.entitlements, BarkbellCloudMessages.entitlements, Info.plist, InfoCloud.plist]
+      - path: Shared
+      # TASK-019: the flavour's identifiers and the app clock.
+      - path: Identity
+      # WATCH-002: the watch team's phone-side host and the transport it shares with the watch app.
+      - path: Watch/PhoneSide
+      - path: Watch/Shared
+      # Bundled: line packs, notification sounds, the starter voice, the pack index and the workout music
+      # (`music/*.m4a`, 2026-11-29) (sync_content.py).
+      - path: App/Resources/Content
+        optional: true
+        type: folder
+        buildPhase: resources
+      # TASK-013: the eight full voice packs, one On-Demand Resources tag each (App Store hosted; Debug embeds them).
+      - path: App/Resources/VoicePacks/mack-en
+        optional: true
+        type: folder
+        buildPhase: resources
+        resourceTags: [voice-mack-en]
+      - path: App/Resources/VoicePacks/mack-es
+        optional: true
+        type: folder
+        buildPhase: resources
+        resourceTags: [voice-mack-es]
+      - path: App/Resources/VoicePacks/roxie-en
+        optional: true
+        type: folder
+        buildPhase: resources
+        resourceTags: [voice-roxie-en]
+      - path: App/Resources/VoicePacks/roxie-es
+        optional: true
+        type: folder
+        buildPhase: resources
+        resourceTags: [voice-roxie-es]
+      - path: App/Resources/VoicePacks/rocco-en
+        optional: true
+        type: folder
+        buildPhase: resources
+        resourceTags: [voice-rocco-en]
+      - path: App/Resources/VoicePacks/rocco-es
+        optional: true
+        type: folder
+        buildPhase: resources
+        resourceTags: [voice-rocco-es]
+      - path: App/Resources/VoicePacks/vera-en
+        optional: true
+        type: folder
+        buildPhase: resources
+        resourceTags: [voice-vera-en]
+      - path: App/Resources/VoicePacks/vera-es
+        optional: true
+        type: folder
+        buildPhase: resources
+        resourceTags: [voice-vera-es]
+      # TASK-021: the sound effects, `Sounds/<name>.caf` (git-ignored: the real files or the stand-ins written by
+      # tools/sound/synth_placeholders.py). A folder reference, so files dropped in later are bundled without a new
+      # generate. The folder itself is in git (`.gitkeep`): a clean clone builds with it empty, and a missing file
+      # plays as silence. (The build needs the folder to exist; `optional` only spares `xcodegen generate`.)
+      - path: App/Resources/Sounds
+        optional: true
+        type: folder
+        buildPhase: resources
+      - path: App/Resources/PrivacyInfo.xcprivacy
+        buildPhase: resources
+      - path: App/Resources/Notices
+        type: folder
+        buildPhase: resources
+      - path: App/Resources/Fonts
+        type: folder
+        buildPhase: resources
+      # TASK-019: the admin panel's screen browser lists these (excluded from the normal Release app).
+      - path: tools/gallery/fixtures.txt
+        buildPhase: resources
+      # TASK-019: the sample CSV the admin panel imports (excluded from the normal Release app).
+      - path: App/AppTests/UI/import_sample_hevy.csv
+        buildPhase: resources
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "1"
+        PRODUCT_BUNDLE_IDENTIFIER: "$(BARKBELL_BUNDLE_ID)"
+        # TASK-018: two build variants chosen by BARKBELL_ICLOUD_CONTAINER (git-ignored ios/Local.xcconfig); TASK-019:
+        # through BARKBELL_CLOUD_CONTAINER, which is that setting in the normal flavour and BARKBELL_ADMIN_ICLOUD_CONTAINER
+        # (empty unless set) in the admin flavour.
+        # Empty (the default): "Local" — Barkbell.entitlements, the app as before TASK-018 (TASK-032: both Info files
+        # declare the audio background mode for the coach's voice with the screen locked, see LockedVoice.swift).
+        # Set: "Cloud" — BarkbellCloud.entitlements (CloudKit container + push) and the remote-notification
+        # background mode (App/InfoCloud.plist). The trick: an unset BARKBELL_CLOUD_VARIANT_<container> falls back to "Cloud", while the
+        # empty container hits BARKBELL_CLOUD_VARIANT_ = Local.
+        BARKBELL_CLOUD_VARIANT_: Local
+        BARKBELL_CLOUD_VARIANT: "$(BARKBELL_CLOUD_VARIANT_$(BARKBELL_CLOUD_CONTAINER:identifier):default=Cloud)"
+        BARKBELL_ENTITLEMENTS_Local: App/Barkbell.entitlements
+        BARKBELL_ENTITLEMENTS_Cloud: App/BarkbellCloud.entitlements
+        # TASK-014: the coach texts you (Communication Notifications) is opt-in, so a default build never asks the
+        # developer account for a capability it may not have: BARKBELL_COACH_MESSAGES = YES (ios/Local.xcconfig) picks
+        # the same two files plus `com.apple.developer.usernotifications.communication`. Any other value (empty, the
+        # default) picks the files above. The app reads the choice from Info.plist (BarkbellCoachMessages) and falls
+        # back to an ordinary notification from the coach without it.
+        BARKBELL_MESSAGES_SUFFIX_YES: Messages
+        BARKBELL_MESSAGES_SUFFIX: "$(BARKBELL_MESSAGES_SUFFIX_$(BARKBELL_COACH_MESSAGES:identifier))"
+        BARKBELL_ENTITLEMENTS_LocalMessages: App/BarkbellMessages.entitlements
+        BARKBELL_ENTITLEMENTS_CloudMessages: App/BarkbellCloudMessages.entitlements
+        # App/InfoCloud.plist = App/Info.plist + the container key (read by CloudConfiguration) and the background mode;
+        # keep the two identical otherwise.
+        BARKBELL_INFOPLIST_Local: App/Info.plist
+        BARKBELL_INFOPLIST_Cloud: App/InfoCloud.plist
+        CODE_SIGN_ENTITLEMENTS: "$(BARKBELL_ENTITLEMENTS_$(BARKBELL_CLOUD_VARIANT)$(BARKBELL_MESSAGES_SUFFIX))"
+        INFOPLIST_FILE: "$(BARKBELL_INFOPLIST_$(BARKBELL_CLOUD_VARIANT))"
+        INFOPLIST_KEY_NSHealthUpdateUsageDescription: "Save your finished workouts to Apple Health, and let your coach speak during a workout while your phone is locked."
+        INFOPLIST_KEY_NSHealthShareUsageDescription: "Read sleep and watch heart rate to check last night’s sleep before training."
+        INFOPLIST_KEY_NSSupportsLiveActivities: YES
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_UIUserInterfaceStyle: Dark
+        INFOPLIST_KEY_CFBundleDisplayName: "$(BARKBELL_DISPLAY_NAME)"
+        SUPPORTS_MACCATALYST: NO
+        SWIFT_EMIT_LOC_STRINGS: NO
+        ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: NO
+        # Settings → App icon: the main icon, the free and earned ones (`Features/Settings/AppIcons.swift`), and the four
+        # mood icons (not in the picker; `AppIconMood`).
+        # TASK-019: AppIconAdmin (App/Admin/AdminIcon.xcassets, drawn by tools/release/admin_icon.py) in the admin flavour.
+        ASSETCATALOG_COMPILER_APPICON_NAME: "$(BARKBELL_APPICON)"
+        # TASK-016: the lock-screen logger's keys are App Intents (`Shared/LockLoggerIntents.swift`) performed in the
+        # app's process; the app needs their metadata, and `BARKBELL_APP` lets the shared file reach `LiveWorkout`.
+        # TASK-019: plus the flavour's condition (BARKBELL_ADMIN in the Admin configuration, nothing otherwise). Release
+        # and Admin take this base value; Debug sets its own below and must repeat BARKBELL_APP.
+        LM_SKIP_METADATA_EXTRACTION: NO
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) BARKBELL_APP $(BARKBELL_FLAVOR_CONDITIONS)"
+        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: "AppIconBlackout AppIconLimeDog AppIconDay7 AppIconDay30 AppIconDay100 AppIconDay365 AppIconPerfectMonth AppIconLegendary AppIconMoodProud AppIconMoodSad AppIconMoodDusty AppIconMoodFurious"
+        # TASK-013: tagged resources become asset packs (the Xcode default for iOS apps, stated here on purpose).
+        ENABLE_ON_DEMAND_RESOURCES: YES
+      configs:
+        # The paired-simulator rig (tools/watchwire/run_scenarios.sh) builds with BARKBELL_WATCH_LAB=WATCH_LAB;
+        # every other build leaves it empty, so the phone app never carries the watch lab code.
+        Debug:
+          # BARKBELL_APP again: a config-level value replaces the base one (TASK-016 intents, see above).
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) DEBUG $(BARKBELL_WATCH_LAB) BARKBELL_APP"
+          # Debug carries the voice packs inside the app (OnDemandResources/), so simulator runs and UI tests have
+          # them without an asset-pack server. Release leaves them out for the App Store to host.
+          EMBED_ASSET_PACKS_IN_PRODUCT_BUNDLE: YES
+        # TASK-019: the normal Release app carries neither the admin icon nor the fixture list (check_flavors.sh).
+        Release:
+          EXCLUDED_SOURCE_FILE_NAMES: "fixtures.txt import_sample_hevy.csv AdminIcon.xcassets Admin*.swift FixtureRouter.swift"
+    dependencies:
+      - target: BarkbellWidgets
+        embed: true
+      - target: BarkbellWatch
+        embed: true
+      - package: DesignSystem
+      - package: BarkbellData
+      - package: CardEngine
+      - package: CoachDirector
+      - package: OpenGymCore
+      - package: ImportKit
+      - package: WatchLink
+        product: WatchLink
+    # TASK-018: the entitlements are the two static files above (App/Barkbell.entitlements, the local build, keeps the
+    # app group and HealthKit it always had; App/BarkbellCloud.entitlements adds the private CloudKit container and
+    # push). HealthKit data never syncs: it stays in the device-only store.
+  BarkbellWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Shared
+      - path: Identity
+      - path: Widgets
+        excludes: [Info.plist, Widgets.entitlements, PrivacyInfo.xcprivacy]
+      - path: Widgets/PrivacyInfo.xcprivacy
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: "$(BARKBELL_WIDGETS_BUNDLE_ID)"
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) $(BARKBELL_FLAVOR_CONDITIONS)"
+        INFOPLIST_FILE: Widgets/Info.plist
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGN_ENTITLEMENTS: Widgets/Widgets.entitlements
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        # The coach widget's poke button is an App Intent: the extension needs its metadata.
+        LM_SKIP_METADATA_EXTRACTION: NO
+        ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: NO
+  # WATCH-002: the two watch targets of ios/Watch/project.yml (identifiers, App Group, HealthKit, background mode and
+  # URL scheme as there; Debug carries the watch team's lab code like their project, Release never does).
+  BarkbellWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - Watch/App
+      - Watch/Diagnostics
+      - Watch/Shared
+      - Watch/Engine
+      - Watch/Models
+      - Watch/Screens
+      - WatchWidgets/Looks.swift
+      # TASK-019: the flavour's identifiers; the admin list and the admin watch icon (admin flavour only, by #if).
+      - Identity/BuildIdentity.swift
+      - App/Admin/Watch
+      - App/Admin/WatchAdminIcon.xcassets
+      - path: App/Resources/Fonts/Anton-Regular.ttf
+        buildPhase: resources
+      - path: App/Resources/Fonts/Bangers-Regular.ttf
+        buildPhase: resources
+      - path: App/Resources/Fonts/BarlowCondensed-SemiBold.ttf
+        buildPhase: resources
+      - path: App/Resources/Fonts/BarlowCondensed-Bold.ttf
+        buildPhase: resources
+      - path: App/Resources/Fonts/BarlowCondensed-ExtraBold.ttf
+        buildPhase: resources
+      - path: App/Resources/Fonts/BarlowCondensed-ExtraBoldItalic.ttf
+        buildPhase: resources
+      - path: App/Resources/Fonts/JetBrainsMono-Variable.ttf
+        buildPhase: resources
+    settings:
+      base:
+        SWIFT_VERSION: "6.0"
+        OTHER_LDFLAGS: "$(inherited) -framework AppIntents"
+        WATCHOS_DEPLOYMENT_TARGET: "10.0"
+        ENABLE_USER_SCRIPT_SANDBOXING: YES
+        GENERATE_INFOPLIST_FILE: YES
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: 1
+        PRODUCT_BUNDLE_IDENTIFIER: "$(BARKBELL_WATCH_BUNDLE_ID)"
+        INFOPLIST_KEY_CFBundleDisplayName: "$(BARKBELL_DISPLAY_NAME)"
+        INFOPLIST_KEY_WKCompanionAppBundleIdentifier: "$(BARKBELL_BUNDLE_ID)"
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) $(BARKBELL_FLAVOR_CONDITIONS)"
+        ASSETCATALOG_COMPILER_APPICON_NAME: "$(BARKBELL_APPICON)"
+        INFOPLIST_KEY_WKApplication: YES
+        INFOPLIST_KEY_NSHealthShareUsageDescription: Read live heart rate and active energy.
+        INFOPLIST_KEY_NSHealthUpdateUsageDescription: Save your workout.
+        TARGETED_DEVICE_FAMILY: "4"
+        SKIP_INSTALL: YES
+        INFOPLIST_FILE: Watch/App/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Watch/App/Watch.entitlements
+      configs:
+        Debug:
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) DEBUG WATCH_LAB"
+        Release:
+          EXCLUDED_SOURCE_FILE_NAMES: "WatchAdminIcon.xcassets AdminWatchList.swift"
+    dependencies:
+      - package: WatchLink
+        product: WatchLink
+      - target: BarkbellWatchWidgets
+  BarkbellWatchWidgets:
+    type: app-extension
+    platform: watchOS
+    dependencies:
+      - package: WatchLink
+        product: WatchLink
+    sources:
+      - WatchWidgets
+      - Watch/Screens/Kit
+      - Watch/Screens/Art.xcassets
+      - Identity/BuildIdentity.swift
+      - path: App/Resources/Fonts/Anton-Regular.ttf
+        buildPhase: resources
+      - path: App/Resources/Fonts/Bangers-Regular.ttf
+        buildPhase: resources
+      - path: App/Resources/Fonts/BarlowCondensed-SemiBold.ttf
+        buildPhase: resources
+      - path: App/Resources/Fonts/BarlowCondensed-Bold.ttf
+        buildPhase: resources
+      - path: App/Resources/Fonts/BarlowCondensed-ExtraBold.ttf
+        buildPhase: resources
+      - path: App/Resources/Fonts/BarlowCondensed-ExtraBoldItalic.ttf
+        buildPhase: resources
+      - path: App/Resources/Fonts/JetBrainsMono-Variable.ttf
+        buildPhase: resources
+    settings:
+      base:
+        SWIFT_VERSION: "6.0"
+        OTHER_LDFLAGS: "$(inherited) -framework AppIntents"
+        WATCHOS_DEPLOYMENT_TARGET: "10.0"
+        ENABLE_USER_SCRIPT_SANDBOXING: YES
+        GENERATE_INFOPLIST_FILE: YES
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: 1
+        PRODUCT_BUNDLE_IDENTIFIER: "$(BARKBELL_WATCH_WIDGETS_BUNDLE_ID)"
+        INFOPLIST_KEY_CFBundleDisplayName: "$(BARKBELL_DISPLAY_NAME)"
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) $(BARKBELL_FLAVOR_CONDITIONS)"
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        INFOPLIST_FILE: WatchWidgets/Info.plist
+        CODE_SIGN_ENTITLEMENTS: WatchWidgets/Widgets.entitlements
+      configs:
+        Debug:
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) DEBUG WATCH_LAB"
+  AppTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: tools/gallery/fixtures.txt
+        buildPhase: resources
+      - path: App/AppTests/Unit
+      - path: App/AppTests/Fixtures/task004_cases.json
+        buildPhase: resources
+    dependencies:
+      - target: BARKBELL
+      # WATCH-002: the conformance suite. Test-only; never linked into the app.
+      - package: WatchLink
+        product: WatchLinkLab
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: "$(BARKBELL_BUNDLE_ID).tests"
+        GENERATE_INFOPLIST_FILE: YES
+  ShellUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: App/ShellTests
+      - path: App/AppTests/UI
+      - path: tools/gallery/fixtures.txt
+        buildPhase: resources
+    dependencies:
+      - target: BARKBELL
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: "$(BARKBELL_BUNDLE_ID).shelltests"
+        GENERATE_INFOPLIST_FILE: YES
+  # TASK-019: the admin build's UI test (scheme BARKBELL-Admin; run under the shared UI lock).
+  AdminUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: App/AdminTests/UI
+    dependencies:
+      - target: BARKBELL
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: "$(BARKBELL_BUNDLE_ID).admintests"
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  BARKBELL:
+    build:
+      targets:
+        BARKBELL: all
+    test:
+      targets: [AppTests, ShellUITests]
+  # TASK-019: the admin ("cheat") app: Release-optimised with BARKBELL_ADMIN, its own ids, name, icon and data.
+  BARKBELL-Admin:
+    build:
+      targets:
+        BARKBELL: all
+    run:
+      config: Admin
+    test:
+      config: Admin
+      targets: [AdminUITests]
+    profile:
+      config: Admin
+    analyze:
+      config: Admin
+    archive:
+      config: Admin
+  BarkbellWatch:
+    build:
+      targets:
+        BarkbellWatch: all

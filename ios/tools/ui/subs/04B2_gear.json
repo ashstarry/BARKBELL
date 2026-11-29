@@ -1,0 +1,183 @@
+{
+ "_comment": "04B-2 gear grid with the app's gear art; the panel moves down 14 pt with the status area.",
+ "ops": [
+  {
+   "sel": ".gear-row:nth-child(1) .gear-tile:nth-child(1) img",
+   "attr": {
+    "src": "{art:gear_barbell_rack}"
+   }
+  },
+  {
+   "sel": ".gear-row:nth-child(1) .gear-tile:nth-child(2) img",
+   "attr": {
+    "src": "{art:gear_smith}"
+   }
+  },
+  {
+   "sel": ".gear-row:nth-child(1) .gear-tile:nth-child(3) img",
+   "attr": {
+    "src": "{art:gear_kettlebells}"
+   }
+  },
+  {
+   "sel": ".gear-row:nth-child(1) .gear-tile:nth-child(4) img",
+   "attr": {
+    "src": "{art:gear_cables}"
+   }
+  },
+  {
+   "sel": ".gear-row:nth-child(1) .gear-tile:nth-child(5) img",
+   "attr": {
+    "src": "{art:gear_pullup_bar}"
+   }
+  },
+  {
+   "sel": ".gear-row:nth-child(2) .gear-tile:nth-child(1) img",
+   "attr": {
+    "src": "{art:gear_leg_press}"
+   }
+  },
+  {
+   "sel": ".gear-row:nth-child(2) .gear-tile:nth-child(2) img",
+   "attr": {
+    "src": "{art:gear_hack_squat}"
+   }
+  },
+  {
+   "sel": ".gear-row:nth-child(2) .gear-tile:nth-child(3) img",
+   "attr": {
+    "src": "{art:gear_squat_machine}"
+   }
+  },
+  {
+   "sel": ".gear-row:nth-child(2) .gear-tile:nth-child(4) img",
+   "attr": {
+    "src": "{art:gear_belt_squat}"
+   }
+  },
+  {
+   "sel": ".gear-row:nth-child(2) .gear-tile:nth-child(5) img",
+   "attr": {
+    "src": "{art:gear_hip_thrust}"
+   }
+  },
+  {
+   "sel": ".gear-row:nth-child(3) .gear-tile:nth-child(1) img",
+   "attr": {
+    "src": "{art:gear_leg_extension}"
+   }
+  },
+  {
+   "sel": ".gear-row:nth-child(3) .gear-tile:nth-child(2) img",
+   "attr": {
+    "src": "{art:gear_leg_curl}"
+   }
+  },
+  {
+   "sel": ".gear-row:nth-child(3) .gear-tile:nth-child(3) img",
+   "attr": {
+    "src": "{art:gear_calf_raise}"
+   }
+  },
+  {
+   "sel": ".gear-row:nth-child(3) .gear-tile:nth-child(4) img",
+   "attr": {
+    "src": "{art:gear_hip_abductor}"
+   }
+  },
+  {
+   "sel": ".gear-row:nth-child(3) .gear-tile:nth-child(5) img",
+   "attr": {
+    "src": "{art:gear_glute_kickback}"
+   }
+  },
+  {
+   "sel": ".gear-row:nth-child(4) .gear-tile:nth-child(1) img",
+   "attr": {
+    "src": "{art:gear_chest_press}"
+   }
+  },
+  {
+   "sel": ".gear-row:nth-child(4) .gear-tile:nth-child(2) img",
+   "attr": {
+    "src": "{art:gear_pec_deck}"
+   }
+  },
+  {
+   "sel": ".gear-row:nth-child(4) .gear-tile:nth-child(3) img",
+   "attr": {
+    "src": "{art:gear_shoulder_press}"
+   }
+  },
+  {
+   "sel": ".gear-row:nth-child(4) .gear-tile:nth-child(4) img",
+   "attr": {
+    "src": "{art:gear_lateral_raise}"
+   }
+  },
+  {
+   "sel": ".gear-row:nth-child(4) .gear-tile:nth-child(5) img",
+   "attr": {
+    "src": "{art:gear_dip_machine}"
+   }
+  },
+  {
+   "sel": ".gear-row:nth-child(5) .gear-tile:nth-child(1) img",
+   "attr": {
+    "src": "{art:gear_lat_pulldown}"
+   }
+  },
+  {
+   "sel": ".gear-row:nth-child(5) .gear-tile:nth-child(2) img",
+   "attr": {
+    "src": "{art:gear_seated_row}"
+   }
+  },
+  {
+   "sel": ".gear-row:nth-child(5) .gear-tile:nth-child(3) img",
+   "attr": {
+    "src": "{art:gear_tbar_row}"
+   }
+  },
+  {
+   "sel": ".gear-row:nth-child(5) .gear-tile:nth-child(4) img",
+   "attr": {
+    "src": "{art:gear_biceps_curl}"
+   }
+  },
+  {
+   "sel": ".gear-row:nth-child(5) .gear-tile:nth-child(5) img",
+   "attr": {
+    "src": "{art:gear_back_extension}"
+   }
+  },
+  {
+   "sel": ".gear-row:nth-child(6) .gear-tile:nth-child(1) img",
+   "attr": {
+    "src": "{art:gear_bands}"
+   }
+  },
+  {
+   "sel": ".gear-row:nth-child(6) .gear-tile:nth-child(2) img",
+   "attr": {
+    "src": "{art:gear_assisted_pullup}"
+   }
+  },
+  {
+   "sel": ".gear-row:nth-child(6) .gear-tile:nth-child(3) img",
+   "attr": {
+    "src": "{art:gear_ab_machine}"
+   }
+  },
+  {
+   "sel": ".gear-row:nth-child(6) .gear-tile:nth-child(4) img",
+   "attr": {
+    "src": "{art:gear_sled}"
+   }
+  },
+  {
+   "sel": ".gear-panel",
+   "style": "top:85px"
+  }
+ ]
+}

@@ -1,0 +1,21 @@
+{
+ "_comment": "Results beat 1 (b3_detail_result.html phone 2). App copy where it differs on purpose: catalogue exercise name (sentence case), caption 'THE WORKOUT', 'Last time' (no week claim).",
+ "ops": [
+  {
+   "sel": ".beats span",
+   "text": "THU · THE WORKOUT"
+  },
+  {
+   "sel": ".prrow b",
+   "text": "Barbell squat · 205 × 8"
+  },
+  {
+   "sel": ".prrow div span",
+   "text": "Last time: 195 × 8"
+  },
+  {
+   "sel": ".ask p",
+   "html": "Barbell squat goal hit. <i>Add 10 lb</i> next time?"
+  }
+ ]
+}

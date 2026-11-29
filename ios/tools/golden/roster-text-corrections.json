@@ -1,0 +1,61 @@
+{
+  "0175": {
+    "reason": "The upstream steps kneel facing away from the pulley with the rope behind the head; the cable crunch is done facing the stack with the rope beside the head, as BARKBELL's picture shows.",
+    "english": {
+      "sourceSHA256": "9446b0d6b32da5bfec791a50505f05ae2f845a37b131e7a9beec2a7f8efd2c44",
+      "instructions": [
+        "Attach a rope handle to a high pulley and kneel down facing the machine.",
+        "Hold the rope with both hands and keep the ends beside your head, elbows pointing down.",
+        "Keeping your hips stationary, flex your waist and crunch your torso down towards your thighs.",
+        "Pause for a moment at the bottom, then slowly return to the starting position.",
+        "Repeat for the desired number of repetitions."
+      ]
+    },
+    "spanish": {
+      "sourceSHA256": "aff66494d876fe7d9f81229e78256f73e86c40140f7df813e4d430ad8b34016c",
+      "instructions": [
+        "Sujeta una agarradera de cuerda a una polea alta y ponte de rodillas frente a la máquina.",
+        "Sujeta la cuerda con ambas manos y mantén los extremos a los lados de la cabeza, con los codos hacia abajo.",
+        "Manteniendo las caderas inmóviles, flexiona la cintura y encoge el torso hacia los muslos.",
+        "Haz una pausa por un momento en la parte inferior, luego regresa lentamente a la posición inicial.",
+        "Repite el número de repeticiones deseado."
+      ]
+    }
+  },
+  "0648": {
+    "reason": "Safe set-up for an Olympic lift: the first step is one of the three cues on the exercise screen, so it names the bar over mid-foot, a hip-width pulling stance and a flat back.",
+    "english": {
+      "sourceSHA256": "fe916c149a1532ba5cf16d437f0848c9992eb998b1d43d5d8f353b0bc654810b",
+      "instructions": [
+        "Start with the barbell on the ground over your mid-foot, feet hip-width apart, back flat and chest up.",
+        "Bend down and grip the barbell with an overhand grip, slightly wider than shoulder-width apart.",
+        "Keep your back straight and chest up as you lift the barbell off the ground, extending your hips and knees.",
+        "As the barbell reaches your mid-thigh, explosively pull it upwards, shrugging your shoulders and pulling your elbows high and to the sides.",
+        "As the barbell reaches its highest point, quickly drop underneath it, rotating your elbows around and catching the barbell on your shoulders in a front squat position.",
+        "Stand up with the barbell, fully extending your hips and knees.",
+        "Lower the barbell back down to the starting position, keeping control of the weight throughout the movement.",
+        "Repeat for the desired number of repetitions."
+      ]
+    },
+    "spanish": {
+      "sourceSHA256": "c51e38eefaf3f453719ef0905a8954fd8cf7dc1f4e43409d892ece9cfe1e897c",
+      "instructions": [
+        "Comienza con la barra en el suelo sobre la mitad del pie, los pies al ancho de la cadera, la espalda plana y el pecho arriba.",
+        "Agáchate y agarra la barra con un agarre prono, un poco más separado que la anchura de los hombros.",
+        "Mantén la espalda recta y el pecho hacia arriba al levantar la barra del suelo, extendiendo las caderas y las rodillas.",
+        "Cuando la barra llegue a la mitad del muslo, tira de ella explosivamente hacia arriba, encogiendo los hombros y llevando los codos hacia arriba y hacia los lados.",
+        "Cuando la barra alcance su punto más alto, baja rápidamente debajo de ella, rotando los codos y atrapando la barra sobre los hombros en una posición de sentadilla frontal.",
+        "Ponte de pie con la barra, extendiendo completamente las caderas y las rodillas.",
+        "Baja la barra de nuevo a la posición inicial, manteniendo el control del peso durante todo el movimiento.",
+        "Repite el número de repeticiones deseado."
+      ]
+    }
+  },
+  "0327": {
+    "reason": "The upstream Spanish name is identical to dumbbell bent over row 0293; the incline-bench row gets a name that says where it is done.",
+    "spanishName": {
+      "source": "remo inclinado con mancuernas",
+      "name": "remo con mancuernas en banco inclinado"
+    }
+  }
+}

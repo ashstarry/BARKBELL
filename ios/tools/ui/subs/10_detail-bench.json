@@ -1,0 +1,39 @@
+{
+  "_comment": "10 exercise detail with the app's bench art (3:2, so the panel takes .art.one, not .sq), the catalogue's muscles and the app's own cue, note and button copy.",
+  "ops": [
+    {
+      "sel": ".art.one",
+      "removeClass": "sq"
+    },
+    {
+      "sel": ".art.one img",
+      "attr": {
+        "src": "{art:ex_barbell_bench_press}"
+      }
+    },
+    {
+      "sel": ".cues li:nth-child(1) div",
+      "html": "<b>Pin your shoulders</b>Blades down and back, feet planted."
+    },
+    {
+      "sel": ".cues li:nth-child(2) div",
+      "html": "<b>Touch, don’t bounce</b>Lower the bar to mid-chest under control."
+    },
+    {
+      "sel": ".cues li:nth-child(3) div",
+      "html": "<b>Drive up and back</b>Keep your wrists stacked over your elbows."
+    },
+    {
+      "sel": ".dhead .mus",
+      "text": "Pectorals · Triceps"
+    },
+    {
+      "sel": ".scrawl",
+      "text": "18 days since you last did this. — M."
+    },
+    {
+      "sel": ".ytbtn",
+      "html": "<svg class=\"ico\"><use href=\"#i-ext\"/></svg>Watch a demo video"
+    }
+  ]
+}

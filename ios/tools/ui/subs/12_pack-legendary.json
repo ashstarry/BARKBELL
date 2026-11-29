@@ -1,0 +1,20 @@
+{
+ "_comment": "Pack opening (b4_cards.html phone 2) with the app's card and pack art. The absolute stage is moved down 14 pt: its top-anchored pieces sit under the device's 62 pt safe area instead of the mockup's 48 pt status row; bottom-anchored ones stay. App copy: 'Flip the next card', 'Star-up ready'.",
+ "ops": [
+  {
+   "sel": ".fan3 .c2 img",
+   "attr": {
+    "src": "{art:card_002_squat_titan}"
+   }
+  },
+  {
+   "sel": ".stage > .btn",
+   "html": "Flip the next card <svg class=\"ico\" style=\"width:24px;height:24px;stroke-width:3\"><use href=\"#i-arrow\"/></svg>"
+  },
+  {
+   "sel": ".plate .sticker",
+   "text": "Star-up ready"
+  }
+ ],
+ "css": ".stage{top:14px!important}"
+}

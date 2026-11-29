@@ -1,0 +1,4925 @@
+[
+ {
+  "id": "001",
+  "slug": "barkbell-alpha",
+  "name": {
+   "en": "Barkbell Alpha",
+   "es": "Alfa del Hierro"
+  },
+  "rarity": "legendary",
+  "trait": "blitz",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "times",
+     "amount": 2.0,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "zeroOvertime"
+       }
+      },
+      "minimum": 1
+     }
+    }
+   ],
+   "2": [
+    {
+     "kind": "times",
+     "amount": 3.0,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "zeroOvertime"
+       }
+      },
+      "minimum": 1
+     }
+    }
+   ],
+   "3": [
+    {
+     "kind": "times",
+     "amount": 4.5,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "zeroOvertime"
+       }
+      },
+      "minimum": 1
+     }
+    },
+    {
+     "kind": "extraPack",
+     "amount": 1,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "zeroOvertime"
+       }
+      },
+      "minimum": 1
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "002",
+  "slug": "squat-titan",
+  "name": {
+   "en": "Squat Titan",
+   "es": "Titán de la Sentadilla"
+  },
+  "rarity": "legendary",
+  "trait": "leg",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "flat",
+     "amount": 400.0,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "movements": [
+          "squat"
+         ]
+        }
+       }
+      },
+      "minimum": 1
+     },
+     "perUnits": 1
+    },
+    {
+     "kind": "times",
+     "amount": 1.8,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "movements": [
+          "squat"
+         ]
+        }
+       }
+      },
+      "minimum": 1
+     }
+    }
+   ],
+   "2": [
+    {
+     "kind": "flat",
+     "amount": 800.0,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "movements": [
+          "squat"
+         ]
+        }
+       }
+      },
+      "minimum": 1
+     },
+     "perUnits": 1
+    },
+    {
+     "kind": "times",
+     "amount": 3.0,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "movements": [
+          "squat"
+         ]
+        }
+       }
+      },
+      "minimum": 1
+     }
+    }
+   ],
+   "3": [
+    {
+     "kind": "flat",
+     "amount": 1500.0,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "movements": [
+          "squat"
+         ]
+        }
+       }
+      },
+      "minimum": 1
+     },
+     "perUnits": 1
+    },
+    {
+     "kind": "times",
+     "amount": 5.0,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "movements": [
+          "squat"
+         ]
+        }
+       }
+      },
+      "minimum": 1
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "003",
+  "slug": "incline-phantom",
+  "name": {
+   "en": "Incline Phantom",
+   "es": "Fantasma de la Pendiente"
+  },
+  "rarity": "legendary",
+  "trait": "cardio",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "times",
+     "amount": 1.8,
+     "condition": {
+      "metric": {
+       "cardioMinutes": {
+        "anyOf": [
+         {
+          "minimumIncline": 10
+         },
+         {
+          "kinds": [
+           "stairs"
+          ]
+         }
+        ]
+       }
+      },
+      "minimum": 15
+     }
+    }
+   ],
+   "2": [
+    {
+     "kind": "times",
+     "amount": 2.8,
+     "condition": {
+      "metric": {
+       "cardioMinutes": {
+        "anyOf": [
+         {
+          "minimumIncline": 10
+         },
+         {
+          "kinds": [
+           "stairs"
+          ]
+         }
+        ]
+       }
+      },
+      "minimum": 15
+     }
+    }
+   ],
+   "3": [
+    {
+     "kind": "times",
+     "amount": 4.5,
+     "condition": {
+      "metric": {
+       "cardioMinutes": {
+        "anyOf": [
+         {
+          "minimumIncline": 10
+         },
+         {
+          "kinds": [
+           "stairs"
+          ]
+         }
+        ]
+       }
+      },
+      "minimum": 15
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "004",
+  "slug": "pr-high-roller",
+  "name": {
+   "en": "PR High-Roller",
+   "es": "Tahúr del Récord"
+  },
+  "rarity": "legendary",
+  "trait": "pr",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "times",
+     "amount": 1.8,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "personalRecord": true
+        }
+       }
+      },
+      "minimum": 1
+     }
+    },
+    {
+     "kind": "times",
+     "amount": 1.3,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "personalRecord": true
+        }
+       }
+      },
+      "minimum": 2
+     }
+    }
+   ],
+   "2": [
+    {
+     "kind": "times",
+     "amount": 2.8,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "personalRecord": true
+        }
+       }
+      },
+      "minimum": 1
+     }
+    },
+    {
+     "kind": "times",
+     "amount": 1.3,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "personalRecord": true
+        }
+       }
+      },
+      "minimum": 2
+     }
+    }
+   ],
+   "3": [
+    {
+     "kind": "times",
+     "amount": 4.2,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "personalRecord": true
+        }
+       }
+      },
+      "minimum": 1
+     }
+    },
+    {
+     "kind": "times",
+     "amount": 1.3,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "personalRecord": true
+        }
+       }
+      },
+      "minimum": 2
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "005",
+  "slug": "immortal-furnace",
+  "name": {
+   "en": "Immortal Furnace",
+   "es": "Horno Inmortal"
+  },
+  "rarity": "legendary",
+  "trait": "streak",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "add",
+     "amount": 0.6,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "streakDays"
+       }
+      },
+      "minimum": 7
+     },
+     "perUnits": 7,
+     "maxStacks": 4
+    }
+   ],
+   "2": [
+    {
+     "kind": "add",
+     "amount": 1.2,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "streakDays"
+       }
+      },
+      "minimum": 7
+     },
+     "perUnits": 7,
+     "maxStacks": 4
+    }
+   ],
+   "3": [
+    {
+     "kind": "add",
+     "amount": 2.5,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "streakDays"
+       }
+      },
+      "minimum": 7
+     },
+     "perUnits": 7,
+     "maxStacks": 4
+    }
+   ]
+  }
+ },
+ {
+  "id": "006",
+  "slug": "chrono-enforcer",
+  "name": {
+   "en": "Chrono Enforcer",
+   "es": "Jueza del Cronómetro"
+  },
+  "rarity": "legendary",
+  "trait": "blitz",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "flat",
+     "amount": 600.0,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "punctual"
+       }
+      },
+      "minimum": 1
+     },
+     "perUnits": 1
+    }
+   ],
+   "2": [
+    {
+     "kind": "flat",
+     "amount": 1200.0,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "punctual"
+       }
+      },
+      "minimum": 1
+     },
+     "perUnits": 1
+    }
+   ],
+   "3": [
+    {
+     "kind": "flat",
+     "amount": 2500.0,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "punctual"
+       }
+      },
+      "minimum": 1
+     },
+     "perUnits": 1
+    }
+   ]
+  }
+ },
+ {
+  "id": "007",
+  "slug": "tonnage-colossus",
+  "name": {
+   "en": "Tonnage Colossus",
+   "es": "Coloso del Tonelaje"
+  },
+  "rarity": "legendary",
+  "trait": "upper",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "add",
+     "amount": 0.5,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "volumeSteps"
+       }
+      },
+      "minimum": 1
+     },
+     "perUnits": 1,
+     "maxStacks": 4
+    }
+   ],
+   "2": [
+    {
+     "kind": "add",
+     "amount": 1.0,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "volumeSteps"
+       }
+      },
+      "minimum": 1
+     },
+     "perUnits": 1,
+     "maxStacks": 4
+    }
+   ],
+   "3": [
+    {
+     "kind": "add",
+     "amount": 2.0,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "volumeSteps"
+       }
+      },
+      "minimum": 1
+     },
+     "perUnits": 1,
+     "maxStacks": 4
+    }
+   ]
+  }
+ },
+ {
+  "id": "008",
+  "slug": "pack-jackpot",
+  "name": {
+   "en": "Pack Jackpot",
+   "es": "Cazador de Sobres"
+  },
+  "rarity": "legendary",
+  "trait": "pr",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "times",
+     "amount": 1.2,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "full"
+       }
+      },
+      "minimum": 1
+     }
+    },
+    {
+     "kind": "extraPack",
+     "amount": 0.35,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "full"
+       }
+      },
+      "minimum": 1
+     }
+    }
+   ],
+   "2": [
+    {
+     "kind": "times",
+     "amount": 1.5,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "full"
+       }
+      },
+      "minimum": 1
+     }
+    },
+    {
+     "kind": "extraPack",
+     "amount": 0.65,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "full"
+       }
+      },
+      "minimum": 1
+     }
+    }
+   ],
+   "3": [
+    {
+     "kind": "times",
+     "amount": 2.0,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "full"
+       }
+      },
+      "minimum": 1
+     }
+    },
+    {
+     "kind": "extraPack",
+     "amount": 1.0,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "full"
+       }
+      },
+      "minimum": 1
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "009",
+  "slug": "glute-valkyrie",
+  "name": {
+   "en": "Glute Valkyrie",
+   "es": "Valquiria del Empuje"
+  },
+  "rarity": "epic",
+  "trait": "leg",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "add",
+     "amount": 0.6,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "movements": [
+          "hipThrust",
+          "deadlift"
+         ]
+        }
+       }
+      },
+      "minimum": 1
+     }
+    }
+   ],
+   "2": [
+    {
+     "kind": "add",
+     "amount": 1.6,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "movements": [
+          "hipThrust",
+          "deadlift"
+         ]
+        }
+       }
+      },
+      "minimum": 1
+     }
+    }
+   ],
+   "3": [
+    {
+     "kind": "add",
+     "amount": 3.0,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "movements": [
+          "hipThrust",
+          "deadlift"
+         ]
+        }
+       }
+      },
+      "minimum": 1
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "010",
+  "slug": "bench-juggernaut",
+  "name": {
+   "en": "Bench Juggernaut",
+   "es": "Cañón de Banca"
+  },
+  "rarity": "epic",
+  "trait": "upper",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "flat",
+     "amount": 450.0,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "movements": [
+          "benchOrChestPress"
+         ]
+        }
+       }
+      },
+      "minimum": 1
+     },
+     "perUnits": 1
+    }
+   ],
+   "2": [
+    {
+     "kind": "flat",
+     "amount": 900.0,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "movements": [
+          "benchOrChestPress"
+         ]
+        }
+       }
+      },
+      "minimum": 1
+     },
+     "perUnits": 1
+    }
+   ],
+   "3": [
+    {
+     "kind": "flat",
+     "amount": 1800.0,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "movements": [
+          "benchOrChestPress"
+         ]
+        }
+       }
+      },
+      "minimum": 1
+     },
+     "perUnits": 1
+    }
+   ]
+  }
+ },
+ {
+  "id": "011",
+  "slug": "lat-glider",
+  "name": {
+   "en": "Lat Glider",
+   "es": "Planeador Dorsal"
+  },
+  "rarity": "epic",
+  "trait": "upper",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "add",
+     "amount": 0.6,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "movements": [
+          "backRowPulldownPullup"
+         ]
+        }
+       }
+      },
+      "minimum": 8
+     }
+    }
+   ],
+   "2": [
+    {
+     "kind": "add",
+     "amount": 1.5,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "movements": [
+          "backRowPulldownPullup"
+         ]
+        }
+       }
+      },
+      "minimum": 8
+     }
+    }
+   ],
+   "3": [
+    {
+     "kind": "add",
+     "amount": 2.8,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "movements": [
+          "backRowPulldownPullup"
+         ]
+        }
+       }
+      },
+      "minimum": 8
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "012",
+  "slug": "stairway-monk",
+  "name": {
+   "en": "Stairway Monk",
+   "es": "Monje de la Escaladora"
+  },
+  "rarity": "epic",
+  "trait": "cardio",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "flat",
+     "amount": 3000.0,
+     "condition": {
+      "metric": {
+       "cardioMinutes": {
+        "anyOf": [
+         {
+          "kinds": [
+           "stairs"
+          ]
+         }
+        ]
+       }
+      },
+      "minimum": 12
+     }
+    },
+    {
+     "kind": "add",
+     "amount": 0.5,
+     "condition": {
+      "metric": {
+       "cardioMinutes": {
+        "anyOf": [
+         {
+          "kinds": [
+           "stairs"
+          ]
+         }
+        ]
+       }
+      },
+      "minimum": 12
+     }
+    }
+   ],
+   "2": [
+    {
+     "kind": "flat",
+     "amount": 6000.0,
+     "condition": {
+      "metric": {
+       "cardioMinutes": {
+        "anyOf": [
+         {
+          "kinds": [
+           "stairs"
+          ]
+         }
+        ]
+       }
+      },
+      "minimum": 12
+     }
+    },
+    {
+     "kind": "add",
+     "amount": 1.2,
+     "condition": {
+      "metric": {
+       "cardioMinutes": {
+        "anyOf": [
+         {
+          "kinds": [
+           "stairs"
+          ]
+         }
+        ]
+       }
+      },
+      "minimum": 12
+     }
+    }
+   ],
+   "3": [
+    {
+     "kind": "flat",
+     "amount": 12000.0,
+     "condition": {
+      "metric": {
+       "cardioMinutes": {
+        "anyOf": [
+         {
+          "kinds": [
+           "stairs"
+          ]
+         }
+        ]
+       }
+      },
+      "minimum": 12
+     }
+    },
+    {
+     "kind": "add",
+     "amount": 2.2,
+     "condition": {
+      "metric": {
+       "cardioMinutes": {
+        "anyOf": [
+         {
+          "kinds": [
+           "stairs"
+          ]
+         }
+        ]
+       }
+      },
+      "minimum": 12
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "013",
+  "slug": "dawn-raider",
+  "name": {
+   "en": "Dawn Raider",
+   "es": "Comando del Amanecer"
+  },
+  "rarity": "epic",
+  "trait": "blitz",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "add",
+     "amount": 0.7,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "startMinute"
+       }
+      },
+      "minimum": 300,
+      "maximum": 539,
+      "all": [
+       {
+        "metric": {
+         "fact": {
+          "kind": "full"
+         }
+        },
+        "minimum": 1
+       }
+      ]
+     }
+    }
+   ],
+   "2": [
+    {
+     "kind": "add",
+     "amount": 1.7,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "startMinute"
+       }
+      },
+      "minimum": 300,
+      "maximum": 539,
+      "all": [
+       {
+        "metric": {
+         "fact": {
+          "kind": "full"
+         }
+        },
+        "minimum": 1
+       }
+      ]
+     }
+    }
+   ],
+   "3": [
+    {
+     "kind": "add",
+     "amount": 3.2,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "startMinute"
+       }
+      },
+      "minimum": 300,
+      "maximum": 539,
+      "all": [
+       {
+        "metric": {
+         "fact": {
+          "kind": "full"
+         }
+        },
+        "minimum": 1
+       }
+      ]
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "014",
+  "slug": "midnight-grinder",
+  "name": {
+   "en": "Midnight Grinder",
+   "es": "Guardián de Medianoche"
+  },
+  "rarity": "epic",
+  "trait": "streak",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "add",
+     "amount": 0.6,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "startMinute"
+       }
+      },
+      "minimum": 1260,
+      "all": [
+       {
+        "metric": {
+         "fact": {
+          "kind": "full"
+         }
+        },
+        "minimum": 1
+       }
+      ]
+     }
+    }
+   ],
+   "2": [
+    {
+     "kind": "add",
+     "amount": 1.6,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "startMinute"
+       }
+      },
+      "minimum": 1260,
+      "all": [
+       {
+        "metric": {
+         "fact": {
+          "kind": "full"
+         }
+        },
+        "minimum": 1
+       }
+      ]
+     }
+    }
+   ],
+   "3": [
+    {
+     "kind": "add",
+     "amount": 3.0,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "startMinute"
+       }
+      },
+      "minimum": 1260,
+      "all": [
+       {
+        "metric": {
+         "fact": {
+          "kind": "full"
+         }
+        },
+        "minimum": 1
+       }
+      ]
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "015",
+  "slug": "friday-ironclad",
+  "name": {
+   "en": "Friday Ironclad",
+   "es": "Blindaje de Viernes"
+  },
+  "rarity": "epic",
+  "trait": "streak",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "add",
+     "amount": 0.8,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "endMinute"
+       }
+      },
+      "minimum": 1080,
+      "all": [
+       {
+        "metric": {
+         "fact": {
+          "kind": "full"
+         }
+        },
+        "minimum": 1
+       },
+       {
+        "metric": {
+         "fact": {
+          "kind": "endWeekday"
+         }
+        },
+        "minimum": 6,
+        "maximum": 7
+       }
+      ]
+     }
+    }
+   ],
+   "2": [
+    {
+     "kind": "add",
+     "amount": 1.8,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "endMinute"
+       }
+      },
+      "minimum": 1080,
+      "all": [
+       {
+        "metric": {
+         "fact": {
+          "kind": "full"
+         }
+        },
+        "minimum": 1
+       },
+       {
+        "metric": {
+         "fact": {
+          "kind": "endWeekday"
+         }
+        },
+        "minimum": 6,
+        "maximum": 7
+       }
+      ]
+     }
+    }
+   ],
+   "3": [
+    {
+     "kind": "add",
+     "amount": 3.5,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "endMinute"
+       }
+      },
+      "minimum": 1080,
+      "all": [
+       {
+        "metric": {
+         "fact": {
+          "kind": "full"
+         }
+        },
+        "minimum": 1
+       },
+       {
+        "metric": {
+         "fact": {
+          "kind": "endWeekday"
+         }
+        },
+        "minimum": 6,
+        "maximum": 7
+       }
+      ]
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "016",
+  "slug": "cable-virtuoso",
+  "name": {
+   "en": "Cable Virtuoso",
+   "es": "Virtuoso de Poleas"
+  },
+  "rarity": "epic",
+  "trait": "upper",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "flat",
+     "amount": 300.0,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "equipment": [
+          "cable",
+          "fixedMachine"
+         ]
+        }
+       }
+      },
+      "minimum": 1
+     },
+     "perUnits": 1
+    }
+   ],
+   "2": [
+    {
+     "kind": "flat",
+     "amount": 650.0,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "equipment": [
+          "cable",
+          "fixedMachine"
+         ]
+        }
+       }
+      },
+      "minimum": 1
+     },
+     "perUnits": 1
+    }
+   ],
+   "3": [
+    {
+     "kind": "flat",
+     "amount": 1300.0,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "equipment": [
+          "cable",
+          "fixedMachine"
+         ]
+        }
+       }
+      },
+      "minimum": 1
+     },
+     "perUnits": 1
+    }
+   ]
+  }
+ },
+ {
+  "id": "017",
+  "slug": "tabata-volt",
+  "name": {
+   "en": "Tabata Volt",
+   "es": "Voltaje de Intervalos"
+  },
+  "rarity": "epic",
+  "trait": "cardio",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "add",
+     "amount": 0.6,
+     "condition": {
+      "metric": {
+       "cardioMinutes": {
+        "anyOf": [
+         {
+          "intervals": true
+         }
+        ]
+       }
+      },
+      "minimum": 0,
+      "strictMinimum": true
+     }
+    }
+   ],
+   "2": [
+    {
+     "kind": "add",
+     "amount": 1.5,
+     "condition": {
+      "metric": {
+       "cardioMinutes": {
+        "anyOf": [
+         {
+          "intervals": true
+         }
+        ]
+       }
+      },
+      "minimum": 0,
+      "strictMinimum": true
+     }
+    }
+   ],
+   "3": [
+    {
+     "kind": "add",
+     "amount": 2.8,
+     "condition": {
+      "metric": {
+       "cardioMinutes": {
+        "anyOf": [
+         {
+          "intervals": true
+         }
+        ]
+       }
+      },
+      "minimum": 0,
+      "strictMinimum": true
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "018",
+  "slug": "heavy-triple",
+  "name": {
+   "en": "Heavy Triple",
+   "es": "Triple Pesado"
+  },
+  "rarity": "epic",
+  "trait": "pr",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "add",
+     "amount": 0.6,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "planned": true,
+         "heavy": true,
+         "minimumReps": 1,
+         "maximumReps": 5
+        }
+       }
+      },
+      "minimum": 1
+     }
+    }
+   ],
+   "2": [
+    {
+     "kind": "add",
+     "amount": 1.5,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "planned": true,
+         "heavy": true,
+         "minimumReps": 1,
+         "maximumReps": 5
+        }
+       }
+      },
+      "minimum": 1
+     }
+    }
+   ],
+   "3": [
+    {
+     "kind": "add",
+     "amount": 2.8,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "planned": true,
+         "heavy": true,
+         "minimumReps": 1,
+         "maximumReps": 5
+        }
+       }
+      },
+      "minimum": 1
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "019",
+  "slug": "incline-cultist",
+  "name": {
+   "en": "Incline Cultist",
+   "es": "Devoto de la Pendiente"
+  },
+  "rarity": "epic",
+  "trait": "cardio",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "flat",
+     "amount": 5000.0,
+     "condition": {
+      "metric": {
+       "continuousCardioMinutes": {
+        "anyOf": [
+         {
+          "kinds": [
+           "treadmill"
+          ],
+          "minimumIncline": 12
+         }
+        ]
+       }
+      },
+      "minimum": 20
+     }
+    }
+   ],
+   "2": [
+    {
+     "kind": "flat",
+     "amount": 10000.0,
+     "condition": {
+      "metric": {
+       "continuousCardioMinutes": {
+        "anyOf": [
+         {
+          "kinds": [
+           "treadmill"
+          ],
+          "minimumIncline": 12
+         }
+        ]
+       }
+      },
+      "minimum": 20
+     }
+    }
+   ],
+   "3": [
+    {
+     "kind": "flat",
+     "amount": 22000.0,
+     "condition": {
+      "metric": {
+       "continuousCardioMinutes": {
+        "anyOf": [
+         {
+          "kinds": [
+           "treadmill"
+          ],
+          "minimumIncline": 12
+         }
+        ]
+       }
+      },
+      "minimum": 20
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "020",
+  "slug": "plate-hoarder",
+  "name": {
+   "en": "Plate Hoarder",
+   "es": "Acaparador de Discos"
+  },
+  "rarity": "epic",
+  "trait": "pr",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "add",
+     "amount": 0.4,
+     "condition": {
+      "metric": {
+       "distinctExercises": {
+        "matching": {
+         "progressionReady": true
+        }
+       }
+      },
+      "minimum": 1
+     },
+     "perUnits": 1,
+     "maxStacks": 3
+    }
+   ],
+   "2": [
+    {
+     "kind": "add",
+     "amount": 1.0,
+     "condition": {
+      "metric": {
+       "distinctExercises": {
+        "matching": {
+         "progressionReady": true
+        }
+       }
+      },
+      "minimum": 1
+     },
+     "perUnits": 1,
+     "maxStacks": 3
+    }
+   ],
+   "3": [
+    {
+     "kind": "add",
+     "amount": 2.0,
+     "condition": {
+      "metric": {
+       "distinctExercises": {
+        "matching": {
+         "progressionReady": true
+        }
+       }
+      },
+      "minimum": 1
+     },
+     "perUnits": 1,
+     "maxStacks": 3
+    }
+   ]
+  }
+ },
+ {
+  "id": "021",
+  "slug": "phoenix-lifter",
+  "name": {
+   "en": "Phoenix Lifter",
+   "es": "Fénix del Hierro"
+  },
+  "rarity": "epic",
+  "trait": "streak",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "add",
+     "amount": 1.0,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "firstWorkoutAfterShieldDays"
+       }
+      },
+      "minimum": 3,
+      "all": [
+       {
+        "metric": {
+         "fact": {
+          "kind": "daysSinceShieldBonus"
+         }
+        },
+        "minimum": 14
+       }
+      ]
+     }
+    }
+   ],
+   "2": [
+    {
+     "kind": "add",
+     "amount": 2.2,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "firstWorkoutAfterShieldDays"
+       }
+      },
+      "minimum": 3,
+      "all": [
+       {
+        "metric": {
+         "fact": {
+          "kind": "daysSinceShieldBonus"
+         }
+        },
+        "minimum": 14
+       }
+      ]
+     }
+    }
+   ],
+   "3": [
+    {
+     "kind": "add",
+     "amount": 4.0,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "firstWorkoutAfterShieldDays"
+       }
+      },
+      "minimum": 3,
+      "all": [
+       {
+        "metric": {
+         "fact": {
+          "kind": "daysSinceShieldBonus"
+         }
+        },
+        "minimum": 14
+       }
+      ]
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "022",
+  "slug": "full-body-blitz",
+  "name": {
+   "en": "Full-Body Blitz",
+   "es": "Bombardeo Total"
+  },
+  "rarity": "epic",
+  "trait": "leg",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "add",
+     "amount": 0.6,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "region": "upper"
+        }
+       }
+      },
+      "minimum": 1,
+      "all": [
+       {
+        "metric": {
+         "sets": {
+          "matching": {
+           "region": "lower"
+          }
+         }
+        },
+        "minimum": 1
+       }
+      ]
+     }
+    }
+   ],
+   "2": [
+    {
+     "kind": "add",
+     "amount": 1.5,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "region": "upper"
+        }
+       }
+      },
+      "minimum": 1,
+      "all": [
+       {
+        "metric": {
+         "sets": {
+          "matching": {
+           "region": "lower"
+          }
+         }
+        },
+        "minimum": 1
+       }
+      ]
+     }
+    }
+   ],
+   "3": [
+    {
+     "kind": "add",
+     "amount": 2.8,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "region": "upper"
+        }
+       }
+      },
+      "minimum": 1,
+      "all": [
+       {
+        "metric": {
+         "sets": {
+          "matching": {
+           "region": "lower"
+          }
+         }
+        },
+        "minimum": 1
+       }
+      ]
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "023",
+  "slug": "split-squat-saint",
+  "name": {
+   "en": "Split-Squat Saint",
+   "es": "Santo de la Zancada"
+  },
+  "rarity": "rare",
+  "trait": "leg",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "add",
+     "amount": 0.5,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "movements": [
+          "splitSquatOrLunge"
+         ]
+        }
+       }
+      },
+      "minimum": 1
+     }
+    }
+   ],
+   "2": [
+    {
+     "kind": "add",
+     "amount": 1.3,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "movements": [
+          "splitSquatOrLunge"
+         ]
+        }
+       }
+      },
+      "minimum": 1
+     }
+    }
+   ],
+   "3": [
+    {
+     "kind": "add",
+     "amount": 2.5,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "movements": [
+          "splitSquatOrLunge"
+         ]
+        }
+       }
+      },
+      "minimum": 1
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "024",
+  "slug": "monday-maverick",
+  "name": {
+   "en": "Monday Maverick",
+   "es": "Rebelde del Lunes"
+  },
+  "rarity": "rare",
+  "trait": "leg",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "add",
+     "amount": 0.7,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "endWeekday"
+       }
+      },
+      "minimum": 2,
+      "maximum": 2,
+      "all": [
+       {
+        "metric": {
+         "fact": {
+          "kind": "full"
+         }
+        },
+        "minimum": 1
+       },
+       {
+        "metric": {
+         "sets": {
+          "matching": {
+           "region": "lower"
+          }
+         }
+        },
+        "minimum": 1
+       }
+      ]
+     }
+    }
+   ],
+   "2": [
+    {
+     "kind": "add",
+     "amount": 1.6,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "endWeekday"
+       }
+      },
+      "minimum": 2,
+      "maximum": 2,
+      "all": [
+       {
+        "metric": {
+         "fact": {
+          "kind": "full"
+         }
+        },
+        "minimum": 1
+       },
+       {
+        "metric": {
+         "sets": {
+          "matching": {
+           "region": "lower"
+          }
+         }
+        },
+        "minimum": 1
+       }
+      ]
+     }
+    }
+   ],
+   "3": [
+    {
+     "kind": "add",
+     "amount": 3.0,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "endWeekday"
+       }
+      },
+      "minimum": 2,
+      "maximum": 2,
+      "all": [
+       {
+        "metric": {
+         "fact": {
+          "kind": "full"
+         }
+        },
+        "minimum": 1
+       },
+       {
+        "metric": {
+         "sets": {
+          "matching": {
+           "region": "lower"
+          }
+         }
+        },
+        "minimum": 1
+       }
+      ]
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "025",
+  "slug": "boulder-delt",
+  "name": {
+   "en": "Boulder Delt",
+   "es": "Hombro de Roca"
+  },
+  "rarity": "rare",
+  "trait": "upper",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "flat",
+     "amount": 350.0,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "movements": [
+          "shoulderPressOrLateralRaise"
+         ]
+        }
+       }
+      },
+      "minimum": 1
+     },
+     "perUnits": 1
+    }
+   ],
+   "2": [
+    {
+     "kind": "flat",
+     "amount": 700.0,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "movements": [
+          "shoulderPressOrLateralRaise"
+         ]
+        }
+       }
+      },
+      "minimum": 1
+     },
+     "perUnits": 1
+    }
+   ],
+   "3": [
+    {
+     "kind": "flat",
+     "amount": 1400.0,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "movements": [
+          "shoulderPressOrLateralRaise"
+         ]
+        }
+       }
+      },
+      "minimum": 1
+     },
+     "perUnits": 1
+    }
+   ]
+  }
+ },
+ {
+  "id": "026",
+  "slug": "superset-twins",
+  "name": {
+   "en": "Superset Twins",
+   "es": "Gemelos de Superserie"
+  },
+  "rarity": "rare",
+  "trait": "blitz",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "add",
+     "amount": 0.4,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "superset": true
+        }
+       }
+      },
+      "minimum": 4
+     }
+    }
+   ],
+   "2": [
+    {
+     "kind": "add",
+     "amount": 1.1,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "superset": true
+        }
+       }
+      },
+      "minimum": 4
+     }
+    }
+   ],
+   "3": [
+    {
+     "kind": "add",
+     "amount": 2.2,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "superset": true
+        }
+       }
+      },
+      "minimum": 4
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "027",
+  "slug": "pivot-master",
+  "name": {
+   "en": "Pivot Master",
+   "es": "Maestro del Cambio"
+  },
+  "rarity": "rare",
+  "trait": "blitz",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "add",
+     "amount": 0.4,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "usedSubstitute"
+       }
+      },
+      "minimum": 1,
+      "all": [
+       {
+        "metric": {
+         "fact": {
+          "kind": "full"
+         }
+        },
+        "minimum": 1
+       }
+      ]
+     }
+    }
+   ],
+   "2": [
+    {
+     "kind": "add",
+     "amount": 1.1,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "usedSubstitute"
+       }
+      },
+      "minimum": 1,
+      "all": [
+       {
+        "metric": {
+         "fact": {
+          "kind": "full"
+         }
+        },
+        "minimum": 1
+       }
+      ]
+     }
+    }
+   ],
+   "3": [
+    {
+     "kind": "add",
+     "amount": 2.2,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "usedSubstitute"
+       }
+      },
+      "minimum": 1,
+      "all": [
+       {
+        "metric": {
+         "fact": {
+          "kind": "full"
+         }
+        },
+        "minimum": 1
+       }
+      ]
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "028",
+  "slug": "zone-2-cruiser",
+  "name": {
+   "en": "Zone-2 Cruiser",
+   "es": "Crucero de Zona Dos"
+  },
+  "rarity": "rare",
+  "trait": "cardio",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "add",
+     "amount": 0.4,
+     "condition": {
+      "metric": {
+       "cardioMinutes": {
+        "anyOf": [
+         {
+          "minimumBPM": 130,
+          "maximumBPM": 155
+         }
+        ]
+       }
+      },
+      "minimum": 15
+     }
+    }
+   ],
+   "2": [
+    {
+     "kind": "add",
+     "amount": 1.1,
+     "condition": {
+      "metric": {
+       "cardioMinutes": {
+        "anyOf": [
+         {
+          "minimumBPM": 130,
+          "maximumBPM": 155
+         }
+        ]
+       }
+      },
+      "minimum": 15
+     }
+    }
+   ],
+   "3": [
+    {
+     "kind": "add",
+     "amount": 2.2,
+     "condition": {
+      "metric": {
+       "cardioMinutes": {
+        "anyOf": [
+         {
+          "minimumBPM": 130,
+          "maximumBPM": 155
+         }
+        ]
+       }
+      },
+      "minimum": 15
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "029",
+  "slug": "erg-viking",
+  "name": {
+   "en": "Erg Viking",
+   "es": "Vikingo del Remo"
+  },
+  "rarity": "rare",
+  "trait": "cardio",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "flat",
+     "amount": 2500.0,
+     "condition": {
+      "metric": {
+       "cardioMinutes": {
+        "anyOf": [
+         {
+          "kinds": [
+           "rower",
+           "airBike"
+          ]
+         }
+        ]
+       }
+      },
+      "minimum": 0,
+      "strictMinimum": true
+     }
+    }
+   ],
+   "2": [
+    {
+     "kind": "flat",
+     "amount": 5000.0,
+     "condition": {
+      "metric": {
+       "cardioMinutes": {
+        "anyOf": [
+         {
+          "kinds": [
+           "rower",
+           "airBike"
+          ]
+         }
+        ]
+       }
+      },
+      "minimum": 0,
+      "strictMinimum": true
+     }
+    }
+   ],
+   "3": [
+    {
+     "kind": "flat",
+     "amount": 10000.0,
+     "condition": {
+      "metric": {
+       "cardioMinutes": {
+        "anyOf": [
+         {
+          "kinds": [
+           "rower",
+           "airBike"
+          ]
+         }
+        ]
+       }
+      },
+      "minimum": 0,
+      "strictMinimum": true
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "030",
+  "slug": "deadlift-gravedigger",
+  "name": {
+   "en": "Deadlift Gravedigger",
+   "es": "Excavador de Peso Muerto"
+  },
+  "rarity": "rare",
+  "trait": "leg",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "flat",
+     "amount": 500.0,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "movements": [
+          "deadlift"
+         ]
+        }
+       }
+      },
+      "minimum": 1
+     },
+     "perUnits": 1
+    }
+   ],
+   "2": [
+    {
+     "kind": "flat",
+     "amount": 1000.0,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "movements": [
+          "deadlift"
+         ]
+        }
+       }
+      },
+      "minimum": 1
+     },
+     "perUnits": 1
+    }
+   ],
+   "3": [
+    {
+     "kind": "flat",
+     "amount": 2000.0,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "movements": [
+          "deadlift"
+         ]
+        }
+       }
+      },
+      "minimum": 1
+     },
+     "perUnits": 1
+    }
+   ]
+  }
+ },
+ {
+  "id": "031",
+  "slug": "warmup-scholar",
+  "name": {
+   "en": "Warmup Scholar",
+   "es": "Erudito del Calentamiento"
+  },
+  "rarity": "rare",
+  "trait": "pr",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "add",
+     "amount": 0.4,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "warmThenTarget"
+       }
+      },
+      "minimum": 1
+     }
+    }
+   ],
+   "2": [
+    {
+     "kind": "add",
+     "amount": 1.0,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "warmThenTarget"
+       }
+      },
+      "minimum": 1
+     }
+    }
+   ],
+   "3": [
+    {
+     "kind": "add",
+     "amount": 2.0,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "warmThenTarget"
+       }
+      },
+      "minimum": 1
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "032",
+  "slug": "eight-hour-battery",
+  "name": {
+   "en": "Eight-Hour Battery",
+   "es": "Batería de Ocho Horas"
+  },
+  "rarity": "rare",
+  "trait": "streak",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "add",
+     "amount": 0.4,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "sleepHours"
+       }
+      },
+      "minimum": 7.5
+     }
+    }
+   ],
+   "2": [
+    {
+     "kind": "add",
+     "amount": 1.1,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "sleepHours"
+       }
+      },
+      "minimum": 7.5
+     }
+    }
+   ],
+   "3": [
+    {
+     "kind": "add",
+     "amount": 2.2,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "sleepHours"
+       }
+      },
+      "minimum": 7.5
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "033",
+  "slug": "hybrid-athlete",
+  "name": {
+   "en": "Hybrid Athlete",
+   "es": "Atleta Híbrido"
+  },
+  "rarity": "rare",
+  "trait": "cardio",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "add",
+     "amount": 0.4,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "outdoorSyncThisWeek"
+       }
+      },
+      "minimum": 1,
+      "all": [
+       {
+        "metric": {
+         "fact": {
+          "kind": "strengthCompletedThisWeek"
+         }
+        },
+        "minimum": 1
+       }
+      ]
+     }
+    }
+   ],
+   "2": [
+    {
+     "kind": "add",
+     "amount": 1.2,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "outdoorSyncThisWeek"
+       }
+      },
+      "minimum": 1,
+      "all": [
+       {
+        "metric": {
+         "fact": {
+          "kind": "strengthCompletedThisWeek"
+         }
+        },
+        "minimum": 1
+       }
+      ]
+     }
+    }
+   ],
+   "3": [
+    {
+     "kind": "add",
+     "amount": 2.3,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "outdoorSyncThisWeek"
+       }
+      },
+      "minimum": 1,
+      "all": [
+       {
+        "metric": {
+         "fact": {
+          "kind": "strengthCompletedThisWeek"
+         }
+        },
+        "minimum": 1
+       }
+      ]
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "034",
+  "slug": "45-min-assassin",
+  "name": {
+   "en": "45-Min Assassin",
+   "es": "Relojero de 45 Minutos"
+  },
+  "rarity": "rare",
+  "trait": "blitz",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "add",
+     "amount": 0.4,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "durationPercent"
+       }
+      },
+      "minimum": 0,
+      "maximum": 110,
+      "all": [
+       {
+        "metric": {
+         "fact": {
+          "kind": "full"
+         }
+        },
+        "minimum": 1
+       }
+      ]
+     }
+    }
+   ],
+   "2": [
+    {
+     "kind": "add",
+     "amount": 1.1,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "durationPercent"
+       }
+      },
+      "minimum": 0,
+      "maximum": 110,
+      "all": [
+       {
+        "metric": {
+         "fact": {
+          "kind": "full"
+         }
+        },
+        "minimum": 1
+       }
+      ]
+     }
+    }
+   ],
+   "3": [
+    {
+     "kind": "add",
+     "amount": 2.2,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "durationPercent"
+       }
+      },
+      "minimum": 0,
+      "maximum": 110,
+      "all": [
+       {
+        "metric": {
+         "fact": {
+          "kind": "full"
+         }
+        },
+        "minimum": 1
+       }
+      ]
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "035",
+  "slug": "stack-crusher",
+  "name": {
+   "en": "Stack Crusher",
+   "es": "Dueño de la Torre"
+  },
+  "rarity": "rare",
+  "trait": "upper",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "flat",
+     "amount": 2200.0,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "equipment": [
+          "fixedMachine"
+         ]
+        }
+       }
+      },
+      "minimum": 6
+     }
+    }
+   ],
+   "2": [
+    {
+     "kind": "flat",
+     "amount": 4500.0,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "equipment": [
+          "fixedMachine"
+         ]
+        }
+       }
+      },
+      "minimum": 6
+     }
+    }
+   ],
+   "3": [
+    {
+     "kind": "flat",
+     "amount": 9000.0,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "equipment": [
+          "fixedMachine"
+         ]
+        }
+       }
+      },
+      "minimum": 6
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "036",
+  "slug": "drop-set-demon",
+  "name": {
+   "en": "Drop-Set Demon",
+   "es": "Demonio Descendente"
+  },
+  "rarity": "rare",
+  "trait": "pr",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "add",
+     "amount": 0.4,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "planned": true,
+         "dropSet": true
+        }
+       }
+      },
+      "minimum": 1
+     }
+    }
+   ],
+   "2": [
+    {
+     "kind": "add",
+     "amount": 1.1,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "planned": true,
+         "dropSet": true
+        }
+       }
+      },
+      "minimum": 1
+     }
+    }
+   ],
+   "3": [
+    {
+     "kind": "add",
+     "amount": 2.2,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "planned": true,
+         "dropSet": true
+        }
+       }
+      },
+      "minimum": 1
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "037",
+  "slug": "sleeve-buster",
+  "name": {
+   "en": "Sleeve Buster",
+   "es": "Rompemangas"
+  },
+  "rarity": "rare",
+  "trait": "upper",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "flat",
+     "amount": 300.0,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "movements": [
+          "curlOrPushdown"
+         ]
+        }
+       }
+      },
+      "minimum": 1
+     },
+     "perUnits": 1
+    }
+   ],
+   "2": [
+    {
+     "kind": "flat",
+     "amount": 600.0,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "movements": [
+          "curlOrPushdown"
+         ]
+        }
+       }
+      },
+      "minimum": 1
+     },
+     "perUnits": 1
+    }
+   ],
+   "3": [
+    {
+     "kind": "flat",
+     "amount": 1200.0,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "movements": [
+          "curlOrPushdown"
+         ]
+        }
+       }
+      },
+      "minimum": 1
+     },
+     "perUnits": 1
+    }
+   ]
+  }
+ },
+ {
+  "id": "038",
+  "slug": "abdominal-armor",
+  "name": {
+   "en": "Abdominal Armor",
+   "es": "Coraza Abdominal"
+  },
+  "rarity": "rare",
+  "trait": "streak",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "add",
+     "amount": 0.35,
+     "condition": {
+      "metric": {
+       "trailingWorkSets": {
+        "matching": {
+         "region": "core",
+         "planned": true
+        }
+       }
+      },
+      "minimum": 3,
+      "all": [
+       {
+        "metric": {
+         "fact": {
+          "kind": "full"
+         }
+        },
+        "minimum": 1
+       }
+      ]
+     }
+    }
+   ],
+   "2": [
+    {
+     "kind": "add",
+     "amount": 1.0,
+     "condition": {
+      "metric": {
+       "trailingWorkSets": {
+        "matching": {
+         "region": "core",
+         "planned": true
+        }
+       }
+      },
+      "minimum": 3,
+      "all": [
+       {
+        "metric": {
+         "fact": {
+          "kind": "full"
+         }
+        },
+        "minimum": 1
+       }
+      ]
+     }
+    }
+   ],
+   "3": [
+    {
+     "kind": "add",
+     "amount": 2.0,
+     "condition": {
+      "metric": {
+       "trailingWorkSets": {
+        "matching": {
+         "region": "core",
+         "planned": true
+        }
+       }
+      },
+      "minimum": 3,
+      "all": [
+       {
+        "metric": {
+         "fact": {
+          "kind": "full"
+         }
+        },
+        "minimum": 1
+       }
+      ]
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "039",
+  "slug": "sunday-closer",
+  "name": {
+   "en": "Sunday Closer",
+   "es": "Cerrador Dominical"
+  },
+  "rarity": "rare",
+  "trait": "streak",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "add",
+     "amount": 0.6,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "perfectWeekEnd"
+       }
+      },
+      "minimum": 1,
+      "all": [
+       {
+        "metric": {
+         "fact": {
+          "kind": "full"
+         }
+        },
+        "minimum": 1
+       }
+      ]
+     }
+    }
+   ],
+   "2": [
+    {
+     "kind": "add",
+     "amount": 1.5,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "perfectWeekEnd"
+       }
+      },
+      "minimum": 1,
+      "all": [
+       {
+        "metric": {
+         "fact": {
+          "kind": "full"
+         }
+        },
+        "minimum": 1
+       }
+      ]
+     }
+    }
+   ],
+   "3": [
+    {
+     "kind": "add",
+     "amount": 3.0,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "perfectWeekEnd"
+       }
+      },
+      "minimum": 1,
+      "all": [
+       {
+        "metric": {
+         "fact": {
+          "kind": "full"
+         }
+        },
+        "minimum": 1
+       }
+      ]
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "040",
+  "slug": "gym-bro-envoy",
+  "name": {
+   "en": "Gym Bro Envoy",
+   "es": "Embajador del Hierro"
+  },
+  "rarity": "rare",
+  "trait": "pr",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "add",
+     "amount": 0.4,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "always"
+       }
+      },
+      "minimum": 1,
+      "any": [
+       {
+        "metric": {
+         "fact": {
+          "kind": "sharedPlan"
+         }
+        },
+        "minimum": 1
+       },
+       {
+        "metric": {
+         "fact": {
+          "kind": "traded"
+         }
+        },
+        "minimum": 1
+       },
+       {
+        "metric": {
+         "fact": {
+          "kind": "posted"
+         }
+        },
+        "minimum": 1
+       }
+      ]
+     }
+    }
+   ],
+   "2": [
+    {
+     "kind": "add",
+     "amount": 1.1,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "always"
+       }
+      },
+      "minimum": 1,
+      "any": [
+       {
+        "metric": {
+         "fact": {
+          "kind": "sharedPlan"
+         }
+        },
+        "minimum": 1
+       },
+       {
+        "metric": {
+         "fact": {
+          "kind": "traded"
+         }
+        },
+        "minimum": 1
+       },
+       {
+        "metric": {
+         "fact": {
+          "kind": "posted"
+         }
+        },
+        "minimum": 1
+       }
+      ]
+     }
+    }
+   ],
+   "3": [
+    {
+     "kind": "add",
+     "amount": 2.2,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "always"
+       }
+      },
+      "minimum": 1,
+      "any": [
+       {
+        "metric": {
+         "fact": {
+          "kind": "sharedPlan"
+         }
+        },
+        "minimum": 1
+       },
+       {
+        "metric": {
+         "fact": {
+          "kind": "traded"
+         }
+        },
+        "minimum": 1
+       },
+       {
+        "metric": {
+         "fact": {
+          "kind": "posted"
+         }
+        },
+        "minimum": 1
+       }
+      ]
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "041",
+  "slug": "empty-bar-rookie",
+  "name": {
+   "en": "Empty Bar Rookie",
+   "es": "Novato de Barra Vacía"
+  },
+  "rarity": "common",
+  "trait": "pr",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "flat",
+     "amount": 1000.0,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "always"
+       }
+      },
+      "minimum": 1
+     }
+    }
+   ],
+   "2": [
+    {
+     "kind": "flat",
+     "amount": 2200.0,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "always"
+       }
+      },
+      "minimum": 1
+     }
+    }
+   ],
+   "3": [
+    {
+     "kind": "flat",
+     "amount": 4500.0,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "always"
+       }
+      },
+      "minimum": 1
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "042",
+  "slug": "dumbbell-regular",
+  "name": {
+   "en": "Dumbbell Regular",
+   "es": "Habitual de Mancuernas"
+  },
+  "rarity": "common",
+  "trait": "upper",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "flat",
+     "amount": 200.0,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "equipment": [
+          "dumbbell"
+         ]
+        }
+       }
+      },
+      "minimum": 1
+     },
+     "perUnits": 1
+    }
+   ],
+   "2": [
+    {
+     "kind": "flat",
+     "amount": 450.0,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "equipment": [
+          "dumbbell"
+         ]
+        }
+       }
+      },
+      "minimum": 1
+     },
+     "perUnits": 1
+    }
+   ],
+   "3": [
+    {
+     "kind": "flat",
+     "amount": 900.0,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "equipment": [
+          "dumbbell"
+         ]
+        }
+       }
+      },
+      "minimum": 1
+     },
+     "perUnits": 1
+    }
+   ]
+  }
+ },
+ {
+  "id": "043",
+  "slug": "airplane-mode",
+  "name": {
+   "en": "Airplane Mode",
+   "es": "Modo Avión"
+  },
+  "rarity": "common",
+  "trait": "blitz",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "flat",
+     "amount": 1500.0,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "firstThreeClean"
+       }
+      },
+      "minimum": 1
+     }
+    }
+   ],
+   "2": [
+    {
+     "kind": "flat",
+     "amount": 3200.0,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "firstThreeClean"
+       }
+      },
+      "minimum": 1
+     }
+    }
+   ],
+   "3": [
+    {
+     "kind": "flat",
+     "amount": 6500.0,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "firstThreeClean"
+       }
+      },
+      "minimum": 1
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "044",
+  "slug": "quad-igniter",
+  "name": {
+   "en": "Quad Igniter",
+   "es": "Chispa de Cuádriceps"
+  },
+  "rarity": "common",
+  "trait": "leg",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "flat",
+     "amount": 220.0,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "region": "lower",
+         "equipment": [
+          "fixedMachine"
+         ]
+        }
+       }
+      },
+      "minimum": 1
+     },
+     "perUnits": 1
+    }
+   ],
+   "2": [
+    {
+     "kind": "flat",
+     "amount": 480.0,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "region": "lower",
+         "equipment": [
+          "fixedMachine"
+         ]
+        }
+       }
+      },
+      "minimum": 1
+     },
+     "perUnits": 1
+    }
+   ],
+   "3": [
+    {
+     "kind": "flat",
+     "amount": 960.0,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "region": "lower",
+         "equipment": [
+          "fixedMachine"
+         ]
+        }
+       }
+      },
+      "minimum": 1
+     },
+     "perUnits": 1
+    }
+   ]
+  }
+ },
+ {
+  "id": "045",
+  "slug": "warmup-strider",
+  "name": {
+   "en": "Warmup Strider",
+   "es": "Paso de Entrada"
+  },
+  "rarity": "common",
+  "trait": "cardio",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "flat",
+     "amount": 1500.0,
+     "condition": {
+      "metric": {
+       "cardioMinutes": {
+        "anyOf": []
+       }
+      },
+      "minimum": 10
+     }
+    }
+   ],
+   "2": [
+    {
+     "kind": "flat",
+     "amount": 3200.0,
+     "condition": {
+      "metric": {
+       "cardioMinutes": {
+        "anyOf": []
+       }
+      },
+      "minimum": 10
+     }
+    }
+   ],
+   "3": [
+    {
+     "kind": "flat",
+     "amount": 6500.0,
+     "condition": {
+      "metric": {
+       "cardioMinutes": {
+        "anyOf": []
+       }
+      },
+      "minimum": 10
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "046",
+  "slug": "45lb-blue-plate",
+  "name": {
+   "en": "45lb Blue Plate",
+   "es": "Disco Azul de 45"
+  },
+  "rarity": "common",
+  "trait": "upper",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "flat",
+     "amount": 240.0,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "equipment": [
+          "barbell"
+         ]
+        }
+       }
+      },
+      "minimum": 1
+     },
+     "perUnits": 1
+    }
+   ],
+   "2": [
+    {
+     "kind": "flat",
+     "amount": 500.0,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "equipment": [
+          "barbell"
+         ]
+        }
+       }
+      },
+      "minimum": 1
+     },
+     "perUnits": 1
+    }
+   ],
+   "3": [
+    {
+     "kind": "flat",
+     "amount": 1000.0,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "equipment": [
+          "barbell"
+         ]
+        }
+       }
+      },
+      "minimum": 1
+     },
+     "perUnits": 1
+    }
+   ]
+  }
+ },
+ {
+  "id": "047",
+  "slug": "micro-plate-2-5",
+  "name": {
+   "en": "Micro Plate 2.5",
+   "es": "Microdisco de 2.5"
+  },
+  "rarity": "common",
+  "trait": "pr",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "add",
+     "amount": 0.2,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "minimumIncrease": true
+        }
+       }
+      },
+      "minimum": 1
+     }
+    }
+   ],
+   "2": [
+    {
+     "kind": "add",
+     "amount": 0.6,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "minimumIncrease": true
+        }
+       }
+      },
+      "minimum": 1
+     }
+    }
+   ],
+   "3": [
+    {
+     "kind": "add",
+     "amount": 1.4,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "minimumIncrease": true
+        }
+       }
+      },
+      "minimum": 1
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "048",
+  "slug": "bar-hanger",
+  "name": {
+   "en": "Bar Hanger",
+   "es": "Guardián de la Barra Fija"
+  },
+  "rarity": "common",
+  "trait": "upper",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "flat",
+     "amount": 260.0,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "equipment": [
+          "bodyweight"
+         ],
+         "movements": [
+          "pullupDipPushup"
+         ]
+        }
+       }
+      },
+      "minimum": 1
+     },
+     "perUnits": 1
+    }
+   ],
+   "2": [
+    {
+     "kind": "flat",
+     "amount": 550.0,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "equipment": [
+          "bodyweight"
+         ],
+         "movements": [
+          "pullupDipPushup"
+         ]
+        }
+       }
+      },
+      "minimum": 1
+     },
+     "perUnits": 1
+    }
+   ],
+   "3": [
+    {
+     "kind": "flat",
+     "amount": 1100.0,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "equipment": [
+          "bodyweight"
+         ],
+         "movements": [
+          "pullupDipPushup"
+         ]
+        }
+       }
+      },
+      "minimum": 1
+     },
+     "perUnits": 1
+    }
+   ]
+  }
+ },
+ {
+  "id": "049",
+  "slug": "chalked-hands",
+  "name": {
+   "en": "Chalked Hands",
+   "es": "Manos de Magnesio"
+  },
+  "rarity": "common",
+  "trait": "pr",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "flat",
+     "amount": 230.0,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "movements": [
+          "pulling",
+          "deadlift",
+          "backRowPulldownPullup"
+         ]
+        }
+       }
+      },
+      "minimum": 1
+     },
+     "perUnits": 1
+    }
+   ],
+   "2": [
+    {
+     "kind": "flat",
+     "amount": 480.0,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "movements": [
+          "pulling",
+          "deadlift",
+          "backRowPulldownPullup"
+         ]
+        }
+       }
+      },
+      "minimum": 1
+     },
+     "perUnits": 1
+    }
+   ],
+   "3": [
+    {
+     "kind": "flat",
+     "amount": 980.0,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "movements": [
+          "pulling",
+          "deadlift",
+          "backRowPulldownPullup"
+         ]
+        }
+       }
+      },
+      "minimum": 1
+     },
+     "perUnits": 1
+    }
+   ]
+  }
+ },
+ {
+  "id": "050",
+  "slug": "hydration-pitstop",
+  "name": {
+   "en": "Hydration Pitstop",
+   "es": "Parada de Agua"
+  },
+  "rarity": "common",
+  "trait": "blitz",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "add",
+     "amount": 0.2,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "punctual"
+       }
+      },
+      "minimum": 5
+     }
+    }
+   ],
+   "2": [
+    {
+     "kind": "add",
+     "amount": 0.6,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "punctual"
+       }
+      },
+      "minimum": 5
+     }
+    }
+   ],
+   "3": [
+    {
+     "kind": "add",
+     "amount": 1.3,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "punctual"
+       }
+      },
+      "minimum": 5
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "051",
+  "slug": "glute-activator",
+  "name": {
+   "en": "Glute Activator",
+   "es": "Despertador Posterior"
+  },
+  "rarity": "common",
+  "trait": "leg",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "flat",
+     "amount": 2000.0,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "includeWarmups": true
+        }
+       }
+      },
+      "minimum": 12,
+      "all": [
+       {
+        "metric": {
+         "sets": {
+          "matching": {
+           "region": "lower"
+          }
+         }
+        },
+        "minimum": 1
+       }
+      ]
+     }
+    }
+   ],
+   "2": [
+    {
+     "kind": "flat",
+     "amount": 4200.0,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "includeWarmups": true
+        }
+       }
+      },
+      "minimum": 12,
+      "all": [
+       {
+        "metric": {
+         "sets": {
+          "matching": {
+           "region": "lower"
+          }
+         }
+        },
+        "minimum": 1
+       }
+      ]
+     }
+    }
+   ],
+   "3": [
+    {
+     "kind": "flat",
+     "amount": 8500.0,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "includeWarmups": true
+        }
+       }
+      },
+      "minimum": 12,
+      "all": [
+       {
+        "metric": {
+         "sets": {
+          "matching": {
+           "region": "lower"
+          }
+         }
+        },
+        "minimum": 1
+       }
+      ]
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "052",
+  "slug": "posture-guardian",
+  "name": {
+   "en": "Posture Guardian",
+   "es": "Centinela de Postura"
+  },
+  "rarity": "common",
+  "trait": "upper",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "add",
+     "amount": 0.2,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "movements": [
+          "facePullOrReverseFly"
+         ]
+        }
+       }
+      },
+      "minimum": 1
+     }
+    }
+   ],
+   "2": [
+    {
+     "kind": "add",
+     "amount": 0.6,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "movements": [
+          "facePullOrReverseFly"
+         ]
+        }
+       }
+      },
+      "minimum": 1
+     }
+    }
+   ],
+   "3": [
+    {
+     "kind": "add",
+     "amount": 1.3,
+     "condition": {
+      "metric": {
+       "sets": {
+        "matching": {
+         "movements": [
+          "facePullOrReverseFly"
+         ]
+        }
+       }
+      },
+      "minimum": 1
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "053",
+  "slug": "jump-rope-tempo",
+  "name": {
+   "en": "Jump-Rope Tempo",
+   "es": "Pulso de Cuerda"
+  },
+  "rarity": "common",
+  "trait": "cardio",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "flat",
+     "amount": 1400.0,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "always"
+       }
+      },
+      "minimum": 1,
+      "any": [
+       {
+        "metric": {
+         "cardioMinutes": {
+          "anyOf": [
+           {
+            "kinds": [
+             "rope"
+            ]
+           }
+          ]
+         }
+        },
+        "minimum": 0,
+        "strictMinimum": true
+       },
+       {
+        "metric": {
+         "cardioMinutes": {
+          "anyOf": [
+           {
+            "fast": true
+           }
+          ]
+         }
+        },
+        "minimum": 8
+       }
+      ]
+     }
+    }
+   ],
+   "2": [
+    {
+     "kind": "flat",
+     "amount": 3000.0,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "always"
+       }
+      },
+      "minimum": 1,
+      "any": [
+       {
+        "metric": {
+         "cardioMinutes": {
+          "anyOf": [
+           {
+            "kinds": [
+             "rope"
+            ]
+           }
+          ]
+         }
+        },
+        "minimum": 0,
+        "strictMinimum": true
+       },
+       {
+        "metric": {
+         "cardioMinutes": {
+          "anyOf": [
+           {
+            "fast": true
+           }
+          ]
+         }
+        },
+        "minimum": 8
+       }
+      ]
+     }
+    }
+   ],
+   "3": [
+    {
+     "kind": "flat",
+     "amount": 6000.0,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "always"
+       }
+      },
+      "minimum": 1,
+      "any": [
+       {
+        "metric": {
+         "cardioMinutes": {
+          "anyOf": [
+           {
+            "kinds": [
+             "rope"
+            ]
+           }
+          ]
+         }
+        },
+        "minimum": 0,
+        "strictMinimum": true
+       },
+       {
+        "metric": {
+         "cardioMinutes": {
+          "anyOf": [
+           {
+            "fast": true
+           }
+          ]
+         }
+        },
+        "minimum": 8
+       }
+      ]
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "054",
+  "slug": "pin-note-pro",
+  "name": {
+   "en": "Pin-Note Pro",
+   "es": "Maestro de la Nota"
+  },
+  "rarity": "common",
+  "trait": "blitz",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "add",
+     "amount": 0.2,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "note"
+       }
+      },
+      "minimum": 1
+     }
+    }
+   ],
+   "2": [
+    {
+     "kind": "add",
+     "amount": 0.5,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "note"
+       }
+      },
+      "minimum": 1
+     }
+    }
+   ],
+   "3": [
+    {
+     "kind": "add",
+     "amount": 1.2,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "note"
+       }
+      },
+      "minimum": 1
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "055",
+  "slug": "streak-spark",
+  "name": {
+   "en": "Streak Spark",
+   "es": "Chispa de Racha"
+  },
+  "rarity": "common",
+  "trait": "streak",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "add",
+     "amount": 0.2,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "streakDays"
+       }
+      },
+      "minimum": 3
+     }
+    }
+   ],
+   "2": [
+    {
+     "kind": "add",
+     "amount": 0.6,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "streakDays"
+       }
+      },
+      "minimum": 3
+     }
+    }
+   ],
+   "3": [
+    {
+     "kind": "add",
+     "amount": 1.4,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "streakDays"
+       }
+      },
+      "minimum": 3
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "056",
+  "slug": "lunch-break-ninja",
+  "name": {
+   "en": "Lunch-Break Ninja",
+   "es": "Relámpago del Mediodía"
+  },
+  "rarity": "common",
+  "trait": "blitz",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "add",
+     "amount": 0.3,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "endMinute"
+       }
+      },
+      "minimum": 690,
+      "maximum": 840,
+      "all": [
+       {
+        "metric": {
+         "fact": {
+          "kind": "full"
+         }
+        },
+        "minimum": 1
+       }
+      ]
+     }
+    }
+   ],
+   "2": [
+    {
+     "kind": "add",
+     "amount": 0.8,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "endMinute"
+       }
+      },
+      "minimum": 690,
+      "maximum": 840,
+      "all": [
+       {
+        "metric": {
+         "fact": {
+          "kind": "full"
+         }
+        },
+        "minimum": 1
+       }
+      ]
+     }
+    }
+   ],
+   "3": [
+    {
+     "kind": "add",
+     "amount": 1.7,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "endMinute"
+       }
+      },
+      "minimum": 690,
+      "maximum": 840,
+      "all": [
+       {
+        "metric": {
+         "fact": {
+          "kind": "full"
+         }
+        },
+        "minimum": 1
+       }
+      ]
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "057",
+  "slug": "calf-sculptor",
+  "name": {
+   "en": "Calf Sculptor",
+   "es": "Escultor de Pantorrillas"
+  },
+  "rarity": "common",
+  "trait": "leg",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "flat",
+     "amount": 1600.0,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "always"
+       }
+      },
+      "minimum": 1,
+      "any": [
+       {
+        "metric": {
+         "sets": {
+          "matching": {
+           "movements": [
+            "calfRaise"
+           ]
+          }
+         }
+        },
+        "minimum": 1
+       },
+       {
+        "metric": {
+         "cardioMinutes": {
+          "anyOf": [
+           {
+            "uphill": true
+           },
+           {
+            "kinds": [
+             "stairs"
+            ]
+           }
+          ]
+         }
+        },
+        "minimum": 0,
+        "strictMinimum": true
+       }
+      ]
+     }
+    }
+   ],
+   "2": [
+    {
+     "kind": "flat",
+     "amount": 3400.0,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "always"
+       }
+      },
+      "minimum": 1,
+      "any": [
+       {
+        "metric": {
+         "sets": {
+          "matching": {
+           "movements": [
+            "calfRaise"
+           ]
+          }
+         }
+        },
+        "minimum": 1
+       },
+       {
+        "metric": {
+         "cardioMinutes": {
+          "anyOf": [
+           {
+            "uphill": true
+           },
+           {
+            "kinds": [
+             "stairs"
+            ]
+           }
+          ]
+         }
+        },
+        "minimum": 0,
+        "strictMinimum": true
+       }
+      ]
+     }
+    }
+   ],
+   "3": [
+    {
+     "kind": "flat",
+     "amount": 7000.0,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "always"
+       }
+      },
+      "minimum": 1,
+      "any": [
+       {
+        "metric": {
+         "sets": {
+          "matching": {
+           "movements": [
+            "calfRaise"
+           ]
+          }
+         }
+        },
+        "minimum": 1
+       },
+       {
+        "metric": {
+         "cardioMinutes": {
+          "anyOf": [
+           {
+            "uphill": true
+           },
+           {
+            "kinds": [
+             "stairs"
+            ]
+           }
+          ]
+         }
+        },
+        "minimum": 0,
+        "strictMinimum": true
+       }
+      ]
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "058",
+  "slug": "bass-boosted",
+  "name": {
+   "en": "Bass Boosted",
+   "es": "Bajos al Máximo"
+  },
+  "rarity": "common",
+  "trait": "streak",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "add",
+     "amount": 0.2,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "headphones"
+       }
+      },
+      "minimum": 1,
+      "all": [
+       {
+        "metric": {
+         "fact": {
+          "kind": "full"
+         }
+        },
+        "minimum": 1
+       }
+      ]
+     }
+    }
+   ],
+   "2": [
+    {
+     "kind": "add",
+     "amount": 0.6,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "headphones"
+       }
+      },
+      "minimum": 1,
+      "all": [
+       {
+        "metric": {
+         "fact": {
+          "kind": "full"
+         }
+        },
+        "minimum": 1
+       }
+      ]
+     }
+    }
+   ],
+   "3": [
+    {
+     "kind": "add",
+     "amount": 1.3,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "headphones"
+       }
+      },
+      "minimum": 1,
+      "all": [
+       {
+        "metric": {
+         "fact": {
+          "kind": "full"
+         }
+        },
+        "minimum": 1
+       }
+      ]
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "059",
+  "slug": "rack-re-racker",
+  "name": {
+   "en": "Rack Re-Racker",
+   "es": "Ordenador del Rack"
+  },
+  "rarity": "common",
+  "trait": "streak",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "add",
+     "amount": 0.25,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "full"
+       }
+      },
+      "minimum": 1,
+      "all": [
+       {
+        "metric": {
+         "fact": {
+          "kind": "allPlannedSets"
+         }
+        },
+        "minimum": 1
+       }
+      ]
+     }
+    }
+   ],
+   "2": [
+    {
+     "kind": "add",
+     "amount": 0.7,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "full"
+       }
+      },
+      "minimum": 1,
+      "all": [
+       {
+        "metric": {
+         "fact": {
+          "kind": "allPlannedSets"
+         }
+        },
+        "minimum": 1
+       }
+      ]
+     }
+    }
+   ],
+   "3": [
+    {
+     "kind": "add",
+     "amount": 1.6,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "full"
+       }
+      },
+      "minimum": 1,
+      "all": [
+       {
+        "metric": {
+         "fact": {
+          "kind": "allPlannedSets"
+         }
+        },
+        "minimum": 1
+       }
+      ]
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "060",
+  "slug": "see-you-tomorrow",
+  "name": {
+   "en": "See You Tomorrow",
+   "es": "Boleto a Mañana"
+  },
+  "rarity": "common",
+  "trait": "pr",
+  "flavour": {
+   "en": "",
+   "es": ""
+  },
+  "levels": {
+   "1": [
+    {
+     "kind": "baseFraction",
+     "amount": 0.15,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "full"
+       }
+      },
+      "minimum": 1
+     }
+    }
+   ],
+   "2": [
+    {
+     "kind": "baseFraction",
+     "amount": 0.35,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "full"
+       }
+      },
+      "minimum": 1
+     }
+    }
+   ],
+   "3": [
+    {
+     "kind": "baseFraction",
+     "amount": 0.75,
+     "condition": {
+      "metric": {
+       "fact": {
+        "kind": "full"
+       }
+      },
+      "minimum": 1
+     }
+    }
+   ]
+  }
+ }
+]

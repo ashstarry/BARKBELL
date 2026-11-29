@@ -1,0 +1,15 @@
+{
+  "_comment": "09-A rest over (b1_coach_pop.html phone 1) over the new logger, app artwork. Top-anchored interrupt pieces move down with the device safe area (68 - 48 = 20 pt on iPhone Air), as the app places them.",
+  "ops": [
+    {"sel": ".lift2 .hero img.art", "attr": {"src": "{art:ex_barbell_squat}"}},
+    {"sel": ".packs > img", "attr": {"src": "{art:pack_standard}"}, "style": "height:34px;object-fit:contain"},
+    {"sel": ".pips .pip:nth-child(1) img", "attr": {"src": "{art:card_002_squat_titan}"}},
+    {"sel": ".pips .pip:nth-child(2) img", "attr": {"src": "{art:card_001_barkbell_alpha}"}},
+    {"sel": ".pips .pip:nth-child(3) img", "attr": {"src": "{art:card_003_incline_phantom}"}},
+    {"sel": ".namebar h2", "html": "Barbell Squat<span>QUADS · GLUTES</span>"},
+    {"sel": ".interrupt img.coachcut", "attr": {"src": "{art:coach_mack_shout}"}},
+    {"sel": ".interrupt .burst.burst-shadow", "style": "top:170px"},
+    {"sel": ".interrupt .burst:not(.burst-shadow)", "style": "top:158px"},
+    {"sel": ".interrupt .sfx", "text": "HEY!", "style": "top:118px"}
+  ]
+}

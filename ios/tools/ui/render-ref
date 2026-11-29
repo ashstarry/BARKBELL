@@ -1,0 +1,4 @@
+#!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-only
+# Render one phone of a prototype to ios/build/ui/<screen>/ref-<state>.png. See README.md.
+exec python3 "$(dirname "$0")/render_ref.py" "$@"

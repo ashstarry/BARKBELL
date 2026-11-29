@@ -1,0 +1,166 @@
+name: WatchLab
+options:
+  deploymentTarget:
+    iOS: "17.0"
+    watchOS: "10.0"
+# TASK-019: the identifiers come from the flavour file (always the normal flavour in this lab project).
+configFiles:
+  Debug: ../tools/release/Flavor.xcconfig
+  Release: ../tools/release/Flavor.xcconfig
+settings:
+  configs:
+    Debug:
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) DEBUG WATCH_LAB"
+  base:
+    WATCH_HOST_ID: $(BARKBELL_BUNDLE_ID)
+    SWIFT_VERSION: "6.0"
+    OTHER_LDFLAGS: "$(inherited) -framework AppIntents"
+    CURRENT_PROJECT_VERSION: 1
+    MARKETING_VERSION: "1.0"
+    GENERATE_INFOPLIST_FILE: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+packages:
+  WatchLink:
+    path: ../Packages/WatchLink
+targets:
+  WatchProbe:
+    type: application
+    platform: iOS
+    sources: [Probe, PhoneSide, Shared, ActivityShared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(WATCH_HOST_ID)
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.healthcare-fitness
+        INFOPLIST_KEY_NSHealthShareUsageDescription: Read workout measurements.
+        INFOPLIST_KEY_NSHealthUpdateUsageDescription: Save the probe workout.
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_NSSupportsLiveActivities: YES
+        TARGETED_DEVICE_FAMILY: "1"
+    entitlements:
+      path: Probe/Probe.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+    dependencies:
+      - package: WatchLink
+      - package: WatchLink
+        product: WatchLinkLab
+      - target: ProbeRestWidget
+      - target: BarkbellWatch
+        embed: true
+  BarkbellWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - App
+      - Diagnostics
+      - Shared
+      - Engine
+      - Models
+      - Screens
+      - ../WatchWidgets/Looks.swift
+      - ../Identity/BuildIdentity.swift
+      - ../App/Admin/Watch
+      - path: ../App/Resources/Fonts/Anton-Regular.ttf
+        buildPhase: resources
+      - path: ../App/Resources/Fonts/Bangers-Regular.ttf
+        buildPhase: resources
+      - path: ../App/Resources/Fonts/BarlowCondensed-SemiBold.ttf
+        buildPhase: resources
+      - path: ../App/Resources/Fonts/BarlowCondensed-Bold.ttf
+        buildPhase: resources
+      - path: ../App/Resources/Fonts/BarlowCondensed-ExtraBold.ttf
+        buildPhase: resources
+      - path: ../App/Resources/Fonts/BarlowCondensed-ExtraBoldItalic.ttf
+        buildPhase: resources
+      - path: ../App/Resources/Fonts/JetBrainsMono-Variable.ttf
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(WATCH_HOST_ID).watchkitapp
+        INFOPLIST_KEY_CFBundleDisplayName: $(BARKBELL_DISPLAY_NAME)
+        INFOPLIST_KEY_WKCompanionAppBundleIdentifier: $(WATCH_HOST_ID)
+        INFOPLIST_KEY_WKApplication: YES
+        INFOPLIST_KEY_NSHealthShareUsageDescription: Read live heart rate and active energy.
+        INFOPLIST_KEY_NSHealthUpdateUsageDescription: Save your workout.
+        TARGETED_DEVICE_FAMILY: "4"
+        SKIP_INSTALL: YES
+        INFOPLIST_FILE: App/Info.plist
+        CODE_SIGN_ENTITLEMENTS: App/Watch.entitlements
+    dependencies:
+      - package: WatchLink
+      - target: BarkbellWatchWidgets
+  ProbePhoneTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [ProbeTests]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.barkbell.lab.phoneTests
+        TEST_TARGET_NAME: WatchProbe
+    dependencies:
+      - target: WatchProbe
+  WatchAuthorizationTests:
+    type: bundle.ui-testing
+    platform: watchOS
+    sources: [WatchTests]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.barkbell.watchlab.tests
+        TEST_TARGET_NAME: BarkbellWatch
+    dependencies:
+      - target: BarkbellWatch
+  ProbeRestWidget:
+    type: app-extension
+    platform: iOS
+    sources: [ActivityShared, ProbeActivityWidget]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(WATCH_HOST_ID).probeRest
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        INFOPLIST_FILE: ProbeActivityWidget/Info.plist
+  BarkbellWatchWidgets:
+    type: app-extension
+    platform: watchOS
+    dependencies:
+      - package: WatchLink
+    sources:
+      - ../WatchWidgets
+      - Screens/Kit
+      - Screens/Art.xcassets
+      - ../Identity/BuildIdentity.swift
+      - path: ../App/Resources/Fonts/Anton-Regular.ttf
+        buildPhase: resources
+      - path: ../App/Resources/Fonts/Bangers-Regular.ttf
+        buildPhase: resources
+      - path: ../App/Resources/Fonts/BarlowCondensed-SemiBold.ttf
+        buildPhase: resources
+      - path: ../App/Resources/Fonts/BarlowCondensed-Bold.ttf
+        buildPhase: resources
+      - path: ../App/Resources/Fonts/BarlowCondensed-ExtraBold.ttf
+        buildPhase: resources
+      - path: ../App/Resources/Fonts/BarlowCondensed-ExtraBoldItalic.ttf
+        buildPhase: resources
+      - path: ../App/Resources/Fonts/JetBrainsMono-Variable.ttf
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(WATCH_HOST_ID).watchkitapp.widgets
+        INFOPLIST_KEY_CFBundleDisplayName: $(BARKBELL_DISPLAY_NAME)
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        INFOPLIST_FILE: ../WatchWidgets/Info.plist
+        CODE_SIGN_ENTITLEMENTS: ../WatchWidgets/Widgets.entitlements
+schemes:
+  WatchProbe:
+    build:
+      targets:
+        WatchProbe: all
+    test:
+      targets: [ProbePhoneTests]
+  BarkbellWatch:
+    build:
+      targets:
+        BarkbellWatch: all
+    test:
+      targets: [WatchAuthorizationTests]

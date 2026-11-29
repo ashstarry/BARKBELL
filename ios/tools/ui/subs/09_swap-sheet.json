@@ -1,0 +1,21 @@
+{
+  "_comment": "09 swap sheet: the app's catalogue names for the leg press and its three stand-ins, and the production line under 'I don't have this machine'.",
+  "ops": [
+    {
+      "sel": ".lift-label",
+      "html": "<svg class=\"ico\" aria-hidden=\"true\"><use href=\"#i-swap\"/></svg>Sled 45° leg press"
+    },
+    {
+      "sel": ".subs > div:nth-child(1)",
+      "html": "Dumbbell goblet squat <svg class=\"ico\" aria-hidden=\"true\"><use href=\"#i-arrow\"/></svg>"
+    },
+    {
+      "sel": ".subs > div:nth-child(3)",
+      "html": "Squat <svg class=\"ico\" aria-hidden=\"true\"><use href=\"#i-arrow\"/></svg>"
+    },
+    {
+      "sel": ".missing small",
+      "text": "We'll stop planning it for this gym."
+    }
+  ]
+}

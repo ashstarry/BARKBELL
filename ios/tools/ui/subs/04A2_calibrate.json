@@ -1,0 +1,9 @@
+{
+  "_comment": "04A-2 calibrate with the app's figure art and experience labels from the production copy.",
+  "ops": [
+    {"sel": ".sex.on .art img", "attr": {"src": "{art:poke_male_front}"}},
+    {"sel": ".sex:not(.on) .art img", "attr": {"src": "{art:poke_female_front}"}},
+    {"sel": ".exp:nth-child(3) b", "text": "1+ YEAR"},
+    {"sel": ".exp:nth-child(3) small", "text": "steady"}
+  ]
+}

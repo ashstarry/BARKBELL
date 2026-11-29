@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleDisplayName</key><string>$(BARKBELL_DISPLAY_NAME)</string>
+<!-- TASK-019: identifiers from the flavour (BuildIdentity). -->
+<key>BarkbellFlavor</key><string>$(BARKBELL_FLAVOR)</string>
+<key>BarkbellAppBundleID</key><string>$(BARKBELL_BUNDLE_ID)</string>
+<key>BarkbellAppGroup</key><string>$(BARKBELL_APP_GROUP)</string>
+<key>BarkbellURLScheme</key><string>$(BARKBELL_URL_SCHEME)</string>
+<key>NSExtension</key><dict><key>NSExtensionPointIdentifier</key><string>com.apple.widgetkit-extension</string></dict>
+<key>UIAppFonts</key><array>
+<string>Anton-Regular.ttf</string>
+<string>Bangers-Regular.ttf</string>
+<string>BarlowCondensed-Bold.ttf</string>
+<string>BarlowCondensed-ExtraBold.ttf</string>
+<string>BarlowCondensed-ExtraBoldItalic.ttf</string>
+<string>JetBrainsMono-Variable.ttf</string>
+</array>
+</dict></plist>

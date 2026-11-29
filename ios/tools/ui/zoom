@@ -1,0 +1,3 @@
+#!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-only
+exec /opt/homebrew/bin/uv run --quiet --offline --with pillow python3 "$(dirname "$0")/zoom.py" "$@"

@@ -1,0 +1,3 @@
+// TASK-019: the Admin configuration = Release (optimised, no DEBUG) + the admin flavour.
+#include "Signing.xcconfig"
+BARKBELL_FLAVOR = admin

@@ -1,0 +1,11 @@
+{
+  "_comment": "Screen 09 resting state with the app's real artwork and catalogue name (mockup content otherwise unchanged).",
+  "ops": [
+    {"sel": ".lift2 .hero img.art", "attr": {"src": "{art:ex_barbell_squat}"}},
+    {"sel": ".packs > img", "attr": {"src": "{art:pack_standard}"}, "style": "height:34px;object-fit:contain"},
+    {"sel": ".pips .pip:nth-child(1) img", "attr": {"src": "{art:card_002_squat_titan}"}},
+    {"sel": ".pips .pip:nth-child(2) img", "attr": {"src": "{art:card_001_barkbell_alpha}"}},
+    {"sel": ".pips .pip:nth-child(3) img", "attr": {"src": "{art:card_003_incline_phantom}"}},
+    {"sel": ".namebar h2", "html": "Barbell Squat<span>QUADS · GLUTES</span>"}
+  ]
+}

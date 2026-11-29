@@ -1,0 +1,40 @@
+.env
+.env.*
+.DS_Store
+__pycache__/
+*.pyc
+build/
+DerivedData/
+*.xcuserdata
+reference/openGym-ref/
+
+# iOS 工程（2026-11-25）
+.build/
+.swiftpm/
+ios/*.xcodeproj
+ios/build/
+*.xcresult
+
+# 美术图片属于自有版权内容，是否公开等开源前再定：本地提交只含代码，不含资源目录里的图片
+ios/App/Resources/Artwork.xcassets/**/*.png
+ios/App/Resources/Artwork.xcassets/**/*.jpg
+ios/App/Resources/Artwork.xcassets/**/*.heic
+# Artwork in any asset catalog under ios/ is proprietary and stays out of version control
+ios/**/*.xcassets/**/*.png
+ios/**/*.xcassets/**/*.jpg
+ios/**/*.xcassets/**/*.jpeg
+ios/**/*.xcassets/**/*.heic
+
+/ios/App/Resources/Content/
+# The eight full voice packs (On-Demand Resources), written by ios/tools/content/sync_content.py
+/ios/App/Resources/VoicePacks/
+# TASK-021: the sound effects (generated, or stand-ins from ios/tools/sound/synth_placeholders.py) and the stand-ins'
+# sidecar stay out of version control; the folder itself is kept (.gitkeep)
+/ios/App/Resources/Sounds/*.caf
+/ios/App/Resources/Sounds/standins.json
+/ios/Local.xcconfig
+
+# Watch line: generated project and design drafts stay local
+ios/Watch/*.xcodeproj
+ios/Watch/Design/
+ios/Watch/Screens/Art.xcassets/**/*.png

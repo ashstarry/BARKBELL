@@ -1,0 +1,10 @@
+{
+  "_comment": "04C week reveal with the duffel art and the training store's real plan for the fixture (apartment, M T T F, a little cardio).",
+  "ops": [
+    {"sel": ".gift img", "attr": {"src": "{ios}/../assets/production/images/02_keyart/loot_duffel.png"}},
+    {"sel": ".grid4 .sess:nth-child(1)", "html": "<small>MON</small><b>Full body A</b><span>6 lifts <em>+10 cardio</em></span>"},
+    {"sel": ".grid4 .sess:nth-child(2)", "html": "<small>TUE</small><b>Full body B</b><span>6 lifts <em>+10 cardio</em></span>"},
+    {"sel": ".grid4 .sess:nth-child(3)", "html": "<small>THU</small><b>Full body C</b><span>6 lifts <em>+10 cardio</em></span>"},
+    {"sel": ".grid4 .sess:nth-child(4)", "html": "<small>FRI</small><b>Full body A</b><span>6 lifts <em>+10 cardio</em></span>"}
+  ]
+}

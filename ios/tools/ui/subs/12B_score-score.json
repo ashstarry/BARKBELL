@@ -1,0 +1,27 @@
+{
+ "_comment": "Results beat 2 (b3_result_score.html phone 1) with the app's card art.",
+ "ops": [
+  {
+   "sel": ".hand figure:nth-child(1) img",
+   "attr": {
+    "src": "{art:card_002_squat_titan}"
+   }
+  },
+  {
+   "sel": ".hand figure:nth-child(2) img",
+   "attr": {
+    "src": "{art:card_003_incline_phantom}"
+   }
+  },
+  {
+   "sel": ".hand figure:nth-child(3) img",
+   "attr": {
+    "src": "{art:card_001_barkbell_alpha}"
+   }
+  },
+  {
+   "sel": ".why",
+   "html": "<b>9,780</b> from the workout + <b>3,200</b> from Squat Titan. No boost cards in today’s deck."
+  }
+ ]
+}

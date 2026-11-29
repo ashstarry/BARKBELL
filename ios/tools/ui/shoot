@@ -1,0 +1,37 @@
+#!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-only
+# Screenshot the app on a simulator in a given launch state. See README.md.
+#   shoot <screen> <name> [-d "iPhone 18 Pro"] [-l en|es] [-w seconds] [-- extra launch args...]
+# Writes ios/build/ui/<screen>/<name>.png. Installs the last build from ios/build/DerivedData.
+set -e
+IOS="$(cd "$(dirname "$0")/../.." && pwd)"
+screen="$1"; name="$2"; shift 2
+device="${BB_SIM:-iPhone 18 Pro}"; lang="en"; wait=4
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -d) device="$2"; shift 2;;
+    -l) lang="$2"; shift 2;;
+    -w) wait="$2"; shift 2;;
+    --) shift; break;;
+    *) break;;
+  esac
+done
+app="${BB_DERIVED:-$IOS/build/DerivedData}/Build/Products/Debug-iphonesimulator/BARKBELL.app"
+[ -d "$app" ] || { echo "shoot: build the app first (no $app)" >&2; exit 1; }
+udid=$(xcrun simctl list devices available | grep -F "    $device (" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+[ -n "$udid" ] || { echo "shoot: no simulator named $device" >&2; exit 1; }
+xcrun simctl boot "$udid" 2>/dev/null || true
+xcrun simctl bootstatus "$udid" -b >/dev/null
+xcrun simctl status_bar "$udid" override --time "9:58" --dataNetwork 5g --wifiMode failed --cellularMode active \
+  --cellularBars 4 --batteryState charged --batteryLevel 100 >/dev/null 2>&1 || true
+xcrun simctl install "$udid" "$app"
+if [ "$lang" = "es" ]; then langs="(es)"; loc="es_ES"; else langs="(en)"; loc="en_US"; fi
+# TASK-019: the bundle id of the app just installed (never spelled here; see tools/release/Flavor.xcconfig).
+bundle=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$app/Info.plist")
+xcrun simctl launch --terminate-running-process "$udid" "$bundle" -shell-testing \
+  -AppleLanguages "$langs" -AppleLocale "$loc" "$@" >/dev/null
+sleep "$wait"
+out="$IOS/build/ui/$screen/$name.png"
+mkdir -p "$(dirname "$out")"
+xcrun simctl io "$udid" screenshot --type=png "$out" >/dev/null 2>&1
+echo "$out"

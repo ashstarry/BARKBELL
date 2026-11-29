@@ -1,0 +1,59 @@
+{
+ "_comment": "Cards tab (b4_cards.html phone 1) with the app's card art. No Trade in the app: the ghost key carries Packs waiting. Effect chips and the trait line as the app formats them.",
+ "ops": [
+  {
+   "sel": ".slots .slot:nth-child(1) img",
+   "attr": {
+    "src": "{art:card_002_squat_titan}"
+   }
+  },
+  {
+   "sel": ".slots .slot:nth-child(2) img",
+   "attr": {
+    "src": "{art:card_009_glute_valkyrie}"
+   }
+  },
+  {
+   "sel": ".slots .slot:nth-child(3) img",
+   "attr": {
+    "src": "{art:card_001_barkbell_alpha}"
+   }
+  },
+  {
+   "sel": ".grid .tile:nth-child(1) img",
+   "attr": {
+    "src": "{art:card_002_squat_titan}"
+   }
+  },
+  {
+   "sel": ".grid .tile:nth-child(2) img",
+   "attr": {
+    "src": "{art:card_042_dumbbell_regular}"
+   }
+  },
+  {
+   "sel": ".hdr .btn.ghost",
+   "html": "<img src=\"{art:pack_standard}\" style=\"width:22px;height:22px;object-fit:contain\">Packs waiting · 1"
+  },
+  {
+   "sel": ".lab span",
+   "text": "LOCKS WITH THE FIRST SET"
+  },
+  {
+   "sel": ".slots .slot:nth-child(1) .fx.x",
+   "text": "×3"
+  },
+  {
+   "sel": ".slots .slot:nth-child(2) .fx.add",
+   "text": "+0.6×"
+  },
+  {
+   "sel": ".slots .slot:nth-child(3) .fx.x",
+   "text": "×2"
+  },
+  {
+   "sel": ".trait",
+   "text": "Leg Legion · 2 of 3 · +1.5× on leg days"
+  }
+ ]
+}

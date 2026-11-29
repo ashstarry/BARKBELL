@@ -1,0 +1,5 @@
+rest.es-over	Live Activity rendered by SpringBoard on the Lock Screen and Dynamic Island.
+rest.es-running	Live Activity rendered by SpringBoard on the Lock Screen and Dynamic Island.
+rest.long	Live Activity rendered by SpringBoard on the Lock Screen and Dynamic Island.
+rest.over	Live Activity rendered by SpringBoard on the Lock Screen and Dynamic Island.
+rest.running	Live Activity rendered by SpringBoard on the Lock Screen and Dynamic Island.

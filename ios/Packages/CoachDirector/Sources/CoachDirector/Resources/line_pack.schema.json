@@ -1,0 +1,317 @@
+{
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "lines": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Line"
+      },
+      "minItems": 1
+    }
+  },
+  "required": [
+    "version",
+    "lines"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Coach": {
+      "enum": [
+        "mack",
+        "roxie",
+        "rocco",
+        "vera"
+      ]
+    },
+    "Tier": {
+      "enum": [
+        "chill",
+        "drill",
+        "savage"
+      ]
+    },
+    "Language": {
+      "enum": [
+        "en",
+        "es"
+      ]
+    },
+    "Address": {
+      "enum": [
+        "neutral",
+        "male",
+        "female"
+      ]
+    },
+    "Register": {
+      "enum": [
+        "fact",
+        "warning",
+        "observer",
+        "data",
+        "care"
+      ]
+    },
+    "Form": {
+      "enum": [
+        "interrupt",
+        "banner",
+        "banterBox",
+        "notification",
+        "widget",
+        "liveActivity"
+      ]
+    },
+    "Cooldown": {
+      "enum": [
+        "standard",
+        "ambient"
+      ]
+    },
+    "ExerciseGroup": {
+      "enum": [
+        "squat",
+        "hinge",
+        "push",
+        "pull",
+        "isolation",
+        "cardio",
+        "interval"
+      ]
+    },
+    "Tag": {
+      "enum": [
+        "reviewed",
+        "needsReview",
+        "shareDown",
+        "claimPR",
+        "claimOvertime",
+        "claimLowSleep",
+        "claimFailure",
+        "claimStreak",
+        "claimReduced",
+        "claimGold",
+        "claimOnTime",
+        "phoneUse",
+        "observedForm",
+        "bodyMockery",
+        "illnessMockery",
+        "injuryMockery",
+        "disabilityMockery",
+        "rehabMockery",
+        "veteranTrauma",
+        "ageMockery",
+        "genderMockery",
+        "weightMockery"
+      ]
+    },
+    "Scenario": {
+      "enum": [
+        "hired",
+        "departing",
+        "arriving",
+        "tierDown",
+        "tierUp",
+        "portrait",
+        "dawn",
+        "lunch",
+        "rush",
+        "night",
+        "weekday",
+        "lowSleep",
+        "rested",
+        "outdoor",
+        "warmup",
+        "over30",
+        "over120",
+        "over240",
+        "onTime",
+        "reduced",
+        "shortSet",
+        "swapped",
+        "typoHigh",
+        "typoLow",
+        "abandon",
+        "record",
+        "finish",
+        "pack",
+        "gold",
+        "duplicate",
+        "returning",
+        "dayOff",
+        "shield",
+        "failure",
+        "saved",
+        "start",
+        "unwell",
+        "streak",
+        "star",
+        "cry",
+        "ambient",
+        "half",
+        "lastTwo",
+        "exercise",
+        "notifyEarly",
+        "notifyLate",
+        "notifyLast",
+        "widgetMorning",
+        "widgetAfternoon",
+        "widgetEvening",
+        "widgetDone",
+        "widgetRest",
+        "widgetShield",
+        "widgetIdle",
+        "liveRest",
+        "liveOver",
+        "forgotten",
+        "backgroundOver",
+        "shortFinish",
+        "longFinish",
+        "widgetUnwell",
+        "lowSleepRest",
+        "lowSleepPush",
+        "hype",
+        "cue"
+      ]
+    },
+    "Copy": {
+      "type": "object",
+      "properties": {
+        "neutral": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?:[^{}]|\\{(?:exercise|weight|reps|overtime|seconds|sleep|days)\\})+$"
+        },
+        "male": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?:[^{}]|\\{(?:exercise|weight|reps|overtime|seconds|sleep|days)\\})+$"
+        },
+        "female": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?:[^{}]|\\{(?:exercise|weight|reps|overtime|seconds|sleep|days)\\})+$"
+        }
+      },
+      "required": [
+        "neutral"
+      ],
+      "additionalProperties": false,
+      "dependentRequired": {
+        "male": [
+          "female"
+        ],
+        "female": [
+          "male"
+        ]
+      }
+    },
+    "Line": {
+      "type": "object",
+      "properties": {
+        "coach": {
+          "$ref": "#/$defs/Coach"
+        },
+        "tier": {
+          "$ref": "#/$defs/Tier"
+        },
+        "scenario": {
+          "$ref": "#/$defs/Scenario"
+        },
+        "register": {
+          "$ref": "#/$defs/Register"
+        },
+        "cooldown": {
+          "$ref": "#/$defs/Cooldown"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]*$"
+        },
+        "exercise": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]*$"
+        },
+        "group": {
+          "$ref": "#/$defs/ExerciseGroup"
+        },
+        "forms": {
+          "type": "array",
+          "uniqueItems": true,
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/Form"
+          }
+        },
+        "tags": {
+          "type": "array",
+          "uniqueItems": true,
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/Tag"
+          }
+        },
+        "text": {
+          "type": "object",
+          "properties": {
+            "en": {
+              "$ref": "#/$defs/Copy"
+            },
+            "es": {
+              "$ref": "#/$defs/Copy"
+            }
+          },
+          "required": [
+            "en",
+            "es"
+          ],
+          "additionalProperties": false
+        },
+        "audioStem": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]*$"
+        },
+        "audioSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "weight": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "id",
+        "coach",
+        "tier",
+        "scenario",
+        "register",
+        "cooldown",
+        "forms",
+        "tags",
+        "text",
+        "weight"
+      ],
+      "additionalProperties": false,
+      "not": {
+        "required": [
+          "exercise",
+          "group"
+        ]
+      },
+      "dependentRequired": {
+        "audioStem": [
+          "audioSeconds"
+        ],
+        "audioSeconds": [
+          "audioStem"
+        ]
+      }
+    }
+  }
+}

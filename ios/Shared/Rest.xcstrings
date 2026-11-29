@@ -1,0 +1,276 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "rest.title.running": {
+      "comment": "Live Activity sticker while resting",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "REST"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DESCANSO"
+          }
+        }
+      }
+    },
+    "rest.title.over": {
+      "comment": "Live Activity sticker after the rest ran out (DRILL, SAVAGE)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OVERTIME"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TIEMPO EXTRA"
+          }
+        }
+      }
+    },
+    "rest.title.gentle": {
+      "comment": "Live Activity sticker after the rest ran out on CHILL (in-app key 'Rest is over')",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "REST IS OVER"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PAUSA TERMINADA"
+          }
+        }
+      }
+    },
+    "rest.short.running": {
+      "comment": "Island word before the clock while resting",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "REST"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PAUSA"
+          }
+        }
+      }
+    },
+    "rest.short.over": {
+      "comment": "Island word before the count-up clock",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OVER"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EXTRA"
+          }
+        }
+      }
+    },
+    "rest.dim.until": {
+      "comment": "Always-On: the clock time the rest ends",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "UNTIL"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HASTA"
+          }
+        }
+      }
+    },
+    "rest.dim.since": {
+      "comment": "Always-On: the clock time the rest ended",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SINCE"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DESDE"
+          }
+        }
+      }
+    },
+    "rest.spoken": {
+      "comment": "VoiceOver name of the rest activity",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rest and overtime timer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiempo de descanso y tiempo extra"
+          }
+        }
+      }
+    },
+    "rest.fallback.running": {
+      "comment": "Caption when no coach line fits the running rest",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Catch your breath."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recupera el aire."
+          }
+        }
+      }
+    },
+    "rest.fallback.over": {
+      "comment": "Caption when no coach line fits the finished rest",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time for your next set."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hora de la siguiente serie."
+          }
+        }
+      }
+    },
+    "rest.fallback.forgotten": {
+      "comment": "Forgotten-workout notification when no coach line fits",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your sets are saved. Come back to wrap up."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus series están guardadas. Vuelve para cerrar el entreno."
+          }
+        }
+      }
+    },
+    "rest.title.runningLate": {
+      "comment": "Live Activity sticker: the set's time ran out, under 2 min ago (yellow)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RUNNING LATE"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VAS TARDE"
+          }
+        }
+      }
+    },
+    "rest.title.late": {
+      "comment": "Live Activity sticker: more than 2 min past the set's time (red)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LATE"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TARDE"
+          }
+        }
+      }
+    },
+    "rest.short.set": {
+      "comment": "Island word before the clock while the set's time counts down",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SET"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SERIE"
+          }
+        }
+      }
+    },
+    "rest.short.late": {
+      "comment": "Island word before the +m:ss once the set's time ran out",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LATE"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TARDE"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

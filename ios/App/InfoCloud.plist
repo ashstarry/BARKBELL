@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- TASK-018: the iCloud build's Info.plist = App/Info.plist + the container key and the remote-notification background
+     mode. Keep the rest identical to App/Info.plist. -->
+<plist version="1.0"><dict>
+<key>ITSAppUsesNonExemptEncryption</key><false/>
+<key>BarkbellICloudContainer</key><string>$(BARKBELL_CLOUD_CONTAINER)</string>
+<!-- TASK-032: audio, see App/Info.plist. -->
+<key>UIBackgroundModes</key><array><string>audio</string><string>remote-notification</string></array>
+<key>NSSupportsLiveActivities</key><true/>
+<key>BarkbellSupportEmail</key><string>$(BARKBELL_SUPPORT_EMAIL)</string>
+<key>BarkbellAppStoreID</key><string>$(BARKBELL_APP_STORE_ID)</string>
+<!-- TASK-019: identifiers come from the flavour (tools/release/Flavor.xcconfig), read in code by BuildIdentity. -->
+<key>BarkbellFlavor</key><string>$(BARKBELL_FLAVOR)</string>
+<key>BarkbellAppBundleID</key><string>$(BARKBELL_BUNDLE_ID)</string>
+<key>BarkbellAppGroup</key><string>$(BARKBELL_APP_GROUP)</string>
+<key>BarkbellWatchGroup</key><string>$(BARKBELL_WATCH_GROUP)</string>
+<key>BarkbellURLScheme</key><string>$(BARKBELL_URL_SCHEME)</string>
+<key>BarkbellWatchURLScheme</key><string>$(BARKBELL_WATCH_URL_SCHEME)</string>
+<key>BarkbellGitCommit</key><string>$(BARKBELL_GIT_COMMIT)</string>
+<!-- TASK-014: "Messages" when the build carries Communication Notifications (BARKBELL_COACH_MESSAGES = YES), empty
+     otherwise; the coach's notifications use the message style only then. The intent type is declared either way. -->
+<key>BarkbellCoachMessages</key><string>$(BARKBELL_MESSAGES_SUFFIX)</string>
+<key>NSUserActivityTypes</key><array><string>INSendMessageIntent</string></array>
+<key>CFBundleURLTypes</key>
+<array><dict><key>CFBundleURLName</key><string>$(BARKBELL_BUNDLE_ID).workout</string><key>CFBundleURLSchemes</key><array><string>$(BARKBELL_URL_SCHEME)</string></array></dict></array>
+<key>UILaunchScreen</key><dict><key>UIColorName</key><string>LaunchBackground</string><key>UIImageName</key><string>LaunchMark</string></dict>
+</dict></plist>

@@ -1,0 +1,15 @@
+{
+  "_comment": "01 splash with the app's art; absolute pieces moved down 14 pt with the status area (48 -> 62); import line uses the production copy.",
+  "ops": [
+    {"sel": ".hero img", "attr": {"src": "{art:splash_four_coaches}"}},
+    {"sel": ".hero", "style": "top:66px"},
+    {"sel": ".balloon:not(.tl):not(.up)", "style": "top:76px"},
+    {"sel": ".balloon.tl", "style": "top:84px"},
+    {"sel": ".balloon.up", "style": "top:220px"},
+    {"sel": ".burst.burst-shadow", "style": "top:344px"},
+    {"sel": ".burst:not(.burst-shadow)", "style": "top:337px"},
+    {"sel": ".splash-body", "style": "top:484px"},
+    {"sel": ".balloon.tl", "text": "You’re late."},
+    {"sel": ".imp", "html": "Switching workout apps? <u>Bring your CSV history.</u>"}
+  ]
+}

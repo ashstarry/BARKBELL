@@ -1,0 +1,7 @@
+{
+  "_comment": "03 pact (SAVAGE) with the app's Mack art and its typographic quotes.",
+  "ops": [
+    {"sel": ".preview .who img", "attr": {"src": "{art:coach_mack_idle}"}},
+    {"sel": ".pact ol li:nth-child(6)", "text": "“I’ll start Monday” is not a plan. It is a bedtime story."}
+  ]
+}

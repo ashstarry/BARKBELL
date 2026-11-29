@@ -1,0 +1,12 @@
+{
+  "_comment": "04B venue with the app's scene and gear art.",
+  "ops": [
+    {"sel": ".scene img", "attr": {"src": "{art:scene_apartment_gym}"}},
+    {"sel": ".gear-mini:nth-child(1) img", "attr": {"src": "{art:gear_cables}"}},
+    {"sel": ".gear-mini:nth-child(2) img", "attr": {"src": "{art:gear_lat_pulldown}"}},
+    {"sel": ".gear-mini:nth-child(3) img", "attr": {"src": "{art:gear_seated_row}"}},
+    {"sel": ".gear-mini:nth-child(4) img", "attr": {"src": "{art:gear_chest_press}"}},
+    {"sel": ".gear-mini:nth-child(5) img", "attr": {"src": "{art:gear_shoulder_press}"}},
+    {"sel": ".menu-slip strong", "text": "MACK’S GUESS · 5 MACHINES"}
+  ]
+}

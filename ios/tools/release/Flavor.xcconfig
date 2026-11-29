@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// TASK-019: the one source of every bundle id, App Group, URL scheme, display name and app icon of both build
+// flavours. `BARKBELL_FLAVOR` is `normal` (Debug, Release) or `admin` (the Admin configuration,
+// tools/release/Admin.xcconfig). Info.plists and entitlements read the derived settings below; Swift code reads the
+// Info.plist keys through `BuildIdentity` (ios/Identity/BuildIdentity.swift); scripts resolve them with
+// tools/release/flavor.py. Nothing else in the tree may spell these strings.
+
+BARKBELL_FLAVOR = normal
+
+BARKBELL_ID_SUFFIX_normal =
+BARKBELL_ID_SUFFIX_admin = .admin
+BARKBELL_ID_SUFFIX = $(BARKBELL_ID_SUFFIX_$(BARKBELL_FLAVOR))
+
+// Phone app, its widget extension, the watch app and the watch widgets. Extensions sit under their app's id.
+BARKBELL_BUNDLE_ID = app.barkbell.ios$(BARKBELL_ID_SUFFIX)
+BARKBELL_WIDGETS_BUNDLE_ID = $(BARKBELL_BUNDLE_ID).widgets
+BARKBELL_WATCH_BUNDLE_ID = $(BARKBELL_BUNDLE_ID).watchkitapp
+BARKBELL_WATCH_WIDGETS_BUNDLE_ID = $(BARKBELL_WATCH_BUNDLE_ID).widgets
+
+// App Groups: the phone and its widgets share one, the watch and its widgets another.
+BARKBELL_APP_GROUP = group.app.barkbell.ios$(BARKBELL_ID_SUFFIX)
+BARKBELL_WATCH_GROUP = group.app.barkbell.watch$(BARKBELL_ID_SUFFIX)
+
+// URL schemes (widget and Live Activity taps). The admin app must not answer the normal app's links.
+BARKBELL_URL_SCHEME_normal = barkbell
+BARKBELL_URL_SCHEME_admin = barkbell-admin
+BARKBELL_URL_SCHEME = $(BARKBELL_URL_SCHEME_$(BARKBELL_FLAVOR))
+BARKBELL_WATCH_URL_SCHEME_normal = barkbellwatch
+BARKBELL_WATCH_URL_SCHEME_admin = barkbellwatch-admin
+BARKBELL_WATCH_URL_SCHEME = $(BARKBELL_WATCH_URL_SCHEME_$(BARKBELL_FLAVOR))
+
+// Home-screen name and app icon (the admin icon is drawn by tools/release/admin_icon.py).
+BARKBELL_DISPLAY_NAME_normal = BARKBELL
+BARKBELL_DISPLAY_NAME_admin = BB ADMIN
+BARKBELL_DISPLAY_NAME = $(BARKBELL_DISPLAY_NAME_$(BARKBELL_FLAVOR))
+BARKBELL_APPICON_normal = AppIcon
+BARKBELL_APPICON_admin = AppIconAdmin
+BARKBELL_APPICON = $(BARKBELL_APPICON_$(BARKBELL_FLAVOR))
+
+// Swift compile condition of the flavour (empty for normal).
+BARKBELL_FLAVOR_CONDITIONS_normal =
+BARKBELL_FLAVOR_CONDITIONS_admin = BARKBELL_ADMIN
+BARKBELL_FLAVOR_CONDITIONS = $(BARKBELL_FLAVOR_CONDITIONS_$(BARKBELL_FLAVOR))
+
+// iCloud: the normal app uses BARKBELL_ICLOUD_CONTAINER (ios/Local.xcconfig, TASK-018). The admin app keeps its own
+// data and only syncs when BARKBELL_ADMIN_ICLOUD_CONTAINER is set (empty by default: the local build).
+BARKBELL_CLOUD_CONTAINER_normal = $(BARKBELL_ICLOUD_CONTAINER)
+BARKBELL_CLOUD_CONTAINER_admin = $(BARKBELL_ADMIN_ICLOUD_CONTAINER)
+BARKBELL_CLOUD_CONTAINER = $(BARKBELL_CLOUD_CONTAINER_$(BARKBELL_FLAVOR))
+
+// The commit the build came from (Info: shown in the admin panel). The install and package scripts pass it.
+BARKBELL_GIT_COMMIT = unknown

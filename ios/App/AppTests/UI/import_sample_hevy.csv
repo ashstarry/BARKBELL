@@ -1,0 +1,8 @@
+title,start_time,end_time,description,exercise_title,superset_id,exercise_notes,set_index,set_type,weight_kg,reps,distance_km,duration_seconds,rpe
+"Push","2 Sep 2026, 18:05","2 Sep 2026, 19:00","","Bench Press (Barbell)",,"",0,"warmup",40,10,,,
+"Push","2 Sep 2026, 18:05","2 Sep 2026, 19:00","","Bench Press (Barbell)",,"",1,"normal",70,8,,,8
+"Push","2 Sep 2026, 18:05","2 Sep 2026, 19:00","","Lateral Raise (Dumbbell)",,"",0,"normal",8,15,,,
+"Pull","4 Sep 2026, 18:00","4 Sep 2026, 18:55","","Lat Pulldown (Cable)",,"",0,"normal",50,10,,,
+"Pull","4 Sep 2026, 18:00","4 Sep 2026, 18:55","","Zercher Wobble Row",,"",0,"normal",30,12,,,
+"Legs","6 Sep 2026, 10:30","6 Sep 2026, 11:20","","Squat (Barbell)",,"",0,"normal",90,5,,,
+"Legs","6 Sep 2026, 10:30","6 Sep 2026, 11:20","","Squat (Barbell)",,"",1,"normal",90,5,,,

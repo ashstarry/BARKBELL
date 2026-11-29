@@ -1,0 +1,13 @@
+{
+  "_comment": "11 SAVAGE overtime (b3_cardio_overtime.html phone 2), app artwork. Top-anchored pieces +20 pt. The burst holds the shout word (MOVE IT!) because the coach director gives one line, which goes in the balloon. The fake island (Live Activity) is hidden.",
+  "ops": [
+    {"sel": ".lift .hd img", "attr": {"src": "{art:ex_barbell_squat}"}},
+    {"sel": ".packs > img", "attr": {"src": "{art:pack_standard}"}, "style": "height:34px;object-fit:contain"},
+    {"sel": ".interrupt img.coachcut", "attr": {"src": "{art:coach_mack_shout}"}},
+    {"sel": ".interrupt .island", "remove": true},
+    {"sel": ".interrupt .over", "style": "top:78px"},
+    {"sel": ".interrupt .burst.burst-shadow", "style": "top:196px"},
+    {"sel": ".interrupt .burst:not(.burst-shadow)", "style": "top:185px", "text": "MOVE IT!"},
+    {"sel": ".interrupt .bigballoon", "style": "top:392px", "html": "THAT RACK IS NOT A WAITING ROOM."}
+  ]
+}

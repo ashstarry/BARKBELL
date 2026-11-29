@@ -1,0 +1,7 @@
+{
+  "_comment": "Screen 06 PLAN (b5_plan_log.html phone 1). App art: the round avatar is the app's face crop (coach_mack_avatar). Cardio tag reads '+10 cardio' (docs/08 §11.1c overrides the mockup's '+ 10 min cardio').",
+  "ops": [
+    {"sel": ".plansay img", "attr": {"src": "{art:coach_mack_avatar}"}, "style": "object-view-box:none;object-position:50% 50%"},
+    {"sel": ".sess p i", "text": "+10 cardio", "all": true}
+  ]
+}

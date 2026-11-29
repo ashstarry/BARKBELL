@@ -1,0 +1,10 @@
+{
+  "_comment": "02 coach pick with the app's coach art and Mack's audition line as the app shows it.",
+  "ops": [
+    {"sel": ".cc.mack .art img", "attr": {"src": "{art:coach_mack_idle}"}},
+    {"sel": ".cc.roxie .art img", "attr": {"src": "{art:coach_roxie_idle}"}},
+    {"sel": ".cc.rocco .art img", "attr": {"src": "{art:coach_rocco_idle}"}},
+    {"sel": ".cc.vera .art img", "attr": {"src": "{art:coach_vera_idle}"}},
+    {"sel": ".talk .balloon", "text": "Rack’s waiting, recruit."}
+  ]
+}

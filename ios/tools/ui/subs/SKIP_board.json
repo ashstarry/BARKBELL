@@ -1,0 +1,12 @@
+{
+  "_comment": "Skip moment with the app's board and Mack art; pieces below the status area move down 14 pt (48 -> 62).",
+  "ops": [
+    {"sel": ".skip-bg", "attr": {"src": "{art:bg_plan_board}"}, "style": "top:58px"},
+    {"sel": ".coachcut", "attr": {"src": "{art:coach_mack_idle}"}, "style": "top:48px"},
+    {"sel": ".burst.burst-shadow", "style": "top:228px"},
+    {"sel": ".burst:not(.burst-shadow)", "style": "top:218px"},
+    {"sel": ".sfx", "style": "top:140px"},
+    {"sel": ".assumed", "style": "top:466px"},
+    {"sel": ".later", "html": "Change it later in <u>Coach &amp; Settings</u>."}
+  ]
+}

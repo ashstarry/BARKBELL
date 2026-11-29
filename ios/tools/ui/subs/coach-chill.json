@@ -1,0 +1,13 @@
+{
+  "_comment": "11 CHILL banner (b6_week_chill.html phone 2) over the new logger, app artwork; the banner sits 12 pt under the device's status area (60 - 48 = 12) and uses the app's face crop.",
+  "ops": [
+    {"sel": ".lift2 .hero img.art", "attr": {"src": "{art:ex_barbell_squat}"}},
+    {"sel": ".packs > img", "attr": {"src": "{art:pack_standard}"}, "style": "height:34px;object-fit:contain"},
+    {"sel": ".pips .pip:nth-child(1) img", "attr": {"src": "{art:card_002_squat_titan}"}},
+    {"sel": ".pips .pip:nth-child(2) img", "attr": {"src": "{art:card_001_barkbell_alpha}"}},
+    {"sel": ".pips .pip:nth-child(3) img", "attr": {"src": "{art:card_003_incline_phantom}"}},
+    {"sel": ".namebar h2", "html": "Barbell Squat<span>QUADS · GLUTES</span>"},
+    {"sel": ".chillbar img", "attr": {"src": "{art:coach_mack_avatar}"}, "style": "object-view-box:none;object-position:50% 50%"}
+  ],
+  "css": ".chillbar { top: 80px !important; }"
+}

@@ -1,0 +1,4 @@
+// The flavour's identifiers (TASK-019), then the optional local override (team, iCloud container, support mail),
+// which is not required for simulator builds.
+#include "Flavor.xcconfig"
+#include? "../../Local.xcconfig"

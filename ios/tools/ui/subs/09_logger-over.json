@@ -1,0 +1,54 @@
+{
+  "_comment": "Designed state (not in the mockup): rest ran over — the same .restbar in red, counting up.",
+  "ops": [
+    {
+      "sel": ".lift2 .hero img.art",
+      "attr": {
+        "src": "{art:ex_barbell_squat}"
+      }
+    },
+    {
+      "sel": ".packs > img",
+      "attr": {
+        "src": "{art:pack_standard}"
+      },
+      "style": "height:34px;object-fit:contain"
+    },
+    {
+      "sel": ".pips .pip:nth-child(1) img",
+      "attr": {
+        "src": "{art:card_002_squat_titan}"
+      }
+    },
+    {
+      "sel": ".pips .pip:nth-child(2) img",
+      "attr": {
+        "src": "{art:card_001_barkbell_alpha}"
+      }
+    },
+    {
+      "sel": ".pips .pip:nth-child(3) img",
+      "attr": {
+        "src": "{art:card_003_incline_phantom}"
+      }
+    },
+    {
+      "sel": ".namebar h2",
+      "html": "Barbell Squat<span>QUADS · GLUTES</span>"
+    },
+    {
+      "sel": ".restbar",
+      "style": "border-color:#FF2424;background:#220707"
+    },
+    {
+      "sel": ".restbar .clock small",
+      "text": "OVERTIME",
+      "style": "color:#FF2424"
+    },
+    {
+      "sel": ".restbar .clock b",
+      "text": "+0:12",
+      "style": "color:#FF2424"
+    }
+  ]
+}

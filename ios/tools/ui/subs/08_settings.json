@@ -1,0 +1,44 @@
+{
+  "_comment": "08 COACH & SETTINGS (b5_body_settings.html phone 2) with the app's production coach art (coach_*_idle). DATA reads 'On this device' (the app has no iCloud sync yet), REMINDERS shows the app's honest status line.",
+  "ops": [
+    {
+      "sel": ".coachcard img.bust",
+      "attr": {
+        "src": "{art:coach_mack_idle}"
+      }
+    },
+    {
+      "sel": ".app:nth-child(1) img",
+      "attr": {
+        "src": "{art:coach_mack_idle}"
+      }
+    },
+    {
+      "sel": ".app:nth-child(2) img",
+      "attr": {
+        "src": "{art:coach_roxie_idle}"
+      }
+    },
+    {
+      "sel": ".app:nth-child(3) img",
+      "attr": {
+        "src": "{art:coach_rocco_idle}"
+      }
+    },
+    {
+      "sel": ".app:nth-child(4) img",
+      "attr": {
+        "src": "{art:coach_vera_idle}"
+      }
+    },
+    {
+      "sel": ".coachcard + .grid .set:nth-child(3) span",
+      "text": "Alerts on"
+    },
+    {
+      "sel": ".look + .grid .set:nth-child(1) span",
+      "text": "On this device"
+    }
+  ],
+  "css": ".app img { object-view-box: inset(0 28% 54% 24%); } .app:nth-child(2) img { object-view-box: inset(0 40% 52% 12%); } .app:nth-child(3) img { object-view-box: inset(2% 28% 50% 22%); } .app:nth-child(4) img { object-view-box: inset(0 32% 52% 20%); }"
+}

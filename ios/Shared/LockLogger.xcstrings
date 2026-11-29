@@ -1,0 +1,798 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "lock.set": {
+      "comment": "Sticker before \"2 / 4\": working sets only",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SET"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SERIE"
+          }
+        }
+      }
+    },
+    "lock.warmup": {
+      "comment": "Sticker before \"1 / 2\" on a warm-up row (watch word)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WARM-UP"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CALENT."
+          }
+        }
+      }
+    },
+    "lock.log": {
+      "comment": "Main key: log the set as shown (watch: LOG SET / ANOTAR)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LOG"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ANOTAR"
+          }
+        }
+      }
+    },
+    "lock.missed": {
+      "comment": "Quiet key: the set was missed (in-app \"Missed a set\")",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MISSED"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FALLADA"
+          }
+        }
+      }
+    },
+    "lock.go": {
+      "comment": "Main key while resting: end the rest, start the next set (watch: GO NOW / ¡YA!)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GO"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¡YA!"
+          }
+        }
+      }
+    },
+    "lock.undo": {
+      "comment": "Quiet key while resting, before the set it takes back (\"UNDO 205 × 8\")",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "UNDO"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DESHACER"
+          }
+        }
+      }
+    },
+    "lock.last": {
+      "comment": "Before the row's last performance (\"LAST 195 × 8\")",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LAST"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ANTERIOR"
+          }
+        }
+      }
+    },
+    "lock.next": {
+      "comment": "Before the next set or exercise (\"NEXT 205 × 8\", \"NEXT · HIP THRUST\")",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NEXT"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SIGUE"
+          }
+        }
+      }
+    },
+    "lock.reps": {
+      "comment": "Stepper label",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "REPS"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "REPS"
+          }
+        }
+      }
+    },
+    "lock.sec": {
+      "comment": "Stepper label on a timed set",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SEC"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SEG"
+          }
+        }
+      }
+    },
+    "lock.load": {
+      "comment": "Stepper label on a body-weight or timed set",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LOAD"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CARGA"
+          }
+        }
+      }
+    },
+    "lock.bw": {
+      "comment": "In place of a weight (body weight)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BW"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PC"
+          }
+        }
+      }
+    },
+    "lock.allIn": {
+      "comment": "Sticker when every planned set is logged",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ALL SETS IN."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SERIES LISTAS."
+          }
+        }
+      }
+    },
+    "lock.finish": {
+      "comment": "Main key once the plan is complete",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FINISH"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FINALIZAR"
+          }
+        }
+      }
+    },
+    "lock.sets": {
+      "comment": "After \"12 / 12\"",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SETS"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SERIES"
+          }
+        }
+      }
+    },
+    "lock.cardio": {
+      "comment": "Sticker on the cardio block",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CARDIO"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CARDIO"
+          }
+        }
+      }
+    },
+    "lock.cardioHint": {
+      "comment": "Cardio block before it starts (%@ = minutes)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ MIN FINISHER"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ MIN DE CARDIO"
+          }
+        }
+      }
+    },
+    "lock.start": {
+      "comment": "Main key: start the cardio block",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "START"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EMPEZAR"
+          }
+        }
+      }
+    },
+    "lock.pause": {
+      "comment": "Quiet key: pause the cardio block",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PAUSE"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PAUSA"
+          }
+        }
+      }
+    },
+    "lock.resume": {
+      "comment": "Quiet key: resume the cardio block",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RESUME"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SEGUIR"
+          }
+        }
+      }
+    },
+    "lock.done": {
+      "comment": "Main key: the cardio block is done",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DONE"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LISTO"
+          }
+        }
+      }
+    },
+    "lock.of": {
+      "comment": "\"OF 10:00\" after the cardio clock",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OF"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DE"
+          }
+        }
+      }
+    },
+    "lock.doneSfx": {
+      "comment": "Big comic word when the workout is finished (watch word)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DONE!"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¡LISTO!"
+          }
+        }
+      }
+    },
+    "lock.cards": {
+      "comment": "Sticker after finishing (%@ = 2 or 3)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ CARDS"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ CARTAS"
+          }
+        }
+      }
+    },
+    "lock.card": {
+      "comment": "Sticker after finishing, one card",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 CARD"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 CARTA"
+          }
+        }
+      }
+    },
+    "lock.noPack": {
+      "comment": "Sticker after finishing, no pack",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NO PACK TODAY"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HOY SIN SOBRE"
+          }
+        }
+      }
+    },
+    "lock.tip": {
+      "comment": "Line under the cards after finishing",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your pack is waiting · tap to rip"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu sobre te espera · toca para abrir"
+          }
+        }
+      }
+    },
+    "lock.tipNoPack": {
+      "comment": "Line after finishing without a pack",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap to see your workout"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca para ver tu entreno"
+          }
+        }
+      }
+    },
+    "lock.a11y.log": {
+      "comment": "VoiceOver, LOG key (%@ = \"205 × 8\")",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anotar %@"
+          }
+        }
+      }
+    },
+    "lock.a11y.missed": {
+      "comment": "VoiceOver, MISSED key",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark the set missed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marcar la serie como fallada"
+          }
+        }
+      }
+    },
+    "lock.a11y.lighter": {
+      "comment": "VoiceOver, weight −",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Less weight"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menos peso"
+          }
+        }
+      }
+    },
+    "lock.a11y.heavier": {
+      "comment": "VoiceOver, weight +",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More weight"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Más peso"
+          }
+        }
+      }
+    },
+    "lock.a11y.fewer": {
+      "comment": "VoiceOver, reps −",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One rep fewer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una repetición menos"
+          }
+        }
+      }
+    },
+    "lock.a11y.more": {
+      "comment": "VoiceOver, reps +",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One rep more"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una repetición más"
+          }
+        }
+      }
+    },
+    "lock.a11y.secLess": {
+      "comment": "VoiceOver, seconds −",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Five seconds less"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cinco segundos menos"
+          }
+        }
+      }
+    },
+    "lock.a11y.secMore": {
+      "comment": "VoiceOver, seconds +",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Five seconds more"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cinco segundos más"
+          }
+        }
+      }
+    },
+    "lock.a11y.restLess": {
+      "comment": "VoiceOver, −15",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "15 seconds less rest"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "15 segundos menos de descanso"
+          }
+        }
+      }
+    },
+    "lock.a11y.restMore": {
+      "comment": "VoiceOver, +15",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "15 seconds more rest"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "15 segundos más de descanso"
+          }
+        }
+      }
+    },
+    "lock.a11y.go": {
+      "comment": "VoiceOver, GO key",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start the next set"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empezar la siguiente serie"
+          }
+        }
+      }
+    },
+    "lock.a11y.undo": {
+      "comment": "VoiceOver, UNDO key (%@ = \"205 × 8\")",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deshacer %@"
+          }
+        }
+      }
+    },
+    "lock.a11y.finish": {
+      "comment": "VoiceOver, FINISH key",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finish the workout"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminar el entreno"
+          }
+        }
+      }
+    },
+    "lock.a11y.pack": {
+      "comment": "VoiceOver, the pack slots (%@ = 0–3)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ of 3 cards in today's pack"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ de 3 cartas en el sobre de hoy"
+          }
+        }
+      }
+    },
+    "lock.paused": {
+      "comment": "The workout is paused (sticker and big word)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PAUSED"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EN PAUSA"
+          }
+        }
+      }
+    },
+    "lock.a11y.resume": {
+      "comment": "VoiceOver: the RESUME key of a paused workout",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resume the workout"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reanudar el entreno"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

@@ -1,0 +1,17 @@
+{
+  "_comment": "Home after a skipped setup (b7_skip_cardio.html phone 2) with the app's artwork and catalogue names; SWAP -> VIEW WORKOUT as on 05_home-default.",
+  "ops": [
+    {"sel": ".me img", "attr": {"src": "{art:coach_mack_avatar}"}, "style": "width:100%;height:100%;margin:0;object-fit:cover;display:block"},
+    {"sel": ".coach img.bust", "attr": {"src": "{art:coach_mack_idle}"}},
+    {"sel": ".moves div:nth-child(1) img", "attr": {"src": "{art:ex_barbell_squat}"}},
+    {"sel": ".moves div:nth-child(2) img", "attr": {"src": "{art:ex_barbell_bench_press}"}},
+    {"sel": ".moves div:nth-child(3) img", "attr": {"src": "{art:ex_barbell_hip_thrust}"}},
+    {"sel": ".moves div:nth-child(1) b", "text": "Barbell Squat"},
+    {"sel": ".moves div:nth-child(2) b", "text": "Barbell Bench Press"},
+    {"sel": ".moves div:nth-child(3) b", "text": "Barbell Hip Thrust"},
+    {"sel": ".fan img:nth-child(1)", "attr": {"src": "{art:card_041_empty_bar_rookie}"}},
+    {"sel": ".fan img:nth-child(2)", "attr": {"src": "{art:card_042_dumbbell_regular}"}},
+    {"sel": ".fan img:nth-child(3)", "attr": {"src": "{art:card_009_glute_valkyrie}"}},
+    {"sel": ".today .hd a", "text": "VIEW WORKOUT"}
+  ]
+}

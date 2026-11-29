@@ -1,0 +1,37 @@
+{
+ "_comment": "Star-up (b4_starup_poster.html phone 1) with the app's card art. The absolute stage is moved down 14 pt: its top-anchored pieces sit under the device's 62 pt safe area instead of the mockup's 48 pt status row; bottom-anchored ones stay. ★★★ is six copies (6 OF 6); gain labels reuse beat 2's POINTS / CARDS; effect chips as the formatter prints them; the secondary is Continue (no show-off poster in the app).",
+ "ops": [
+  {
+   "sel": ".tcg img",
+   "attr": {
+    "src": "{art:card_002_squat_titan}"
+   },
+   "all": true
+  },
+  {
+   "sel": ".title p",
+   "text": "SQUAT TITAN · 6 OF 6"
+  },
+  {
+   "sel": ".gain div:nth-child(1) small",
+   "text": "POINTS"
+  },
+  {
+   "sel": ".gain div:nth-child(2) small",
+   "text": "CARDS"
+  },
+  {
+   "sel": ".gain div:nth-child(2) s",
+   "text": "×3"
+  },
+  {
+   "sel": ".gain div:nth-child(2) b",
+   "text": "×5"
+  },
+  {
+   "sel": ".later",
+   "html": "or <u>Continue</u>"
+  }
+ ],
+ "css": ".stage{top:14px!important}"
+}

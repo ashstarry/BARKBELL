@@ -1,0 +1,29 @@
+{
+ "_comment": "04A-1 poke the body with the app's figure art.",
+ "replace": [
+  [
+   "../../assets/v2_candidates/h_poke_male_front.png) 0 0",
+   "{art:poke_male_front}) 0 0"
+  ]
+ ],
+ "ops": [
+  {
+   "sel": ".quip .who img",
+   "attr": {
+    "src": "{art:coach_mack_idle}"
+   }
+  },
+  {
+   "sel": ".bodywrap img",
+   "attr": {
+    "src": "{art:poke_male_front}"
+   }
+  },
+  {
+   "sel": ".backthumb img",
+   "attr": {
+    "src": "{art:poke_male_back}"
+   }
+  }
+ ]
+}

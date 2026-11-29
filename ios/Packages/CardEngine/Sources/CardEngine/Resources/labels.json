@@ -1,0 +1,54 @@
+{
+  "traits": {
+    "leg": {
+      "en": "Leg Legion",
+      "es": "Legión de Piernas"
+    },
+    "upper": {
+      "en": "Upper Artillery",
+      "es": "Fuerza Superior"
+    },
+    "cardio": {
+      "en": "Cardio Reactor",
+      "es": "Reactor Cardio"
+    },
+    "blitz": {
+      "en": "Zero-Scroll Blitz",
+      "es": "Cero Distracción"
+    },
+    "pr": {
+      "en": "PR High-Roller",
+      "es": "Récord Supremo"
+    },
+    "streak": {
+      "en": "Iron Streak",
+      "es": "Racha de Hierro"
+    }
+  },
+  "ranks": {
+    "1": {
+      "en": "Bronze Warmup",
+      "es": "Bronce Inicial"
+    },
+    "2": {
+      "en": "Silver Lifter",
+      "es": "Fierro de Plata"
+    },
+    "3": {
+      "en": "Gold Squatter",
+      "es": "Sentadilla de Oro"
+    },
+    "4": {
+      "en": "Platinum Hound",
+      "es": "Sabueso Platino"
+    },
+    "5": {
+      "en": "Diamond Beast",
+      "es": "Bestia de Diamante"
+    },
+    "6": {
+      "en": "Apex Alpha",
+      "es": "Alfa Supremo"
+    }
+  }
+}

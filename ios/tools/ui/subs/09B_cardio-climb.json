@@ -1,0 +1,8 @@
+{
+  "_comment": "09B cardio workbench, incline walk running: the app's art and the coach's face tile (avatar art, uncropped).",
+  "ops": [
+    {"sel": ".hero img", "attr": {"src": "{art:ex_walking_on_incline_treadmill}"}},
+    {"sel": ".firing img", "attr": {"src": "{art:card_003_incline_phantom}"}},
+    {"sel": ".whisper img", "attr": {"src": "{art:coach_mack_avatar}"}, "style": "object-view-box:none;object-position:50% 50%"}
+  ]
+}
