@@ -24,7 +24,6 @@ final class CourtesyRulesTests: XCTestCase {
         f.appVersion = "1.2"
         f.pactSignedAt = day(-60)
         f.finishedWorkouts = 12
-        f.hasAppStoreID = true
         f.widgetAdded = true
         f.healthConnected = true
         f.lockScreenLoggingAvailable = false  // each hint is switched on by the rows that test it
@@ -105,15 +104,14 @@ final class CourtesyRulesTests: XCTestCase {
         let landing = facts(.trainLanding) {
             $0.whatsNewAvailable = { _ in true }
             $0.iconUnlockDue = "day7"
-            $0.happyMoment = true
             $0.widgetAdded = false
         }
         XCTAssertEqual(CourtesyRules.due(s, landing),
                        [.whatsNew(version: "1.2"), .iconUnlock("day7"), .milestone(.workouts10), .hint(.widget)])
-        // After a result: the happy kinds only, the rating among them.
+        // After a result: the happy kinds only (the rating is Apple's own prompt now, never a moment here).
         var closed = landing
         closed.place = .resultClosed
-        XCTAssertEqual(CourtesyRules.due(s, closed), [.iconUnlock("day7"), .milestone(.workouts10), .rating])
+        XCTAssertEqual(CourtesyRules.due(s, closed), [.iconUnlock("day7"), .milestone(.workouts10)])
         // Each winner leaves the next one for another day; nothing is dropped.
         var walk = s
         var f = landing
@@ -132,84 +130,9 @@ final class CourtesyRulesTests: XCTestCase {
         XCTAssertEqual(CourtesyRules.decide(both, facts(.trainLanding, hintDue)), .milestone(.workouts10))
     }
 
-    // MARK: Part B
+    // MARK: Part B (the store links; the rating itself is `ReviewRequestTests`)
 
-    private func happy(_ edit: (inout CourtesyFacts) -> Void = { _ in }) -> CourtesyFacts {
-        facts(.resultClosed) { $0.happyMoment = true; edit(&$0) }
-    }
-
-    func testRatingNeedsEightWorkoutsAndFourteenDays() {
-        let rows: [(Int, Int, Bool)] = [(7, 30, false), (8, 13, false), (8, 14, true), (40, 200, true), (0, 400, false)]
-        for (workouts, days, asks) in rows {
-            let f = happy { $0.finishedWorkouts = workouts; $0.pactSignedAt = self.day(-days) }
-            XCTAssertEqual(CourtesyRules.decide(state(), f) == .rating, asks, "\(workouts) workouts, \(days) days")
-        }
-    }
-
-    func testRatingOnlyAfterHappyMoment() {
-        let rows: [(String, CourtesyFacts, Bool)] = [
-            ("result closed, a record", happy(), true),
-            ("result closed, nothing special", facts(.resultClosed), false),
-            ("train landing on a happy day", facts(.trainLanding) { $0.happyMoment = true }, false),
-        ]
-        for (name, f, asks) in rows { XCTAssertEqual(CourtesyRules.decide(state(), f) == .rating, asks, name) }
-    }
-
-    func testRateTappedMeansNeverAgain() {
-        var s = state()
-        CourtesyRules.shown(&s, .rating, happy())
-        CourtesyRules.rateTapped(&s)
-        for (offset, version, workouts) in [(1, "1.2", 12), (200, "1.3", 40), (900, "2.0", 300)] {
-            let f = happy { $0.now = self.day(offset); $0.appVersion = version; $0.finishedWorkouts = workouts }
-            s.launches += 2
-            XCTAssertFalse(CourtesyRules.ratingDue(s, f), "day \(offset)")
-        }
-    }
-
-    func testNotNowBacksOffThenStops() {
-        var s = state()
-        let first = happy()
-        CourtesyRules.shown(&s, .rating, first)
-        CourtesyRules.notNow(&s, first)
-        // The back-off alone (days later, version, workouts, asks). The version rule is set aside here: it would
-        // refuse every row in the declined version by itself.
-        var backoff = s
-        backoff.rating.askedVersions = []
-        let rows: [(Int, String, Int, Bool)] = [
-            (1, "1.2", 13, false),     // the next day
-            (89, "1.3", 40, false),    // new version, but not 90 days yet
-            (90, "1.2", 31, false),    // 90 days, same version, 19 more workouts
-            (90, "1.2", 32, true),     // 90 days and 20 more workouts
-            (90, "1.3", 13, true),     // 90 days and a new version
-        ]
-        for (offset, version, workouts, asks) in rows {
-            let f = happy { $0.now = self.day(offset); $0.appVersion = version; $0.finishedWorkouts = workouts }
-            XCTAssertEqual(CourtesyRules.ratingDue(backoff, f), asks, "day \(offset) v\(version) \(workouts)")
-        }
-        XCTAssertTrue(CourtesyRules.ratingDue(s, happy { $0.now = self.day(90); $0.appVersion = "1.3" }))
-        // Once per version: the version it was declined in never asks again.
-        XCTAssertFalse(CourtesyRules.ratingDue(s, happy { $0.now = self.day(400); $0.finishedWorkouts = 200 }))
-        // The second and third "Not now", then never again.
-        var t = s
-        for (offset, version) in [(100, "1.3"), (200, "1.4")] {
-            let f = happy { $0.now = self.day(offset); $0.appVersion = version; $0.finishedWorkouts = 12 + offset }
-            XCTAssertTrue(CourtesyRules.ratingDue(t, f), "ask \(version)")
-            CourtesyRules.shown(&t, .rating, f)
-            CourtesyRules.notNow(&t, f)
-        }
-        XCTAssertEqual(t.rating.notNowCount, 3)
-        XCTAssertFalse(CourtesyRules.ratingDue(t, happy { $0.now = self.day(800); $0.appVersion = "3.0"; $0.finishedWorkouts = 900 }))
-        // At most three asks in any 365 days, whatever else is true.
-        var u = state()
-        u.rating.askedAt = [day(-300), day(-200), day(-100)]
-        u.rating.askedVersions = ["1.0", "1.1"]
-        XCTAssertFalse(CourtesyRules.ratingDue(u, happy()))
-        u.rating.askedAt[0] = day(-366)
-        XCTAssertTrue(CourtesyRules.ratingDue(u, happy()))
-    }
-
-    func testRatingHiddenWithoutAppId() {
-        XCTAssertNil(CourtesyRules.decide(state(), happy { $0.hasAppStoreID = false }))
+    func testStoreLinksHiddenWithoutAppId() {
         let rows: [(String, Bool)] = [("", false), ("$(BARKBELL_APP_STORE_ID)", false), ("12a", false), ("6473829101", true)]
         for (id, present) in rows {
             let config = CourtesyConfig(supportEmail: "", appStoreID: id)
@@ -335,8 +258,8 @@ final class CourtesyRulesTests: XCTestCase {
         let queue = CourtesyQueue(defaults: defaults, config: CourtesyConfig(supportEmail: "", appStoreID: "1"),
                                   whatsNew: WhatsNew(entries: [:]), version: "1.2")
         queue.launched()
-        queue.present(.rating, happy())
-        queue.notNow()
+        queue.present(.hint(.widget), facts(.trainLanding, hintDue))
+        queue.close()
         XCTAssertNotEqual(CourtesyQueue.load(defaults), CourtesyState())
 
         final class Centre: WipeNotificationCentre {

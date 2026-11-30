@@ -21,10 +21,6 @@ import Observation
     @ObservationIgnored let version: String
     /// Builds today's facts for a place (set by the host once the stores exist).
     @ObservationIgnored var gather: (@MainActor (CourtesyPlace, _ workout: UUID?) async -> CourtesyGathered?)?
-    /// The facts the current moment was picked with (its responses are recorded against them).
-    @ObservationIgnored private var shownFacts: CourtesyFacts?
-    /// A card reached three stars in the result flow on screen: a happy moment for its close.
-    @ObservationIgnored private var threeStarInFlow = false
     @ObservationIgnored private var asking = false
     /// Off in UI-test launches unless they ask for it (`-courtesy-on`), so no journey test meets a stray moment.
     @ObservationIgnored var enabled = true
@@ -70,7 +66,6 @@ import Observation
 
     /// The result flow showed a card reaching three stars.
     func noteThreeStar() {
-        threeStarInFlow = true
         CourtesyRules.threeStarReached(&state)
         save()
     }
@@ -83,20 +78,17 @@ import Observation
 
     /// A result flow was closed (`workout` is its workout, nil for the starter gift or waiting packs).
     func resultClosed(workout: UUID?) {
-        let star = threeStarInFlow
-        threeStarInFlow = false
         guard let workout else { return }
-        Task { await ask(.resultClosed, workout: workout, threeStar: star) }
+        Task { await ask(.resultClosed, workout: workout) }
     }
 
     /// Gather the facts, decide, and present at most one moment.
-    func ask(_ place: CourtesyPlace, workout: UUID?, threeStar: Bool = false) async {
+    func ask(_ place: CourtesyPlace, workout: UUID?) async {
         guard enabled, current == nil, !asking, let gather else { return }
         asking = true
         defer { asking = false }
         guard let gathered = await gather(place, workout) else { return }
-        var facts = gathered.facts
-        if threeStar { facts.happyMoment = true }
+        let facts = gathered.facts
         CourtesyRules.observe(&state, finishedWorkouts: facts.finishedWorkouts, hasRecord: gathered.hasRecord)
         save()
         guard current == nil, let moment = CourtesyRules.decide(state, facts) else { return }
@@ -110,29 +102,15 @@ import Observation
         if case .iconUnlock(let name) = moment, let icon = AppIconChoice(rawValue: name) {
             AppIconSeen(defaults: defaults).markSeen([icon])
         }
-        shownFacts = facts
         current = moment
         save()
     }
 
     // MARK: Responses
 
-    /// "Rate BARKBELL": never ask again (the host opens the review page).
-    func rate() {
-        CourtesyRules.rateTapped(&state)
-        close()
-    }
-
-    /// "Not now" on the rating card.
-    func notNow() {
-        if let facts = shownFacts { CourtesyRules.notNow(&state, facts) }
-        close()
-    }
-
     /// Any other way out ("Got it", "Nice", "Later", the key that goes there).
     func close() {
         current = nil
-        shownFacts = nil
         save()
     }
 

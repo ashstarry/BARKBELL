@@ -106,7 +106,7 @@ enum AdminOverrides {
 @MainActor enum AdminHooks {
     /// The lock-screen workout logger's Live Activity states (`ios/App/Services/LiveWorkout`, its `-lock-fixture`).
     static var lockScreenWorkout: (any AdminFeatureHook)? = AdminLockScreenStates()
-    /// The courtesy moments: rating ask, what's new, milestones, hints (`ios/App/Services/Courtesy`).
+    /// The courtesy moments: what's new, milestones, icon unlocks, hints (`ios/App/Services/Courtesy`).
     static var courtesy: (any AdminFeatureHook)?
     /// The voice-pack states: basics / downloading / ready (`ios/App/Services/Coaching`, Settings → Sound).
     static var voicePacks: (any AdminFeatureHook)?

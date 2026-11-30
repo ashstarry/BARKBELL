@@ -16,6 +16,8 @@ public struct CoachDirector<RNG: RandomNumberGenerator> {
     /// TASK-035: the line being dealt is a key moment of the workout (`Scenario.isKeyMoment`): always spoken, no
     /// budget, no spacing; it only waits for a clip still playing.
     private var dealingKey = false
+    /// VOICE-003: when the moment being dealt will start (after the line being spoken and its breather).
+    private var queuedStart: Date?
 
     /// Build a serial event consumer with an injected clock and RNG. Pass
     /// hasClip to check the installed, content-root-relative clip path before
@@ -53,6 +55,17 @@ public struct CoachDirector<RNG: RandomNumberGenerator> {
         return hired
     }
 
+    /// A line the person has already heard outside this director's own dealing (the coach picker's audition, which
+    /// deals from a throwaway director): remembered as if dealt here, so the next days do not repeat it. The first
+    /// workout's opener draws from the same start-of-workout lines the audition falls back to; hearing the same line
+    /// twice in the first minutes would make the coaches sound thin (founder, 2026-11-29).
+    public mutating func remember(_ moment: CoachMoment) {
+        let now = clock()
+        for key in historyKeys(moment.line) + ["\(settings.language.rawValue):\(moment.text.lowercased())"] {
+            state.recent[key] = now
+        }
+    }
+
     /// Apply one observation and possibly issue a presentation.
     public mutating func handle(_ event: CoachEvent) -> CoachMoment? { handle([event]) }
 
@@ -61,6 +74,8 @@ public struct CoachDirector<RNG: RandomNumberGenerator> {
     public mutating func handle(_ events: [CoachEvent]) -> CoachMoment? {
         let now = clock()
         reconcileTimerVoice(at: now)
+        // VOICE-003 self-correction: no plan reaches this far (a clock that went back, a lost report): start clean.
+        if clipEnds > now.addingTimeInterval(120) { voiceQuiet(at: now) }
         // A workout followed before these events (its finish clears the session while the events are reduced).
         let followedWorkout = state.session != nil
         var candidates: [Opportunity] = []
@@ -90,6 +105,10 @@ public struct CoachDirector<RNG: RandomNumberGenerator> {
             if case .workoutStarted = event, let first = fresh.first { opener = first.scenario }
             candidates += fresh
         }
+        // VOICE-003: a switch (the next exercise, a skipped rest, a logged set) may have made a planned clip stale.
+        prunePlan(at: now)
+        // The first line of the exercise the user settled on: only when nothing else is to be said now.
+        if candidates.isEmpty, let opener = pendingOpener(at: now) { candidates = [opener] }
         guard var best = candidates.first else { return nil }
         for other in candidates.dropFirst() where other.scenario.priority.rawValue > best.scenario.priority.rawValue {
             best = other
@@ -139,25 +158,53 @@ public struct CoachDirector<RNG: RandomNumberGenerator> {
             if keyMoment { note("\(key) (key moment): not shown, a care line is on screen", at: now) }
             return nil
         }
-        if key.isChatter { return chatterMoment(best, now: now) }
+        // VOICE-003: a line never starts over the one being spoken: it starts after it (and the lines already queued
+        // behind it) plus its breather. One that would by then be past its moment is not said.
+        let start = queueStart(urgent: key.isUrgent, at: now)
+        if start > latestStart(key, at: now) {
+            note("\(key): not said, the coach is still talking", at: now)
+            return nil
+        }
+        queuedStart = start
+        defer { queuedStart = nil }
+        if key.isChatter { return stamp(chatterMoment(best, now: now), best, now: now) }
+        if key == .exercise { talk.pending = nil }
         dealingKey = keyMoment
         defer { dealingKey = false }
         if let moment = deal(best, now: now, foreground: true) {
             if keyMoment, let introducing { talk.introduced = (talk.introduced ?? []) + [introducing] }
             if keyMoment {
-                note("\(key) (key moment): " + (moment.audioStem != nil ? "spoken" + (moment.delay > 0 ? String(format: " after the clip before it (%.1f s)", moment.delay) : "")
+                note("\(key) (key moment): " + (moment.audioStem != nil ? "spoken" + (moment.delay > 0 ? String(format: " after the line before it (%.1f s)", moment.delay) : "")
                     : settings.textOnly || settings.volume <= 0 ? "words only, the voice is off"
-                    : moment.delay > ChatterRules.keyWait ? String(format: "words only, the clip before it plays %.0f s more", moment.delay)
-                    : moment.line.audioSeconds == nil ? "words only, the line has no recording" : "words only, its clip is not on this device"), at: now)
+                    : moment.line.audioSeconds == nil ? "words only, no line of it has a recording on this device"
+                    : !fitsRoom(key, seconds: moment.line.audioSeconds ?? 0, start: start)
+                        ? "words only, no recorded line fits its room (the next timed cue, or a long line in a set)"
+                    : "words only, its clip is not on this device"), at: now)
             }
-            return moment
+            return stamp(moment, best, now: now)
         }
         // A fresh START always opens with the coach (device report 2026-11-28). A greeting window holds three or four
         // lines per coach and tier, and the home shows one from the same pool every time it appears, so the three-day
         // no-repeat history could leave START nothing to say (no words, no voice). The opener then may repeat a line
         // of those days (never one of this workout), in the deck's no-repeat order.
         guard let opener, key == opener else { return nil }
-        return deal(best, now: now, foreground: true, allowRecent: true)
+        return stamp(deal(best, now: now, foreground: true, allowRecent: true), best, now: now)
+    }
+
+    /// VOICE-003: what the host's queue needs to know of a moment (urgent, how long it may wait, what it is about).
+    private mutating func stamp(_ moment: CoachMoment?, _ opportunity: Opportunity, now: Date) -> CoachMoment? {
+        guard var moment else { return nil }
+        moment.urgent = moment.line.scenario.isUrgent
+        moment.latestStart = latestStart(moment.line.scenario, at: now)
+        let about = about(opportunity)
+        moment.about = about
+        talk.lastLineAt = max(talk.lastLineAt ?? .distantPast, now.addingTimeInterval(moment.delay))
+        if moment.audioStem != nil, let seconds = moment.line.audioSeconds {
+            let start = now.addingTimeInterval(moment.delay)
+            state.planned = (state.planned ?? []).filter { $0.end > now }
+                + [PlannedClip(start: start, end: start.addingTimeInterval(seconds), scenario: moment.line.scenario, about: about)]
+        }
+        return moment
     }
 
     private mutating func reduce(_ event: CoachEvent, now: Date) -> [Opportunity] {
@@ -243,6 +290,8 @@ public struct CoachDirector<RNG: RandomNumberGenerator> {
             state.active = nil
             state.rest = nil
             state.chatter = nil
+            // VOICE-003: the results and packs that follow are a fresh visit to the pack flow.
+            state.visit = nil
             return [Opportunity(scenario, values: ["sleep": sleepMinutes.rounded()])]
         case .inputChanged(let editing):
             state.editing = editing
@@ -287,12 +336,10 @@ public struct CoachDirector<RNG: RandomNumberGenerator> {
         case .streakMilestone(let days):
             if days > 0 { return [Opportunity(.streak, values: ["days": Double(days)])] }
         case .packOpened(let result):
-            switch result {
-            case .legendary: return [Opportunity(.gold)]
-            case .duplicate: return [Opportunity(.duplicate)]
-            case .ordinary: return [Opportunity(.pack)]
-            }
-        case .cardStarredUp: return [Opportunity(.star)]
+            let moment: RevealMoment = result == .legendary ? .gold : result == .duplicate ? .duplicate : .ordinary
+            return reveal(moment, now: now)
+        case .cardStarredUp: return reveal(.starTwo, now: now)
+        case .cardStarredUpTo(let stars): return reveal(stars >= 3 ? .starThree : .starTwo, now: now)
         default:
             guard state.session != nil else { return [] }
             return workout(event, now: now)
@@ -335,6 +382,7 @@ public struct CoachDirector<RNG: RandomNumberGenerator> {
             state.rest = Rest(id: id, start: now, end: now.addingTimeInterval(duration), heavy: heavy)
             state.lifting = false
             talk.rests += 1
+            talk.lastRestLength = duration
             talk.set = nil
             talk.goAt = nil
             // A set was just logged, or a rest begun: the workout is not paused (a lost resume never mutes the rest).
@@ -364,6 +412,8 @@ public struct CoachDirector<RNG: RandomNumberGenerator> {
             // TASK-035: whose rest end gets the call is Coach talk's (Quiet 1 in 3, Normal 1 in 2, Chatty every one).
             if now.timeIntervalSince(rest.end) < 1, restCallTurn() { return [Opportunity(.cry)] }
         case .nextSetStarted:
+            // VOICE-003: the set has begun: an exercise's first line still waiting has lost its room.
+            dropOpener("a set began before it could be said", at: now)
             state.reservedTimerVoice = nil
             state.rest = nil
             state.lifting = true
@@ -400,6 +450,8 @@ public struct CoachDirector<RNG: RandomNumberGenerator> {
             state.lastSetAt = now
             talk.set = nil
             talk.goAt = nil
+            talk.started = (talk.started ?? []) + [set.exercise.key]
+            if talk.pending?.key == set.exercise.key { dropOpener("a set was logged before it could be said", at: now) }
             let previousFailure = state.protectedSet
             state.protectedSet = set.rpe == 10
             let values = ["weight": set.kg, "reps": Double(set.reps)]
@@ -439,8 +491,23 @@ public struct CoachDirector<RNG: RandomNumberGenerator> {
             return [Opportunity(.failure)]
         case let .abandonAttempt(completion, packs):
             if (0..<0.6).contains(completion), packs > 0 { return [Opportunity(.abandon)] }
-        case let .exercisePreview(exercise): return [Opportunity(.exercise, exercise: exercise)]
-        case let .exerciseSwapped(exercise): return [Opportunity(.swapped, exercise: exercise)]
+        case let .exercisePreview(exercise):
+            // VOICE-003: browsing never makes the coach talk. Arriving on an exercise only starts the wait for its
+            // first line (`pendingOpener`); showing it again changes nothing.
+            if talk.previewed != exercise.key {
+                talk.previewed = exercise.key
+                let done = (talk.introduced ?? []).contains(exercise.key) || (talk.started ?? []).contains(exercise.key)
+                talk.pending = done ? nil : exercise
+                talk.pendingSince = now
+                talk.pendingBeat = Double.random(in: ChatterRules.openerBeat, using: &rng)
+            }
+            return []
+        case let .exerciseSwapped(exercise):
+            // The swap has its own lines; the new exercise gets no first line on top.
+            talk.previewed = exercise.key
+            talk.pending = nil
+            talk.introduced = (talk.introduced ?? []) + [exercise.key]
+            return [Opportunity(.swapped, exercise: exercise)]
         case let .weightEntryFlagged(high): return [Opportunity(high ? .typoHigh : .typoLow)]
         case .heavyOutdoorYesterdayBeforeLegDay: return [Opportunity(.outdoor)]
         case .warmupCompleted: return [Opportunity(.warmup)]
@@ -518,15 +585,14 @@ public struct CoachDirector<RNG: RandomNumberGenerator> {
             if let family = line.cueFamily { return "2.cue." + family.rawValue }
             return "3.any"
         }
-        for selector in targeted.keys.sorted() {
-            let rows = targeted[selector]!
-            let pool = "\(settings.coach).\(settings.tier).\(scenario).\(selector)"
-            let weights = Dictionary(uniqueKeysWithValues: rows.map { ($0.id, $0.weight) })
+        let selectors = targeted.keys.sorted()
+        // TASK-033: the chatter does not repeat within a workout (the deck and the workout's history); the
+        // three-day history would soon leave its small decks nothing to say.
+        let anyRecent = allowRecent || scenario.isChatter
+        var eligible: [String: [String: String]] = [:]
+        for selector in selectors {
             var scripts: [String: String] = [:]
-            // TASK-033: the chatter does not repeat within a workout (the deck and the workout's history); the
-            // three-day history would soon leave its small decks nothing to say.
-            let anyRecent = allowRecent || scenario.isChatter
-            for line in rows {
+            for line in targeted[selector]! {
                 guard only?(line) ?? true, let text = render(line, for: event) else { continue }
                 let keys = historyKeys(line) + ["\(settings.language.rawValue):\(text.lowercased())"]
                 // TASK-035: the chatter's own deck alone keeps it from repeating: once a pool is spent inside a
@@ -542,22 +608,65 @@ public struct CoachDirector<RNG: RandomNumberGenerator> {
                 else { continue }
                 scripts[line.id] = text
             }
+            eligible[selector] = scripts
+        }
+        // The eligible lines that can be heard now: a clip on this device and every voice rule (VOICE-003: the time
+        // before the next timed cue included). Pure: nothing is spent.
+        var heard: [String: Set<String>] = [:]
+        if voice {
+            for selector in selectors {
+                let lines = targeted[selector]!.filter {
+                    eligible[selector]![$0.id] != nil && installedClip($0)
+                        && mayVoice($0, form: form, foreground: foreground, now: now, voiceAt: voiceAt)
+                }
+                // TASK-013's rule kept: the listener's own tier first (a line shared down from a gentler tier only
+                // when none of this tier can be heard).
+                let own = lines.filter { $0.tier == settings.tier }
+                heard[selector] = Set((own.isEmpty ? lines : own).map(\.id))
+            }
+        }
+        // VOICE-003 (founder, 2026-11-29): a key moment is always spoken when any of its lines can be heard: the
+        // exercise's own first line, else its group's, else a general one; words only when none can be heard. (An
+        // exercise whose own lines are not recorded yet opens with its group's recorded line, not with words.)
+        let keyVoice = voice && dealingKey && scenario.isKeyMoment && heard.values.contains { !$0.isEmpty }
+        // Not one line can be heard among the fresh ones: a recorded key line of the last days that this workout has
+        // not said beats words (the deck keeps its order, so the longest unheard comes first).
+        if voice && dealingKey && scenario.isKeyMoment && !keyVoice && !anyRecent && !reuse && state.session != nil {
+            var probe = self
+            if let spoken = probe.deal(event, now: now, foreground: foreground, voiceAt: voiceAt, allowRecent: true,
+                                       only: only, voice: voice), spoken.audioStem != nil {
+                self = probe
+                return spoken
+            }
+        }
+        for selector in selectors {
+            let rows = targeted[selector]!
+            let scripts = eligible[selector]!
+            let audible = heard[selector] ?? []
+            if keyVoice && audible.isEmpty { continue }
+            let pool = "\(settings.coach).\(settings.tier).\(scenario).\(selector)"
+            let weights = Dictionary(uniqueKeysWithValues: rows.map { ($0.id, $0.weight) })
             let untouched = state.decks[pool, default: ShuffleDeck()]
             var deck = untouched
-            let dealt = deck.deal(weights: weights, eligible: Set(scripts.keys), using: &rng)
+            var allowed = keyVoice ? audible : Set(scripts.keys)
+            // VOICE-003: the pack flow's line keeps to the shorter half of the clips that can be heard (preferred,
+            // not required: with one clip, that one).
+            if voice && scenario.isReveal && audible.count > 1 {
+                let lengths = rows.filter { audible.contains($0.id) }.compactMap(\.audioSeconds).sorted()
+                let median = lengths[(lengths.count - 1) / 2]
+                allowed = Set(rows.filter { audible.contains($0.id) && ($0.audioSeconds ?? .infinity) <= median }.map(\.id))
+            }
+            let dealt = deck.deal(weights: weights, eligible: allowed, using: &rng)
             state.decks[pool] = deck
             guard let dealt, var line = rows.first(where: { $0.id == dealt }) else { continue }
-            // Voice fallback (TASK-013): the dealt line could speak but its clip is not on this device (its coach's
-            // full pack is not downloaded yet). Deal again from the same deck among this scenario and tier's lines
-            // whose clip is installed (the built-in starter set). The deck keeps its no-repeat order, so the most
-            // recently used one comes last. None installed: the dealt line shows its words without voice.
-            if voice, missingClip(line), mayVoice(line, form: form, foreground: foreground, now: now, voiceAt: voiceAt) {
-                let voiced = Set(rows.filter {
-                    scripts[$0.id] != nil && $0.tier == settings.tier && installedClip($0) &&
-                        mayVoice($0, form: form, foreground: foreground, now: now, voiceAt: voiceAt)
-                }.map(\.id))
+            // Voice fallback (TASK-013, VOICE-003): the dealt line is recorded but cannot be heard now (its coach's
+            // full pack is not downloaded yet, or its clip would not end before the next timed cue). Deal again from
+            // the same deck among this selector's lines that can (the built-in starter set; a shorter line). The deck
+            // keeps its no-repeat order, so the most recently used one comes last. None: the dealt line shows its
+            // words without voice. A line without a recording is not "missing" one and keeps its words.
+            if voice, line.audioSeconds != nil, !audible.contains(line.id), !audible.isEmpty {
                 var retry = untouched
-                if !voiced.isEmpty, let other = retry.deal(weights: weights, eligible: voiced, using: &rng),
+                if let other = retry.deal(weights: weights, eligible: audible, using: &rng),
                    let replacement = rows.first(where: { $0.id == other }) {
                     state.decks[pool] = retry
                     line = replacement
@@ -583,9 +692,9 @@ public struct CoachDirector<RNG: RandomNumberGenerator> {
     private mutating func present(_ line: CoachLine, text: String, form: Form, foreground: Bool, now: Date, voiceAt: Date?,
                                   voice: Bool = true) -> CoachMoment {
         let key = line.scenario
-        // TASK-035: a key moment waits for an event's clip still playing (the host shows it, and plays it, when that
-        // clip is over); spoken when the wait is `keyWait` or less, words only beyond.
-        let wait = dealingKey && key.isKeyMoment && foreground ? keyWait(at: now) : 0
+        // VOICE-003: every line waits for the one being spoken and its breather (the host shows it, and plays it,
+        // when its turn comes).
+        let wait = foreground ? max(0, (queuedStart ?? now).timeIntervalSince(now)) : 0
         let stem = voice ? voiceStem(for: line, form: form, foreground: foreground, now: now, voiceAt: voiceAt) : nil
         // DECISION: four corners, three silhouettes and integer tilts from −6° through +6°.
         let staging: CoachMoment.Staging? = form == .interrupt ? .init(corner: Int.random(in: 0..<4, using: &rng),
@@ -597,14 +706,6 @@ public struct CoachDirector<RNG: RandomNumberGenerator> {
                            voiceVolume: stem == nil ? 0 : min(settings.volume, 1), delay: wait)
     }
 
-    /// TASK-035: how long an event's clip still plays at `at` (a chatter clip is cut instead).
-    func keyWait(at: Date) -> TimeInterval { max(0, (state.voiceEnds ?? .distantPast).timeIntervalSince(at)) }
-
-    /// The line has a recording for this language and address that the host does not have installed.
-    private func missingClip(_ line: CoachLine) -> Bool {
-        guard line.audioSeconds != nil, let stem = line.clipStem(language: settings.language, address: settings.address) else { return false }
-        return !hasClip(stem + ".m4a")
-    }
 
     /// The line has a recording for this language and address and the host has it installed.
     private func installedClip(_ line: CoachLine) -> Bool {
@@ -619,7 +720,8 @@ public struct CoachDirector<RNG: RandomNumberGenerator> {
         guard foreground || form == .notification, !settings.textOnly, settings.volume > 0,
               let seconds = line.audioSeconds,
               seconds.isFinite, seconds > 0 else { return false }
-        let playAt = voiceAt ?? now
+        // VOICE-003: judged at the moment it will start (after the line being spoken and its breather).
+        let playAt = voiceAt ?? queuedStart ?? now
         // TASK-034: the called cry stands in for the rest-over notice's own sound: no budget, no spacing before it.
         if calledCry && key == .cry { return true }
         switch key {
@@ -631,11 +733,11 @@ public struct CoachDirector<RNG: RandomNumberGenerator> {
         }
         // TASK-033: rest chatter and set talk have their own counts and spacing (`chatterMayVoice`).
         if key.isChatter { return chatterMayVoice(line, seconds: seconds, at: playAt) }
-        // TASK-035: a key moment: no budget, no spacing, no lifting rule; it waits up to `keyWait` for an event's clip
-        // still playing (a chatter clip is cut) and never meets a notice's scheduled clip.
+        // TASK-035: a key moment: no budget, no spacing, no lifting rule; it never meets a notice's scheduled clip.
+        // VOICE-003: it waits for the line being spoken (queued), and fits its room.
         if dealingKey && key.isKeyMoment {
             if let reserved = state.reservedTimerVoice, abs(playAt.timeIntervalSince(reserved)) < seconds { return false }
-            return keyWait(at: playAt) <= ChatterRules.keyWait
+            return fitsRoom(key, seconds: seconds, start: playAt)
         }
         let inWorkout = state.session != nil
         // TASK-035: the rest-over call on screen: whose rest end gets it is Coach talk's (`restCallTurn`); like the
@@ -643,14 +745,25 @@ public struct CoachDirector<RNG: RandomNumberGenerator> {
         // DECISION: the table gives the call its own row ("every time" on Chatty), so the spacing does not thin it.
         if key == .cry && inWorkout { return playAt >= (state.voiceEnds ?? .distantPast) }
         if state.lifting && ![.over240,.backgroundOver].contains(key) { return false }
-        guard playAt >= (state.voiceEnds ?? .distantPast) else { return false }
+        // VOICE-003: a breather after the clip before it.
+        let gap = key.isUrgent ? ChatterRules.urgentBreather : ChatterRules.breather
+        guard playAt >= (state.voiceEnds ?? .distantPast).addingTimeInterval(gap) else { return false }
         if let reserved = state.reservedTimerVoice, abs(playAt.timeIntervalSince(reserved)) < max(45, seconds) { return false }
+        // VOICE-003: a pack's reveal (ordinary, duplicate, gold, a star-up) comes a few seconds after the finish line,
+        // once per pack, when the user opens it: only "never over a clip" and the breather hold it (the 45 s below
+        // left the ordinary-pack and duplicate recordings unheard whenever the pack was opened soon after the finish).
+        if !inWorkout && key.isReveal { return true }
         if key.priority == .care || key == .backgroundOver || !inWorkout {
             // The care lines (and the overtime notice, and lines outside a workout) keep their rules: 45 s after the
             // last event clip; in a workout the care lines' own cap.
             if inWorkout && key.priority == .care && (state.careVoices ?? 0) >= ChatterRules.careCap { return false }
+            // VOICE-003: never into a timed cue (a care line is never held back for its length otherwise).
+            if inWorkout && key.priority == .care && !fitsBeforeCue(start: playAt, seconds: seconds) { return false }
             return playAt.timeIntervalSince(state.lastVoice ?? .distantPast) >= ChatterRules.careGap
         }
+        // VOICE-003: it fits its room (the next timed cue; a long line only where there is real room); a shorter
+        // line may.
+        guard fitsRoom(key, seconds: seconds, start: playAt) else { return false }
         // TASK-035: the other events of a workout keep Coach talk's spacing for a long line; on Quiet they show
         // their words only ("only the big moments").
         // DECISION: Quiet's "no spacing (n/a)" and "no cap (only key moments)" read as: nothing else is spoken.
@@ -662,43 +775,37 @@ public struct CoachDirector<RNG: RandomNumberGenerator> {
         let key = line.scenario
         guard mayVoice(line, form: form, foreground: foreground, now: now, voiceAt: voiceAt),
               let seconds = line.audioSeconds else { return nil }
-        let playAt = voiceAt ?? now
         guard let stem = line.clipStem(language: settings.language, address: settings.address) else { return nil }
         // The budget is spent only for a clip that is on the device.
         guard hasClip(stem + ".m4a") else { return nil }
-        if key.isChatter {
-            spendChatter(line, seconds: seconds, at: now)
+        // A notice's clip, scheduled for later (it reserves its time; see `reconcileTimerVoice`).
+        if let voiceAt, voiceAt > now {
+            state.reservedTimerVoice = voiceAt
             return stem
         }
-        // An event's clip: the host cuts a chatter clip still playing.
-        if state.session != nil, let ends = talk.ends, ends > now { talk.ends = now }
+        // VOICE-003: it starts after the line being spoken and its breather (nothing is ever cut).
+        let start = queuedStart ?? now
+        if key.isChatter {
+            spendChatter(line, seconds: seconds, at: start)
+            return stem
+        }
+        state.voiceEnds = start.addingTimeInterval(seconds)
+        state.lastVoice = start
         if calledCry && key == .cry {
             // Spacing for what follows, as for any clip; not counted toward the workout's clips.
-            state.voiceEnds = now.addingTimeInterval(seconds)
-            state.lastVoice = now
-            if state.session != nil { talk.lastShort = now }
+            if state.session != nil { talk.lastShort = start }
             return stem
         }
         let countsTowardWorkout = state.session != nil || [.unwell,.finish,.shortFinish,.longFinish,.saved,.lowSleep,.failure,.shield].contains(key)
         if dealingKey && key.isKeyMoment {
-            // It starts when the clip before it is over (the host waits for it).
-            let start = playAt.addingTimeInterval(keyWait(at: playAt))
-            state.voiceEnds = start.addingTimeInterval(seconds)
-            state.lastVoice = start
             state.voices += 1
             if state.session != nil { talk.lastLong = start }
             return stem
         }
-        if playAt > now {
-            state.reservedTimerVoice = playAt
-        } else {
-            state.voiceEnds = now.addingTimeInterval(seconds)
-            state.lastVoice = now
-            if countsTowardWorkout { state.voices += 1 }
-            if state.session != nil {
-                if key.priority == .care { state.careVoices = (state.careVoices ?? 0) + 1 }
-                if key == .cry { talk.lastShort = now } else { talk.lastLong = now }
-            }
+        if countsTowardWorkout { state.voices += 1 }
+        if state.session != nil {
+            if key.priority == .care { state.careVoices = (state.careVoices ?? 0) + 1 }
+            if key == .cry { talk.lastShort = start } else { talk.lastLong = start }
         }
         return stem
     }

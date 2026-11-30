@@ -36,8 +36,9 @@ import XCTest
     }
 
     private func coach(_ time: Clock, tier: String = "drill", effects: (any VoiceFloor)? = nil) -> (CoachSession, CoachAudio) {
+        // VOICE-003: the host's breathers run on the test's clock.
         let audio = CoachAudio(muted: true, session: session, gate: FakeGate(), library: library, lowerOthers: { true },
-                               effects: effects)
+                               effects: effects, clock: { time.now })
         let voices = VoicePackManager(index: nil, library: library, source: LocalVoicePackSource(roots: []), enabled: false)
         let coach = CoachSession(clock: { time.now }, seed: 9, persist: false, automaticDismissal: false,
                                  audio: audio, voices: voices)
@@ -58,6 +59,22 @@ import XCTest
         coach.endPresentation()
         time.now += 60
         return SetUnderWay(id: "row-1", exercise: squat, ordinal: 1, start: time.now.addingTimeInterval(-5), window: 60)
+    }
+
+    /// VOICE-003: the fake session never plays, so its clip never ends by itself: report it finished (through the
+    /// real gate), let the host's breather pass on the test's clock.
+    private func clipOver(_ audio: CoachAudio, _ time: Clock) async {
+        await audio.waitForTransition()
+        session.finishPlaying()
+        for _ in 0..<20 where audio.busy { try? await Task.sleep(for: .milliseconds(10)) }
+        time.now += ChatterRules.breather
+    }
+
+    /// Waits (up to `seconds`) until the coach shows `id`.
+    private func shows(_ coach: CoachSession, _ id: String, within seconds: Double = 4.5) async -> Bool {
+        let end = ContinuousClock.now + .seconds(seconds)
+        while coach.current?.line.id != id, ContinuousClock.now < end { try? await Task.sleep(for: .milliseconds(50)) }
+        return coach.current?.line.id == id
     }
 
     // MARK: Content
@@ -186,13 +203,16 @@ import XCTest
         let (coach, audio) = coach(time)
         let set = underWay(coach, time)
         await audio.waitForTransition()
+        await clipOver(audio, time)
+        await audio.waitForTransition()
         let before = session.requests.count
         let line = try XCTUnwrap(coach.pulse(set), "a cue 5 s into the first set")
         XCTAssertEqual(line.line.scenario, .cue)
         XCTAssertEqual(line.line.cueFamily, .squat)
         XCTAssertEqual(line.form, .banterBox)
         XCTAssertNotNil(line.audioStem)
-        XCTAssertEqual(coach.current?.line.id, line.line.id)
+        let shown = await shows(coach, line.line.id)
+        XCTAssertTrue(shown)
         await audio.waitForTransition()
         XCTAssertEqual(session.requests.count, before + 1, "the set talk's clip took the audio session")
         // A pulse that brings nothing leaves the balloon and the voice alone.
@@ -203,25 +223,29 @@ import XCTest
         XCTAssertEqual(coach.directorState?.setTalkCount, 1)
     }
 
-    func testLoggingTheSetCutsTheSetTalkSoTheClinkIsHeard() async throws {
+    /// VOICE-003: logging the set never cuts the set talk (a started line always finishes); the clink and its haptic
+    /// play over it (instant tap feedback, `SoundEffect.overCoach`), and the set talk is short.
+    func testLoggingTheSetNeverCutsTheSetTalk() async throws {
         let playback = FakePlayback()
+        let felt = Felt()
         let effects = SoundEffects(silent: false, playback: playback, gate: FakeGate(), enabled: { true }, foreground: { true },
-                                   files: { _ in URL(fileURLWithPath: "/dev/null") }, haptics: { _ in })
+                                   files: { _ in URL(fileURLWithPath: "/dev/null") }, haptics: { _ in felt.count += 1 })
         let time = Clock()
         let (coach, audio) = coach(time, effects: effects)
         let set = underWay(coach, time)
         await audio.waitForTransition()
-        XCTAssertNotNil(coach.pulse(set))
+        await clipOver(audio, time)
+        let line = try XCTUnwrap(coach.pulse(set))
+        let shown = await shows(coach, line.line.id)
+        XCTAssertTrue(shown)
         await audio.waitForTransition()
-        XCTAssertEqual(effects.play(.setLog), .coachSpeaking, "set talk holds the floor while it speaks")
-        // What the logger does: the set talk goes first, then the clink.
-        coach.cutSetTalk()
-        XCTAssertEqual(effects.cue(.setLogged), .played, "the clink is heard")
+        XCTAssertLessThanOrEqual(line.line.audioSeconds ?? 0, ChatterRules.setTalkMax)
+        let before = felt.count
+        XCTAssertEqual(effects.cue(.setLogged), .played, "the clink plays over the set talk (VOICE-003)")
+        XCTAssertEqual(felt.count, before + 1, "with its haptic")
         coach.send(.setLogged(LoggedSet(exercise: squat, kg: 60, reps: 5)))
-        XCTAssertNil(coach.current)
-        await audio.waitForTransition()
-        XCTAssertNil(audio.player)
-        XCTAssertFalse(effects.floor.voiceHeld)
+        XCTAssertTrue(audio.busy, "the set talk goes on")
+        XCTAssertEqual(coach.current?.line.id, line.line.id, "and stays on screen while it plays")
     }
 
     func testRestChatterIsSpokenInItsSlot() async throws {
@@ -267,18 +291,20 @@ import XCTest
         XCTAssertEqual(coach.current?.line.id, opener.line.id, "the opener stays while its clip plays")
         try await Task.sleep(for: .milliseconds(300))
         XCTAssertEqual(coach.current?.line.id, opener.line.id)
-        // The opener's clip is over: the record comes.
-        audio.stop()
-        for _ in 0..<40 where coach.current?.line.id != record.line.id { try await Task.sleep(for: .milliseconds(50)) }
-        XCTAssertEqual(coach.current?.line.id, record.line.id)
-        XCTAssertEqual(audio.busy, record.audioStem != nil, "spoken when it waited 6 s or less")
+        // The opener's clip is over: the record comes (a second later on the test's clock).
+        session.finishPlaying()
+        for _ in 0..<20 where audio.busy { try await Task.sleep(for: .milliseconds(10)) }
+        time.now += ChatterRules.urgentBreather
+        let shown = await shows(coach, record.line.id)
+        XCTAssertTrue(shown, "a second after the opener's clip (the urgent breather)")
+        XCTAssertEqual(audio.busy, record.audioStem != nil)
     }
 
     /// TASK-035: the rest's pulse (once a second from 15 s in) brings the line when its turn and spacing allow, and
     /// leaves the screen and the voice alone otherwise.
-    func testTheRestPulseWaitsForItsSpacing() throws {
+    func testTheRestPulseWaitsForItsSpacing() async throws {
         let time = Clock()
-        let (coach, _) = coach(time)
+        let (coach, audio) = coach(time)
         coach.send(.workoutStarted(id: "rest-pulse"))
         time.now += 3
         coach.send(.restStarted(id: "r1", duration: 120, heavy: false))
@@ -287,11 +313,13 @@ import XCTest
         XCTAssertNil(coach.restPulse(), "18 s after the opener: Normal's long gap is 35 s")
         XCTAssertEqual(coach.current?.line.id, opener, "a pulse that brings nothing leaves the screen alone")
         coach.endPresentation()
+        await clipOver(audio, time)
         time.now += 17
         let line = try XCTUnwrap(coach.restPulse())
         XCTAssertEqual(line.line.scenario, .ambient)
         XCTAssertNotNil(line.audioStem)
-        XCTAssertEqual(coach.current?.line.id, line.line.id)
+        let shown = await shows(coach, line.line.id)
+        XCTAssertTrue(shown)
     }
 
     func testCoachTalkSetting() throws {
@@ -323,3 +351,6 @@ import XCTest
         XCTAssertNil(coach.send(.restPulse))
     }
 }
+
+/// The haptics a test's sound engine fired.
+@MainActor private final class Felt { var count = 0 }

@@ -247,6 +247,11 @@ struct SettingsScreen: View {
                         await readSystem()
                         systemServices?.notificationsEnabled = remindersOn
                     }
+                },
+                minute: reminderTime.minute,
+                pickTime: { minute in
+                    systemServices?.chosenReminderMinute = minute
+                    if let time = systemServices?.reminderTime() { reminderTime = time }
                 })
             .task { await readSystem() }
         case .data: dataPages
@@ -254,11 +259,7 @@ struct SettingsScreen: View {
             NavigationStack(path: $aboutPath) {
                 AboutPanel(version: version, openCredits: { aboutPath.append(.credits) },
                            openTerms: { aboutPath.append(.terms) },
-                           rate: courtesy.reviewURL.map { url in {
-                               // The always-there row counts like the card's "Rate": the card never asks again.
-                               courtesyQueue?.rate()
-                               UIApplication.shared.open(url)
-                           } },
+                           rate: courtesy.reviewURL.map { url in { UIApplication.shared.open(url) } },
                            feedback: courtesy.hasSupportEmail ? { writeToUs() } : nil,
                            shareLink: courtesy.storeURL)
                     .navigationDestination(for: AboutRoute.self) { route in

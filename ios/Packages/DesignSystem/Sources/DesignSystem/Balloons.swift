@@ -150,7 +150,8 @@ public struct BBSpeechBalloon: View {
 /// the balloon's padding box (`left`/`right`, `top`/`bottom` or `top: n%`).
 public struct BBTailSpec: Sendable {
     public enum X: Sendable { case left(CGFloat), right(CGFloat) }
-    public enum Y: Sendable { case top(CGFloat), bottom(CGFloat), fraction(CGFloat) }
+    /// `middle`: CSS `top: 50%; margin-top: −(size + border) / 2` — the pointer centred on the balloon's height.
+    public enum Y: Sendable { case top(CGFloat), bottom(CGFloat), fraction(CGFloat), middle }
     public var x: X, y: Y, size: CGFloat, border: CGFloat, skew: Double, rotate: Double, upper: Bool
     public init(x: X, y: Y, size: CGFloat = 16, border: CGFloat = 3, skew: Double = 0, rotate: Double = 45, upper: Bool = false) {
         self.x = x; self.y = y; self.size = size; self.border = border; self.skew = skew; self.rotate = rotate; self.upper = upper
@@ -241,6 +242,7 @@ public struct BBBalloonBox<Content: View>: View {
                         case .top(let v): b + v
                         case .bottom(let v): h - b - v - s
                         case .fraction(let f): b + f * (h - 2 * b)
+                        case .middle: b + 0.5 * (h - 2 * b) - s / 2
                         }
                         BBTailView(spec: tail, fill: fill).offset(x: x, y: y)
                     }

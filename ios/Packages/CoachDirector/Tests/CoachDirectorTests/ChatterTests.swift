@@ -213,7 +213,13 @@ final class ChatterTests: XCTestCase {
         var long = make(try pack(hypeSeconds: 5, cueSeconds: 5), u)
         start(&long, u)
         XCTAssertTrue(set(&long, u, id: "s1", squat, ordinal: 1, window: 8, seconds: 0...7).isEmpty)
-        XCTAssertEqual(set(&long, u, id: "s2", squat, ordinal: 1, window: 12, seconds: 0...11).count, 1)
+        // VOICE-003: set talk uses short clips only (`setTalkMax`, 4 s): 5 s clips not even in a long window; 4 s
+        // ones in a 12 s window.
+        XCTAssertTrue(set(&long, u, id: "s2", squat, ordinal: 1, window: 60, seconds: 0...30).isEmpty)
+        let v = Timebox()
+        var short = make(try pack(hypeSeconds: 4, cueSeconds: 4), v)
+        start(&short, v)
+        XCTAssertEqual(set(&short, v, id: "s1", squat, ordinal: 1, window: 12, seconds: 0...11).count, 1)
     }
 
     func testSetTalkCapsByCoachTalkWhateverTheTier() throws {
@@ -378,8 +384,9 @@ final class ChatterTests: XCTestCase {
         var d = make(try pack(ambient: [13, 13, 13]), t, talk: .chatty)
         start(&d, t)
         _ = d.handle(.restStarted(id: "r1", duration: 100, heavy: false))
-        t.seconds += 14
-        XCTAssertNil(d.handle(.restPulse), "before 15 s")
+        let slot = ChatterRules.restSlot.lowerBound
+        t.seconds += slot - 1
+        XCTAssertNil(d.handle(.restPulse), "before the slot")
         t.seconds += 1
         let m = try XCTUnwrap(d.handle(.restPulse))
         XCTAssertEqual(m.line.scenario, .ambient)
@@ -393,16 +400,16 @@ final class ChatterTests: XCTestCase {
             XCTAssertNil(d.handle(.restPulse), "once per rest under 2 minutes")
         }
 
-        // A 40 s rest: 15 s in, 25 s are left; a 13 s clip would end 12 s before the end: just fits.
+        // The slot's start in, 25 s are left; a 13 s clip would end 12 s before the end: just fits.
         t.seconds += 200
-        _ = d.handle(.restStarted(id: "r2", duration: 40, heavy: false))
-        t.seconds += 15
+        _ = d.handle(.restStarted(id: "r2", duration: 25 + slot, heavy: false))
+        t.seconds += slot
         XCTAssertNotNil(d.handle(.restPulse)?.audioStem)
         _ = d.handle(.presentationEnded)
-        // A 39 s rest: it would end 11 s before: the words show, nothing is said.
+        // A second shorter: it would end 11 s before: the words show, nothing is said.
         t.seconds += 200
-        _ = d.handle(.restStarted(id: "r3", duration: 39, heavy: false))
-        t.seconds += 15
+        _ = d.handle(.restStarted(id: "r3", duration: 24 + slot, heavy: false))
+        t.seconds += slot
         let words = try XCTUnwrap(d.handle(.restPulse))
         XCTAssertNil(words.audioStem)
         XCTAssertEqual(d.state.restChatterCount, 2)

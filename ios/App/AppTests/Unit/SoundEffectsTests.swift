@@ -140,8 +140,11 @@ import XCTest
     func testAnEffectNeverStartsWhileTheCoachSpeaksOrWaits() async {
         let effects = engine()
         _ = effects.voiceClaim()
-        XCTAssertEqual(effects.play(.setLog), .coachSpeaking, "the clip is waiting for its lead-in")
+        XCTAssertEqual(effects.play(.packRip), .coachSpeaking, "the clip is waiting for its lead-in")
+        // VOICE-003: instant tap feedback (the set's clink, the keys' clicks) plays over the coach.
+        XCTAssertEqual(effects.play(.setLog), .played)
         effects.voiceStarting()
+        XCTAssertEqual(effects.play(.uiTap), .played)
         XCTAssertTrue(effects.floor.voiceHeld)
         XCTAssertEqual(effects.play(.restBell), .coachSpeaking)
         XCTAssertEqual(effects.cue(.personalRecord), .coachSpeaking)
@@ -149,7 +152,9 @@ import XCTest
         effects.voiceDone(started: true)
         XCTAssertFalse(effects.floor.voiceHeld)
         XCTAssertEqual(effects.play(.setLog), .played)
-        await waitFor { self.playback.played == [.setLog] }
+        // The clink over the clip's lead-in, the click over the clip, the clink after it; never the others.
+        await waitFor { self.playback.played.filter { $0 == .setLog }.count == 2 && self.playback.played.contains(.uiTap) }
+        XCTAssertFalse(playback.played.contains { [.packRip, .restBell, .prHit].contains($0) })
     }
 
     func testTheClipWaitsForTheEffectOfItsMoment() {

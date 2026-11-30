@@ -1,10 +1,273 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>BARKBELL · BARKBELL</title>
-<meta name="description" content="BARKBELL for BARKBELL, the free workout tracker with comic-book coaches.">
-<link rel="stylesheet" href="site.css"></head><body>
-<header><a class="logo" href="./">BARK<em>BELL</em></a><nav><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a href="support.html">Support</a></nav></header><main>
-<h1>Your gym app is <em>too nice.</em></h1>
-<p style="font-size:21px;max-width:560px">BARKBELL is a free strength and cardio tracker for iPhone and Apple Watch with four voiced comic-book coaches who talk back. No account, no ads, nothing to buy.</p>
-<p style="margin-top:22px"><a class="cta" href="support.html">Support</a><a class="cta" href="privacy.html">Privacy</a><a class="cta" href="terms.html">Terms</a></p>
-</main><footer>BARKBELL is entertainment and information only, not medical advice. The coaches are fictional satire.<br>
-Code: <a href="https://github.com/ashstarry/BARKBELL">open source (AGPL-3.0)</a>.</footer></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>BARKBELL · Your gym app is too nice. BARKBELL isn't.</title>
+<meta name="description" content="Your gym app is too nice. BARKBELL isn't. A free strength and cardio tracker for iPhone and Apple Watch with four voiced comic-book coaches who talk back, and a sealed pack of collectible cards after every workout.">
+<meta name="theme-color" content="#1C1A17">
+<meta property="og:title" content="BARKBELL · Your gym app is too nice.">
+<meta property="og:description" content="Four voiced comic-book coaches who talk back. Free on iPhone and Apple Watch.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://ashstarry.github.io/BARKBELL/img/hero-wide.webp">
+<link rel="icon" type="image/webp" href="img/icon.webp">
+<link rel="preload" href="fonts/Anton-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/BarlowCondensed-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/site.css">
+<script>document.documentElement.classList.add('js');if(matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('calm');if(CSS.supports&&CSS.supports('animation-timeline: scroll()'))document.documentElement.classList.add('sda')</script>
+</head>
+<body>
+<canvas id="dots" aria-hidden="true"></canvas>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="splat" viewBox="0 0 200 200"><path d="M149.5 96.5Q147.7 100.0 150.7 103.7Q153.8 107.4 146.3 109.1Q138.7 110.9 151.4 119.3Q164.0 127.8 162.9 132.7Q161.7 137.5 145.2 130.5Q128.8 123.4 141.5 140.8Q154.3 158.1 141.2 148.9Q128.1 139.7 125.0 141.0Q121.9 142.3 123.2 155.5Q124.4 168.7 116.0 152.4Q107.5 136.1 105.1 138.2Q102.8 140.3 99.8 143.6Q96.8 147.0 94.5 142.4Q92.2 137.8 88.6 139.8Q85.1 141.8 81.8 141.7Q78.5 141.6 75.6 140.2Q72.6 138.8 70.2 136.6Q67.8 134.5 64.6 132.9Q61.5 131.4 64.5 125.5Q67.6 119.7 53.7 122.9Q39.9 126.1 51.7 118.2Q63.6 110.2 56.9 108.5Q50.2 106.8 38.3 103.4Q26.5 100.0 40.5 96.9Q54.5 93.7 40.5 86.6Q26.4 79.4 42.4 80.7Q58.4 82.0 55.9 76.8Q53.4 71.6 59.9 72.2Q66.5 72.7 69.3 71.4Q72.1 70.1 74.6 68.9Q77.2 67.7 76.7 60.9Q76.2 54.1 81.8 59.4Q87.4 64.6 89.4 61.8Q91.5 58.9 93.4 45.3Q95.3 31.7 99.2 43.4Q103.1 55.1 106.4 54.0Q109.8 52.8 111.2 58.8Q112.5 64.8 116.9 61.9Q121.3 58.9 121.9 63.5Q122.6 68.0 125.9 68.3Q129.2 68.7 141.7 62.3Q154.2 55.9 150.7 63.6Q147.3 71.2 140.8 78.2Q134.4 85.1 139.9 86.2Q145.4 87.3 148.4 90.1Q151.4 92.9 149.5 96.5Z"/><circle cx="130.9" cy="32.5" r="3.8"/><circle cx="12.1" cy="101.8" r="2.3"/><circle cx="160.0" cy="140.0" r="5.5"/><circle cx="178.9" cy="134.1" r="3.5"/><circle cx="25.5" cy="60.3" r="4.2"/><circle cx="81.1" cy="11.4" r="3.7"/><circle cx="169.5" cy="72.8" r="5.1"/><circle cx="29.5" cy="102.8" r="3.4"/><circle cx="94.5" cy="24.3" r="6.6"/><circle cx="19.0" cy="73.6" r="6.9"/><circle cx="69.1" cy="31.2" r="3.2"/><circle cx="88.1" cy="167.1" r="4.2"/></symbol>
+  <symbol id="brush" viewBox="0 0 1200 60" preserveAspectRatio="none"><path d="M0 60 L0 34 L14 27 L29 26 L39 26 L59 20 L68 31 L76 34 L94 28 L102 6 L113 18 L127 31 L144 26 L159 22 L181 31 L193 22 L202 30 L222 24 L242 18 L262 26 L276 19 L295 7 L316 6 L326 19 L336 27 L347 30 L364 20 L375 22 L394 23 L405 24 L422 20 L433 22 L446 5 L462 22 L475 25 L490 27 L500 20 L520 22 L538 33 L560 32 L573 14 L585 29 L604 28 L615 6 L631 32 L643 33 L651 22 L660 21 L676 20 L696 34 L714 27 L722 18 L740 10 L755 30 L777 19 L795 32 L813 31 L826 29 L846 25 L866 27 L880 27 L889 28 L909 30 L927 27 L947 19 L955 28 L967 29 L983 33 L991 23 L1002 21 L1020 25 L1032 29 L1046 31 L1066 24 L1079 20 L1099 32 L1120 22 L1134 22 L1148 28 L1160 31 L1175 13 L1183 29 L1196 5 L1200 18 L1200 60Z"/><rect x="261" y="7" width="57" height="2.8" rx="1.5"/><rect x="491" y="14" width="116" height="3.1" rx="1.5"/><rect x="1054" y="8" width="122" height="2.5" rx="1.5"/><rect x="197" y="10" width="73" height="2.9" rx="1.5"/><rect x="572" y="15" width="114" height="2.3" rx="1.5"/><rect x="871" y="7" width="149" height="3.4" rx="1.5"/><rect x="795" y="11" width="56" height="2.8" rx="1.5"/><rect x="1001" y="13" width="85" height="3.3" rx="1.5"/><rect x="225" y="16" width="127" height="2.8" rx="1.5"/><rect x="1075" y="15" width="104" height="2.1" rx="1.5"/></symbol>
+  <symbol id="shout" viewBox="0 0 200 100" preserveAspectRatio="none"><path d="M12 30 L34 26 L30 6 L58 20 L74 2 L88 20 L112 4 L120 22 L148 6 L148 26 L178 16 L168 38 L196 44 L172 56 L192 76 L162 72 L164 96 L136 80 L118 98 L104 80 L80 96 L72 78 L44 92 L46 72 L14 78 L30 60 L4 52 L26 42Z"/></symbol>
+</svg>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="logo misreg-h" href="#top" aria-label="BARKBELL">BARK<em>BELL</em></a>
+    <nav aria-label="Sections">
+      <a href="#coaches" data-t="nav.coaches">Coaches</a>
+      <a href="#features" data-t="nav.features">Features</a>
+      <a href="#cards" data-t="nav.cards">Cards</a>
+      <a href="#faq" data-t="nav.faq">FAQ</a>
+    </nav>
+    <button class="lang" type="button" aria-label="English / Español"><span data-l="en">EN</span><span data-l="es">ES</span></button>
+    <a class="btn sm" href="https://apps.apple.com/app/id6840544844" data-t="cta.short">Get the app</a>
+  </div>
+</header>
+
+<main>
+<!-- ============ 1 · COVER: exactly one screen ============ -->
+<section class="cover" id="top">
+  <div class="cover-fx" aria-hidden="true"><i class="speed"></i><i class="glow"></i><svg class="crackle" viewBox="-100 -60 200 120"></svg></div>
+  <div class="cover-main">
+    <p class="caption cover-cap"><span data-t="cover.issue">Issue #1</span> · <span data-t="cover.issue2">Season 1</span></p>
+    <p class="sticker" aria-hidden="true"><svg><use href="#shout"/></svg><span data-cycle>Free forever</span></p>
+    <h1 class="cover-h">
+      <span class="say"><span data-t="cover.kicker">Your gym app is</span> <span class="nope"><span data-t="cover.nope">too nice.</span><svg class="strike" viewBox="0 0 300 40" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M4 26 C60 14 120 30 170 18 S260 12 296 16"/></svg></span></span>
+      <span class="giant"><span class="w w1" data-t="cover.w1">BARKBELL</span> <em class="w w2" data-t="cover.w2">isn't.</em></span>
+    </h1>
+    <div class="line" aria-hidden="true">
+      <div class="pop"><i class="burst"></i><img src="img/mack-proud.webp" srcset="img/mack-proud-s.webp 300w, img/mack-proud.webp 520w, img/mack-proud-l.webp 760w" sizes="(max-width:760px) 46vw, 25vw" width="520" height="520" alt="" fetchpriority="high"></div>
+      <div class="pop"><i class="burst"></i><img src="img/roxie-proud.webp" srcset="img/roxie-proud-s.webp 300w, img/roxie-proud.webp 520w, img/roxie-proud-l.webp 760w" sizes="(max-width:760px) 46vw, 25vw" width="520" height="520" alt=""></div>
+      <div class="pop"><i class="burst"></i><img src="img/vera-proud.webp" srcset="img/vera-proud-s.webp 300w, img/vera-proud.webp 520w, img/vera-proud-l.webp 760w" sizes="(max-width:760px) 46vw, 25vw" width="520" height="520" alt=""></div>
+      <div class="pop"><i class="burst"></i><img src="img/rocco-proud.webp" srcset="img/rocco-proud-s.webp 300w, img/rocco-proud.webp 520w, img/rocco-proud-l.webp 760w" sizes="(max-width:760px) 46vw, 25vw" width="520" height="520" alt=""></div>
+    </div>
+  </div>
+  <div class="cover-foot">
+    <div class="wrap grid">
+      <p class="a" data-t="cover.sub">Four voiced comic coaches who talk back, a real strength and cardio plan, and a sealed pack of cards after every workout.</p>
+      <ul class="stamps" aria-label="What you get">
+        <li style="--k:0;--r:-6deg"><b data-t="st.1">Free forever</b></li>
+        <li style="--k:1;--r:4deg"><b data-t="st.2">No ads</b></li>
+        <li style="--k:2;--r:-3deg"><b data-t="st.3">No account</b></li>
+        <li style="--k:3;--r:5deg"><b data-t="st.4">No servers</b></li>
+        <li style="--k:4;--r:-5deg"><b data-t="st.5">Open source</b></li>
+      </ul>
+      <div class="c"><a class="btn wobble" href="https://apps.apple.com/app/id6840544844"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><span data-t="cta.store">Get it on the App Store</span></a></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2 · ROSTER ============ -->
+<section class="roster" id="coaches">
+  <svg class="edge" aria-hidden="true" data-in><use href="#brush"/></svg>
+  <div class="wrap">
+    <div class="sec-head center" data-in>
+      <p class="caption" data-t="coaches.kicker" data-par=".12" data-rot="4">Meet your corner</p>
+      <h2 class="misreg-in" data-t="coaches.h" data-par=".08">Pick your <em>loudmouth.</em></h2>
+      <p class="lead" data-t="coaches.lead">Pick who runs your corner and how hot they run. Each one has a past, a temper and a soft spot.</p>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Coaches" data-in>
+      <button role="tab" aria-selected="true" data-c="mack"><img src="img/mack-avatar.webp" width="200" height="200" alt="" loading="lazy">Mack</button>
+      <button role="tab" aria-selected="false" data-c="roxie"><img src="img/roxie-avatar.webp" width="200" height="200" alt="" loading="lazy">Roxie</button>
+      <button role="tab" aria-selected="false" data-c="rocco"><img src="img/rocco-avatar.webp" width="200" height="200" alt="" loading="lazy">Rocco</button>
+      <button role="tab" aria-selected="false" data-c="vera"><img src="img/vera-avatar.webp" width="200" height="200" alt="" loading="lazy">Vera</button>
+    </div>
+    <div class="sel" role="tabpanel" data-in>
+      <div class="art">
+        <div class="art-bg" aria-hidden="true"><i class="speed" data-spin="40"></i></div>
+        <button class="fig talkable" type="button" data-say="1" aria-label="Hear Mack"><img src="img/coach-mack.webp" srcset="img/coach-mack.webp 600w, img/coach-mack-l.webp 900w" sizes="(max-width:760px) 60vw, 34vw" width="600" height="900" alt="Mack" loading="lazy"><i class="face"></i><i class="waves" aria-hidden="true"><i></i><i></i><i></i></i></button>
+        <i class="flash" aria-hidden="true"></i>
+      </div>
+      <div class="info">
+        <h3 class="name" data-name>Mack</h3>
+        <p class="role" data-role>Drill coach</p>
+        <div class="lines">
+          <p class="shout" aria-hidden="true"><svg><use href="#shout"/></svg><span data-sfx>FWEEET!</span></p>
+          <button class="balloon t-left talkable" type="button" data-q1 data-say="1"><small data-t="lbl.stall">When you stall</small><span>Two minutes overdue! Did that vinyl bench adopt you?</span><i class="spk" aria-hidden="true"></i></button>
+          <button class="balloon t-left b2 talkable" type="button" data-q2 data-say="2"><small data-t="lbl.record">When you hit a record</small><span>My biggest headache just pulled an all-time record—proud of ya!</span><i class="spk" aria-hidden="true"></i></button>
+          <p class="hint" data-t="voice.hint">Tap a balloon to hear them.</p>
+        </div>
+        <div class="meter"><span data-t="lbl.hot">How hot</span><b class="tag" data-t="tier.1">Chill</b><b class="tag" data-t="tier.2">Drill</b><b class="tag l" data-t="tier.3">Savage</b></div>
+        <p class="more" data-t="coaches.p2">They talk out loud right over your music, never pausing it: barking when you stall, telling stories from their own lives between sets, and genuinely proud when you hit a record.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- caution tape: two bands that run with the scroll -->
+<div class="tape" aria-hidden="true">
+  <div class="band b1"><div class="run" data-run="1"><span data-t="tick.1">100% FREE ★ NO ADS ★ NO ACCOUNT ★ IPHONE + APPLE WATCH ★ 4 VOICED COACHES ★ 215 MOVES ★ 60 CARDS ★ OPEN SOURCE ★&nbsp;</span></div></div>
+  <div class="band b2"><div class="run" data-run="-1"><span data-t="tick.2">THEY TALK BACK ★ THEY TEXT FIRST ★ THEY NOTICE ★ THEY KEEP SCORE ★&nbsp;</span></div></div>
+</div>
+
+<!-- ============ 3 · BENTO ============ -->
+<section class="features" id="features">
+  <div class="wrap">
+    <div class="sec-head center" data-in>
+      <p class="caption" data-t="feat.kicker" data-par=".12" data-rot="-4">Under the jokes</p>
+      <h2 class="misreg-in" data-t="feat.h" data-par=".08">Everything a workout <em>needs.</em></h2>
+    </div>
+    <div class="grid bento">
+      <article class="tile paper t-busted" data-in data-tilt style="--k:0" data-par=".03"><div class="panel">
+        <h3 data-t="busted.h">Scrolling? Busted.</h3>
+        <p data-t="busted.p">Parked on the bench, scrolling again? You'll hear about it, out loud. Dragging your feet at the halfway mark? They get louder.</p>
+        <p class="tapme" data-t="tap.hint">Go on, tap it.</p>
+        <div class="pic">
+          <p class="sfx s-whistle" aria-hidden="true" data-t="sfx.whistle" data-par=".16" data-rot="-14">FWEEEET!</p>
+          <div class="phone rise" data-par=".06"><div class="screen" data-screen="logger"><img data-img="logger-late" src="img/scr-en-logger-late.webp" width="600" height="1304" alt="The workout logger, with the coach calling out a long rest" loading="lazy"></div></div>
+          <p class="caption c-mean" data-t="busted.cap" data-par=".12" data-rot="5">Meanwhile, on the bench…</p>
+        </div>
+      </div></article>
+      <article class="tile t-lock" data-in data-tilt style="--k:1" data-par="-.03"><div class="panel">
+        <h3 data-t="lock.h">Leave it locked.</h3>
+        <p data-t="lock.p">Log sets from the Lock Screen and Dynamic Island without unlocking.</p>
+        <div class="pic"><div class="phone rise" data-par=".06"><div class="screen" data-screen="lock"><img data-img="lock" src="img/scr-en-lock.webp" width="480" height="1062" alt="Logging a set from the Lock Screen" loading="lazy"></div></div></div>
+      </div></article>
+      <article class="tile olive t-watch" data-in data-tilt style="--k:2" data-par=".05"><div class="panel">
+        <h3 data-t="watch.h">On your wrist.</h3>
+        <p data-t="watch.p">Run the whole workout from the Apple Watch app.</p>
+        <div class="pic"><p class="sfx s-bzzt" aria-hidden="true" data-t="sfx.bzzt" data-par=".05" data-rot="16">BZZT!</p><div class="watch rise" data-par=".04"><div class="screen" data-screen="watch"><img data-img="watch" src="img/scr-en-watch.webp" width="300" height="358" alt="The Apple Watch app logging a set" loading="lazy"></div></div></div>
+      </div></article>
+      <article class="tile t-shield" data-in data-tilt style="--k:3" data-par="-.02"><div class="panel">
+        <img src="img/shield.webp" width="160" height="160" alt="" loading="lazy" data-spin="-30">
+        <p data-t="shield.p">Rest Shield days keep your streak.</p>
+      </div></article>
+      <article class="tile paper t-moves" data-in data-tilt style="--k:4" data-par=".04"><div class="panel">
+        <div class="row">
+          <div class="num"><b class="x3d count" data-count="215">215</b><small data-t="moves.unit">illustrated moves</small></div>
+          <div><h3 data-t="moves.h">Real program. No guesswork.</h3><p data-t="moves.p">Pick where you train, tap the gear you have and your level, and your week is ready. Suggested weights, warm-up ramps and plate math on every set.</p></div>
+        </div>
+        <div class="thumbs" data-drift>
+          <img src="img/ex-barbell-full-squat.webp" width="300" height="200" alt="" loading="lazy"><img src="img/ex-kettlebell-swing.webp" width="300" height="200" alt="" loading="lazy"><img src="img/ex-pull-up.webp" width="300" height="200" alt="" loading="lazy"><img src="img/ex-battling-ropes.webp" width="300" height="200" alt="" loading="lazy"><img src="img/ex-rowing-with-rowing-machine.webp" width="300" height="200" alt="" loading="lazy"><img src="img/ex-dumbbell-lateral-raise.webp" width="300" height="200" alt="" loading="lazy"><img src="img/ex-walking-on-incline-treadmill.webp" width="300" height="200" alt="" loading="lazy"><img src="img/ex-barbell-hip-thrust.webp" width="300" height="200" alt="" loading="lazy">
+        </div>
+      </div></article>
+      <article class="tile t-care" data-in data-tilt style="--k:5" data-par="-.04"><div class="panel">
+        <h3 data-t="care.h">Slept five hours? They notice.</h3>
+        <p data-t="care.p">With Apple Health connected, your coach quietly takes some weight off today's plan.</p>
+        <div class="who">
+          <button class="balloon t-right talkable" type="button" data-say="care"><span data-t="q.vera2">Zero sarcasm today. Streak is protected—go recover properly.</span><small>— Vera</small><i class="spk" aria-hidden="true"></i></button>
+          <button class="fig talkable" type="button" data-say="care" aria-label="Hear Vera" data-par=".12"><img src="img/vera-care.webp" width="440" height="440" alt="Vera" loading="lazy"><i class="face" style="left:30%;top:2%;width:38%;height:34%"></i><i class="waves" aria-hidden="true"><i></i><i></i><i></i></i></button>
+        </div>
+      </div></article>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4 · PACKS (pinned) ============ -->
+<section class="packs" id="cards">
+  <i class="peel" aria-hidden="true"></i>
+  <div class="wrap grid">
+    <div class="copy" data-in>
+      <p class="caption" data-t="packs.kicker">After every workout</p>
+      <h2 class="misreg-in" data-t="packs.h">Finish sets. <em>Rip packs.</em></h2>
+      <p data-t="packs.p">Every finished workout earns a sealed pack of collectible comic cards.</p>
+      <ul>
+        <li data-t="packs.li1">60 cards in Season 1, with holo foils</li>
+        <li data-t="packs.li2">A Gold Pack when you break a personal record</li>
+        <li data-t="packs.li3">Duplicates star up</li>
+        <li data-t="packs.li4">Slot three into your deck and they multiply your workout score</li>
+      </ul>
+    </div>
+    <div class="scene">
+      <div class="stage">
+        <i class="disc" aria-hidden="true"></i><i class="speed" aria-hidden="true"></i>
+        <svg class="crackle" viewBox="-100 -100 200 200" aria-hidden="true"></svg>
+        <div class="tcard" data-i="0"><div class="flip"><div class="front"><img src="img/card-004.webp" width="360" height="540" alt="Card: PR High Roller" loading="lazy"><i class="holo"></i></div><div class="back"><img src="img/card-back.webp" width="360" height="540" alt="" loading="lazy"></div></div></div>
+        <div class="tcard" data-i="1"><div class="flip"><div class="front"><img src="img/card-055.webp" width="360" height="540" alt="Card: Streak Spark" loading="lazy"><i class="holo"></i></div><div class="back"><img src="img/card-back.webp" width="360" height="540" alt="" loading="lazy"></div></div></div>
+        <div class="tcard" data-i="2"><div class="flip"><div class="front"><img src="img/card-002.webp" width="360" height="540" alt="Card: Squat Titan" loading="lazy"><i class="holo"></i></div><div class="back"><img src="img/card-back.webp" width="360" height="540" alt="" loading="lazy"></div></div></div>
+        <div class="tcard" data-i="3"><div class="flip"><div class="front"><img src="img/card-046.webp" width="360" height="540" alt="Card: 45 lb Blue Plate" loading="lazy"><i class="holo"></i></div><div class="back"><img src="img/card-back.webp" width="360" height="540" alt="" loading="lazy"></div></div></div>
+        <div class="tcard" data-i="4"><div class="flip"><div class="front"><img src="img/card-016.webp" width="360" height="540" alt="Card: Cable Virtuoso" loading="lazy"><i class="holo"></i></div><div class="back"><img src="img/card-back.webp" width="360" height="540" alt="" loading="lazy"></div></div></div>
+        <div class="pack"><img src="img/pack.webp" width="560" height="560" alt="A sealed BARKBELL card pack" loading="lazy"><span class="pack-label" aria-hidden="true">BARK<em>BELL</em><small data-t="cover.issue2">Season 1</small></span></div>
+        <p class="sfx s-rip" aria-hidden="true" data-t="sfx.rip">RRRIP!</p>
+        <i class="flashw" aria-hidden="true"></i>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 5 · FREE ============ -->
+<section class="free" id="free">
+  <svg class="edge" aria-hidden="true" data-in><use href="#brush"/></svg>
+  <div class="wrap">
+    <div class="sec-head center" data-in>
+      <p class="caption" data-t="free.kicker" data-par=".12" data-rot="4">No catch</p>
+      <h2 class="misreg-in" data-t="free.h" data-par=".08">Free. Private. <em>Open source.</em></h2>
+    </div>
+    <div class="grid">
+      <div class="fbox" data-in style="--k:0" data-par=".06"><span class="stamp" data-rot="-10" data-par=".1"><svg aria-hidden="true"><use href="#splat"/></svg><b data-t="stamp.free">Free</b></span><b class="big"><em><span class="count" data-count="100">100</span>%</em></b><p data-t="free.1">free on iPhone and Apple Watch</p></div>
+      <div class="fbox" data-in style="--k:1" data-par=".02"><span class="stamp" data-rot="8" data-par=".1"><svg aria-hidden="true"><use href="#splat"/></svg><b data-t="stamp.noacct">No account</b></span><b class="big">0</b><p data-t="free.2">ads, accounts or trackers</p></div>
+      <!-- 1.0 ships without iCloud. When iCloud sync lands (1.0.1), this box can go back to:
+           "iCloud — your own keeps your gym in sync; Apple Health stays on your iPhone"
+           ES: "iCloud — tu propio iCloud sincroniza tu gym; Apple Health se queda en tu iPhone"
+           and the FAQ answer "Do I need an account?" can mention iCloud again. -->
+      <div class="fbox" data-in style="--k:2" data-par="-.02"><span class="stamp" data-rot="-8" data-par=".1"><svg aria-hidden="true"><use href="#splat"/></svg><b data-t="stamp.private">Private</b></span><b class="big">iPhone</b><p data-t="free.3">Apple Health readings and body weight never leave your iPhone</p></div>
+      <div class="fbox" data-in style="--k:3" data-par="-.06"><span class="stamp" data-rot="10" data-par=".1"><svg aria-hidden="true"><use href="#splat"/></svg><b data-t="stamp.open">Open source</b></span><b class="big">AGPL</b><p data-t="free.4">open source code: every promise can be checked</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 6 · FAQ ============ -->
+<section class="faq" id="faq">
+  <div class="wrap">
+    <div class="sec-head center" data-in>
+      <p class="caption" data-t="faq.kicker" data-par=".12" data-rot="-4">Straight answers</p>
+      <h2 class="misreg-in" data-t="faq.h" data-par=".08">Questions</h2>
+    </div>
+    <div class="grid qs">
+      <div data-par=".05">
+        <details open data-in style="--k:0"><summary data-t="faq.q1">Is it really free?</summary><div class="ans"><p data-t="faq.a1">Yes. 100% free: no ads, no sign-up.</p></div></details>
+        <!-- 1.0.1 (iCloud): "No. Your training lives on your iPhone and, if you use iCloud, in your own private iCloud." -->
+        <details data-in style="--k:1"><summary data-t="faq.q2">Do I need an account?</summary><div class="ans"><p data-t="faq.a2">No. Your training lives on your iPhone.</p></div></details>
+        <details data-in style="--k:2"><summary data-t="faq.q3">Do I need an Apple Watch?</summary><div class="ans"><p data-t="faq.a3">No. The Watch app is a bonus: it runs the whole workout from your wrist.</p></div></details>
+      </div>
+      <div data-par="-.05">
+        <details open data-in style="--k:3"><summary data-t="faq.q4">Will they talk over my music?</summary><div class="ans"><p data-t="faq.a4">Yes. They talk out loud right over your music, never pausing it.</p></div></details>
+        <details data-in style="--k:4"><summary data-t="faq.q5">Can I bring my old workouts?</summary><div class="ans"><p data-t="faq.a5">Yes. Bring your workout history over by CSV.</p></div></details>
+        <details data-in style="--k:5"><summary data-t="faq.q6">What if I'm wiped out?</summary><div class="ans"><p data-t="faq.a6">Raise the Rest Shield and they'll guard your streak until you're ready to come back.</p></div></details>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 7 · THE DOOR ============ -->
+<section class="final" id="get">
+  <div class="door" aria-hidden="true"><img src="img/door.webp" srcset="img/door-s.webp 800w, img/door.webp 1400w" sizes="100vw" width="1400" height="933" alt="" loading="lazy"></div>
+  <div class="wrap center" data-in>
+    <p class="sfx s-blam" aria-hidden="true" data-t="sfx.blam">KA-BLAM!</p>
+    <h2 class="misreg-in" data-t="final.h" data-par=".1">The door's <em>open.</em></h2>
+    <p class="lead" data-t="final.sub">They're already warming up. Free on iPhone and Apple Watch, in English and Spanish.</p>
+    <div class="btns"><a class="btn big wobble" href="https://apps.apple.com/app/id6840544844"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><span data-t="cta.store">Get it on the App Store</span></a></div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="f1"><a class="logo" href="#top">BARK<em>BELL</em></a></div>
+    <div class="f2">
+      <nav aria-label="Legal"><a href="privacy.html" data-t="foot.privacy">Privacy</a><a href="terms.html" data-t="foot.terms">Terms</a><a href="support.html" data-t="foot.support">Support</a><a href="https://github.com/ashstarry/BARKBELL" data-t="foot.source">Source code</a></nav>
+      <p data-t="foot.legal">Entertainment and information only, not medical advice. The coaches are fictional satire. Exercise carries risk: check with a doctor before starting a program, and stop if you feel pain, dizziness, chest discomfort or shortness of breath.</p>
+      <p><a href="https://github.com/DuarteSantos8/openGym" data-t="foot.built">Built on openGym (AGPL-3.0)</a> · <span data-t="foot.rights">Art, characters and voices © BARKBELL.</span></p>
+    </div>
+  </div>
+</footer>
+
+<script src="js/i18n.js"></script>
+<script src="js/halftone.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

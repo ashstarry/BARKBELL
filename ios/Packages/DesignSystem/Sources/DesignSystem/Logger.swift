@@ -57,7 +57,7 @@ public extension View {
 
 /// The prototype's line icons (`.ico`: 24-unit view box, round caps and joins).
 public enum BBGlyph: CaseIterable, Sendable {
-    case down, swap, check, arrow, plus, minus, xmark, pause, play
+    case down, swap, check, arrow, plus, minus, xmark, pause, play, pencil, bell
 
     func path() -> Path {
         var p = Path()
@@ -77,6 +77,17 @@ public enum BBGlyph: CaseIterable, Sendable {
         case .xmark: line([(6.5, 6.5), (17.5, 17.5)]); line([(17.5, 6.5), (6.5, 17.5)])
         case .pause: line([(9, 6), (9, 18)]); line([(15, 6), (15, 18)])
         case .play: line([(8, 5.5), (18.5, 12), (8, 18.5), (8, 5.5)])
+        // b26 (starter guide): the reminder time's edit mark and the "When do I call?" label, same 24-unit language.
+        case .pencil:
+            line([(4, 20), (8.2, 20), (19, 9.2), (14.8, 5), (4, 15.8)]); p.closeSubpath()
+            line([(12.6, 7.2), (16.8, 11.4)])
+        case .bell:
+            // M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.8h-15z M10 20.5a2 2 0 0 0 4 0
+            p.move(to: CGPoint(x: 6, y: 16.5)); p.addLine(to: CGPoint(x: 6, y: 11))
+            p.addArc(center: CGPoint(x: 12, y: 11), radius: 6, startAngle: .degrees(180), endAngle: .degrees(360), clockwise: false)
+            line([(18, 11), (18, 16.5), (19.5, 18.3), (4.5, 18.3)]); p.closeSubpath()
+            p.move(to: CGPoint(x: 10, y: 20.5))
+            p.addArc(center: CGPoint(x: 12, y: 20.5), radius: 2, startAngle: .degrees(180), endAngle: .degrees(0), clockwise: true)
         }
         return p
     }

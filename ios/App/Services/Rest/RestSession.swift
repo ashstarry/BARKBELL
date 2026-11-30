@@ -228,9 +228,10 @@ final class RestSession {
             if lastPhase != nil { publish() }
             lastPhase = phase
         }
-        // TASK-035: from 15 s in, once a second while the rest runs: the coach's rest chatter waits there for its turn
-        // and its spacing (and, on Chatty, for the middle of a long rest).
-        if remaining > 0, date.timeIntervalSince(startDate) >= 15 {
+        // TASK-035: once a second while the rest runs: the coach's rest chatter waits there for its turn and its
+        // spacing (and, on Chatty, for the middle of a long rest). VOICE-003: from early in the rest (the director's
+        // `ChatterRules.restSlot`, 4 s in), so a user who skips the rest is unlikely to land on a line still playing.
+        if remaining > 0, date.timeIntervalSince(startDate) >= ChatterRules.restSlot.lowerBound - 1 {
             coach.restPulse()
         }
         if remaining > 0 && remaining <= 10 && !nearEndShown { nearEndShown = true; publish() }

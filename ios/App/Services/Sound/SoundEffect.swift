@@ -103,6 +103,11 @@ enum SoundEffect: String, CaseIterable, Sendable {
     // DECISION: every sound leads except the count-up's tick, which is a texture, not a moment.
     // The hand sounds and the wipe are textures too: they never hold the coach back.
     var leadsCoach: Bool { ![.scoreTick, .uiTap, .uiBack, .uiSmall, .whoosh].contains(self) }
+
+    /// VOICE-003 (founder, 2026-11-30): instant tap feedback plays even while the coach speaks (a short overlap is
+    /// fine): the set's clink and the keys' clicks. Every other sound still never starts over the coach (the rest bell
+    /// and the reveals among them; the coach, for its part, never talks into the rest's countdown and bell).
+    var overCoach: Bool { [.setLog, .uiTap, .uiNext, .uiBack, .uiSmall].contains(self) }
 }
 
 /// The haptic that goes with a moment. It fires whether or not the sound does (switch off, call, coach speaking,

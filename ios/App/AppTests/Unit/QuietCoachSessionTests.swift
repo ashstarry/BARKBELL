@@ -36,7 +36,10 @@ import XCTest
     }
 
     private func coach(_ time: Clock) -> (CoachSession, CoachAudio) {
-        let audio = CoachAudio(muted: true, session: session, gate: FakeGate(), library: library, lowerOthers: { true })
+        // VOICE-003: each clip reports its end; the host's breathers run on the test's clock.
+        session.autoFinish = true
+        let audio = CoachAudio(muted: true, session: session, gate: FakeGate(), library: library, lowerOthers: { true },
+                               clock: { time.now })
         let voices = VoicePackManager(index: nil, library: library, source: LocalVoicePackSource(roots: []), enabled: false)
         let coach = CoachSession(clock: { time.now }, seed: 5, persist: false, automaticDismissal: false,
                                  audio: audio, voices: voices)

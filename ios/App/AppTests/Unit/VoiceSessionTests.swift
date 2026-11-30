@@ -192,7 +192,7 @@ import XCTest
         _ = coach.send(.workoutStarted(id: "second"))
         for index in 100..<200 where session.requests.count == before {
             _ = rest(coach, time, index)
-            await audio.waitForTransition()
+            await quiet(audio)
         }
         XCTAssertGreaterThan(session.requests.count, before)
     }
@@ -218,7 +218,7 @@ import XCTest
         XCTAssertEqual(coach.voiceBarNotice, true)
         for index in 40..<140 where session.requests.count == before {
             _ = rest(coach, time, index)
-            await audio.waitForTransition()
+            await quiet(audio)
         }
         XCTAssertGreaterThan(session.requests.count, before, "the coach speaks again in the same workout")
     }
@@ -232,7 +232,7 @@ import XCTest
         XCTAssertTrue(coach.voiceForced)
         for index in 0..<100 where session.requests.count == 0 {
             _ = rest(coach, time, index)
-            await audio.waitForTransition()
+            await quiet(audio)
         }
         XCTAssertGreaterThan(session.requests.count, 0, "the coach speaks in this workout")
         coach.endPresentation()
@@ -305,7 +305,7 @@ import XCTest
         var spoken = 0
         for index in 30..<120 {
             if rest(coach, time, index)?.audioStem != nil { spoken += 1 }
-            await audio.waitForTransition()
+            await quiet(audio)
         }
         XCTAssertGreaterThan(spoken, 0)
         XCTAssertEqual(session.requests.count, spoken)
@@ -331,6 +331,14 @@ import XCTest
         }
     }
 
+    /// VOICE-003: the clip just asked for has started and (the fake reports it at once) ended: the coach is quiet
+    /// again before the next event, as on a device where the line is over long before the next rest's end.
+    private func quiet(_ audio: CoachAudio) async {
+        await audio.waitForTransition()
+        for _ in 0..<200 where audio.busy { try? await Task.sleep(for: .milliseconds(5)) }
+        await audio.waitForTransition()
+    }
+
     // MARK: helpers
 
     private final class Clock: @unchecked Sendable {
@@ -341,7 +349,11 @@ import XCTest
 
     private func makeSession(voice: Bool) -> (CoachSession, CoachAudio, Clock) {
         let time = Clock()
-        let audio = self.audio()
+        // VOICE-003: a started line always plays to its end: the fake reports each clip finished, and the host's
+        // breathers run on the test's clock.
+        session.autoFinish = true
+        let audio = CoachAudio(muted: true, session: session, gate: gate, library: library, lowerOthers: { true },
+                               clock: { time.now })
         let voices = VoicePackManager(index: nil, library: library, source: LocalVoicePackSource(roots: []), enabled: false)
         let coach = CoachSession(clock: { time.now }, seed: 77, persist: false, automaticDismissal: false,
                                  audio: audio, voices: voices)
@@ -396,7 +408,24 @@ final class FakeSession: VoiceAudioSession, @unchecked Sendable {
         if failActivation { throw CocoaError(.featureUnsupported) }
     }
     func release() async { lock.withLock { released += 1 } }
-    func start(_ player: AVAudioPlayer) async -> Bool { startResult }
+    func start(_ player: AVAudioPlayer) async -> Bool {
+        lock.withLock { players.append(player) }
+        if autoFinish && startResult {
+            // As a real player reports its end (through `CoachAudio`'s delegate method, the real gate).
+            Task { @MainActor in player.delegate?.audioPlayerDidFinishPlaying?(player, successfully: true) }
+        }
+        return startResult
+    }
+    /// VOICE-003: every clip "finishes" right after it starts (tests that drive a whole workout); off by default
+    /// (tests that look at a clip while it plays).
+    var autoFinish = false
+    private var players: [AVAudioPlayer] = []
+    /// VOICE-003: the fake never plays, so its clips never end by themselves: this reports the last one finished, as
+    /// the player would (through `CoachAudio`'s own delegate method, the real gate).
+    @MainActor func finishPlaying() {
+        guard let player = lock.withLock({ players.last }) else { return }
+        player.delegate?.audioPlayerDidFinishPlaying?(player, successfully: true)
+    }
 }
 
 /// A call or an interruption, switched by the test.

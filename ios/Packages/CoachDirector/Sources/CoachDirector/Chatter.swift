@@ -3,17 +3,17 @@ import Foundation
 
 // TASK-033 (`docs/15_COACH_CHATTER_PLAN.md`): the coach talks through the workout in two registers besides the events.
 //
-// - Rest chatter (`ambient`, the long lines): offered in each rest whose turn it is, from 15 s into it (the host's
-//   `restPulse`, once a second during the rest); on Chatty a second, shorter line around the middle of a long rest.
+// - Rest chatter (`ambient`, the long lines): offered in each rest whose turn it is, from 4 s into it (VOICE-003; the
+//   host's `restPulse`, once a second during the rest); on Chatty a second, shorter line around the middle of a long rest.
 // - Set talk (`hype` by tier, `cue` by cue family for every tier; 1–3 s): offered while a set is under way
 //   (`setPulse`), from 4 s into the set's window and, on Chatty, hype again from the middle of it.
 //
-// Both show as the small balloon (`banterBox`). Events always win: they outrank both, ignore their spacing (the host
-// cuts a chatter clip when an event plays) and never wait for them; nothing of the chatter is ever queued.
+// Both show as the small balloon (`banterBox`). Events outrank both and ignore their spacing; VOICE-003: a chatter
+// clip that has started is never cut (an event waits for it, `Timing.swift`); chatter itself is never queued.
 //
 // TASK-035 (the owner's table, `docs/15` "话量 v2"): how much is said follows Settings › Sound › "Coach talk" only;
 // the tier decides the tone, never the amount (`CoachSettings.Talk`'s numbers below). Key moments
-// (`Scenario.isKeyMoment`) are always spoken: no budget, no spacing, only never two clips at once.
+// (`Scenario.isKeyMoment`) are always spoken: no budget, no spacing, only never two clips at once (queued behind).
 
 /// The eight set-talk cue families (`<coach>.any.cue.<family>.<nnn>`). Cardio has none: it gets hype only.
 public enum CueFamily: String, Codable, CaseIterable, Sendable {
@@ -90,7 +90,7 @@ extension CoachSettings.Talk {
         func cap(_ value: Int?) -> String { value.map { $0 == 0 ? "none" : "\($0) a workout" } ?? "no cap" }
         func gap(_ value: TimeInterval?) -> String { value.map { "\(Int($0)) s" } ?? "n/a" }
         return [
-            "Key moments (START's opener, an exercise's first line, a record, yellow, red, the last sets, the finish): always spoken; no cap, no spacing; a clip still playing: waited for up to \(Int(ChatterRules.keyWait)) s, else words only once it is over.",
+            "Key moments (START's opener, an exercise's first line, a record, yellow, red, the last sets, the finish): always spoken; no cap, no spacing; a line still playing: queued behind it (never cut), \(Int(ChatterRules.urgentBreather)) s after it, at most \(Int(ChatterRules.keyQueueWait)) s.",
             "Rest-over call on screen: 1 in \(talk.restCallEvery)" + (talk == .normal ? " (the 2nd, 4th … rest)" : talk == .quiet ? " (at random)" : "") + "; no cap, no spacing. Locked: always.",
             "Rest chatter: " + (talk == .quiet ? "none" : talk == .normal ? "every second rest (the 1st, 3rd …)" : "every rest")
                 + "; cap \(cap(talk.restChatterCap))" + (talk.secondRestLine ? "; rests of 2 min or more: a second, shorter line from the middle" : "") + ".",
@@ -137,7 +137,9 @@ public enum ChatterRules {
     /// through; at the slot's end with no voice it is not said.
     // DECISION (TASK-035): the slot stays open to 40 s in (it was 15–20 s), so a key moment at the log (a record,
     // the last set) does not cost that rest its line: the long gap after it is 25 s (Chatty) or 35 s (Normal).
-    public static let restSlot: ClosedRange<TimeInterval> = 15...40
+    // VOICE-003 (founder, 2026-11-30): early in the rest, right after the log's own line, so a user who skips the
+    // rest is unlikely to land on a line still playing: from 4 s in (the clink and the bell before it).
+    public static let restSlot: ClosedRange<TimeInterval> = 4...40
     /// A rest-chatter clip ends at least this long before the rest does (the last 10 s ticks and the bell).
     public static let restMargin: TimeInterval = 12
     /// Rests shorter than this pick only from the shorter half of the lines.
@@ -146,9 +148,6 @@ public enum ChatterRules {
     public static let longRest: TimeInterval = 120
     /// The second line's slot: from the rest's middle for this many seconds.
     public static let secondSlotLength: TimeInterval = 10
-    /// A key moment waits at most this long for a clip still playing; longer, it shows its words only (when that
-    /// clip is over: the host shows it then, so nothing is cut).
-    public static let keyWait: TimeInterval = 6
     /// The care lines keep their own rule (as before TASK-035): 45 s after the last event clip, start to start.
     public static let careGap: TimeInterval = 45
     /// The care lines keep a cap of their own (they shared the tier's 6 / 10 / 14 with every event before).
@@ -207,6 +206,18 @@ struct ChatterState: Codable, Sendable {
     /// The exercises whose first line was shown in this workout (only that one is a key moment: the logger sends
     /// the preview again whenever it shows the exercise).
     var introduced: [String]?
+    /// VOICE-003: the exercise the logger shows now (its last preview or swap): an opener queued for another is stale.
+    var previewed: String?
+    /// VOICE-003: the length of the last rest started in this workout (the room of a line said at a set's log).
+    var lastRestLength: TimeInterval?
+    /// VOICE-003: the exercise whose first line waits for the user to settle on it and for the coach's beat.
+    var pending: Exercise?
+    var pendingSince: Date?
+    var pendingBeat: TimeInterval?
+    /// The exercises with a set logged in this workout (coming back to one: silence).
+    var started: [String]?
+    /// When the last line (words included) went up.
+    var lastLineAt: Date?
 }
 
 /// The set under way and its two slots (each said at most once; `early` / `late`: that slot is done).
@@ -278,6 +289,8 @@ extension CoachDirector {
     /// The reduction of a set pulse: a set-talk opportunity while a slot is open, this set's turn has come and the
     /// spacing lets a short line through now (otherwise the next pulse tries again, until the slot closes).
     mutating func reduceSetPulse(_ pulse: SetUnderWay, now: Date) -> [Opportunity] {
+        // VOICE-003: a set of the exercise whose first line still waits has begun: its room is gone.
+        if talk.pending?.key == pulse.exercise.key { dropOpener("a set began before it could be said", at: now) }
         guard state.session != nil, settings.talk != .quiet, !talk.paused, !state.shield, !pulse.id.isEmpty,
               pulse.window.isFinite, pulse.window > 0 else { return [] }
         // Still resting: the rest has its own chatter.
@@ -321,7 +334,7 @@ extension CoachDirector {
         return [Opportunity(kind, exercise: pulse.exercise, values: [slotKey: Double(open)])]
     }
 
-    /// TASK-035: the reduction of a rest pulse (once a second during the rest): the first slot from 15 s in, in the
+    /// TASK-035: the reduction of a rest pulse (once a second during the rest): the first slot from 4 s in, in the
     /// rests whose turn it is; on Chatty, in rests of 2 minutes or more, the second slot from the rest's middle.
     /// Each slot is offered while the spacing lets a long line through now, until it closes.
     mutating func reduceRestPulse(now: Date) -> [Opportunity] {
@@ -423,7 +436,8 @@ extension CoachDirector {
     /// TASK-035: a short line (set talk) may start now: no clip playing, and Coach talk's short gap since the last
     /// clip of either length.
     func shortLineSpacingOK(at: Date) -> Bool {
-        guard let short = settings.talk.shortGap, at >= clipEnds else { return false }
+        // VOICE-003: and a breather after the clip before it is over.
+        guard let short = settings.talk.shortGap, at >= clipEnds.addingTimeInterval(ChatterRules.breather) else { return false }
         let t = talk
         let last = max(t.lastLong ?? .distantPast, t.lastShort ?? .distantPast)
         return at.timeIntervalSince(last) >= short
@@ -433,8 +447,10 @@ extension CoachDirector {
     /// events cut a chatter clip instead, `chatter: false`), the long gap since the last long clip and the short gap
     /// since the last short one.
     func longLineSpacingOK(at: Date, chatter: Bool = true) -> Bool {
+        // VOICE-003: and a breather after the clip before it is over.
         guard let long = settings.talk.longGap, let short = settings.talk.shortGap,
-              at >= (chatter ? clipEnds : state.voiceEnds ?? .distantPast) else { return false }
+              at >= (chatter ? clipEnds : state.voiceEnds ?? .distantPast).addingTimeInterval(ChatterRules.breather)
+        else { return false }
         let t = talk
         return at.timeIntervalSince(t.lastLong ?? .distantPast) >= long
             && at.timeIntervalSince(t.lastShort ?? .distantPast) >= short
@@ -449,11 +465,12 @@ extension CoachDirector {
         if line.scenario.isSetTalk {
             guard shortLineSpacingOK(at: at), t.setVoices < settings.talk.setTalkCap ?? .max,
                   let set = t.set, at.addingTimeInterval(seconds) <= set.start.addingTimeInterval(set.window) else { return false }
-            return true
+            // VOICE-003: a short clip only (`setTalkMax`), never into a timed cue.
+            return fitsRoom(line.scenario, seconds: seconds, start: at)
         }
         guard line.scenario == .ambient, longLineSpacingOK(at: at), t.restVoices < settings.talk.restChatterCap ?? .max,
               let rest = state.rest, seconds <= rest.end.timeIntervalSince(at) - ChatterRules.restMargin else { return false }
-        return true
+        return fitsRoom(line.scenario, seconds: seconds, start: at)
     }
 
     /// Why no chatter line of `kind` could be voiced now (English, the admin page).
@@ -538,7 +555,7 @@ extension CoachDirector {
             let elapsed = now.timeIntervalSince(r.start), left = r.end.timeIntervalSince(now), total = r.end.timeIntervalSince(r.start)
             add("Resting", left > 0, left > 0 ? "\(Int(elapsed)) s in, \(Int(left)) s left" : "the rest is over")
             let second = settings.talk.secondRestLine && total >= ChatterRules.longRest
-            let slotText = "first slot 15–40 s " + (r.ambientSent ? "(done)" : "(open)")
+            let slotText = "first slot \(Int(ChatterRules.restSlot.lowerBound))–\(Int(ChatterRules.restSlot.upperBound)) s " + (r.ambientSent ? "(done)" : "(open)")
                 + (second ? String(format: "; second %.0f–%.0f s ", total / 2, total / 2 + ChatterRules.secondSlotLength) + (r.secondSent == true ? "(done)" : "(open)") : "")
             let inSlot = (!r.ambientSent && ChatterRules.restSlot.contains(elapsed))
                 || (second && r.secondSent != true && elapsed >= total / 2 && elapsed < total / 2 + ChatterRules.secondSlotLength)

@@ -71,12 +71,13 @@ final class TalkAmountTests: XCTestCase {
             _ = d.handle(.restEnded)
             // Lifting: the first line of the next exercise is still said.
             t.seconds = 7
-            take(d.handle(.exercisePreview(squat)))
-            t.seconds = 10
+            take(settledOpener(&d, t, squat))
+            let base = t.seconds
+            t.seconds = base + 3
             var set = LoggedSet(exercise: squat, kg: 60, reps: 8)
             set.personalRecord = true
             take(d.handle(.setLogged(set)))
-            t.seconds = 13
+            t.seconds = base + 6
             var two = LoggedSet(exercise: squat, kg: 60, reps: 8)
             two.completedSets = 4
             two.plannedSets = 6
@@ -84,9 +85,9 @@ final class TalkAmountTests: XCTestCase {
             // The rest runs out and the next set's time too: yellow (30 s in), then red (2 min).
             _ = d.handle(.restStarted(id: "r1", duration: 10, heavy: false))
             _ = d.handle(.liftingWindow(20))
-            t.seconds = 13 + 10 + 20 + 30
+            t.seconds = base + 6 + 10 + 20 + 30
             take(d.handle(.restOvertimeTick))
-            t.seconds = 13 + 10 + 20 + 120
+            t.seconds = base + 6 + 10 + 20 + 120
             take(d.handle(.restOvertimeTick))
             t.seconds += 2.5
             _ = d.handle(.setLogged(LoggedSet(exercise: squat, kg: 60, reps: 8)))
@@ -97,8 +98,9 @@ final class TalkAmountTests: XCTestCase {
         }
     }
 
-    /// Never two clips at once: a key moment that comes while an event's clip plays waits for it (spoken after it
-    /// when the wait is 6 s or less; longer, its words show once that clip is over). A chatter clip is cut instead.
+    /// VOICE-003: never two clips at once and nothing cut: a key moment that comes while a line plays is queued
+    /// behind it, `urgentBreather` after its end, and spoken then. A chatter clip playing is waited for as well (it
+    /// is never cut); an exercise's first line waits for the user to settle and for its beat after the last line.
     func testAKeyMomentWaitsForAClipStillPlaying() throws {
         let t = Timebox()
         var d = make(try pack(keySeconds: 5), t, talk: .normal)
@@ -106,31 +108,31 @@ final class TalkAmountTests: XCTestCase {
         XCTAssertNotNil(opener.audioStem)
         XCTAssertEqual(opener.delay, 0)
         t.seconds = 1
-        // The logger shows its first exercise a second later: its line follows the opener's clip, 4 s on.
-        let first = try XCTUnwrap(d.handle(.exercisePreview(squat)))
-        XCTAssertNotNil(first.audioStem)
-        XCTAssertEqual(first.delay, 4, accuracy: 0.001)
-        XCTAssertEqual(d.state.voiceEnds?.timeIntervalSince(t.start), 10, "it ends 5 s after it starts at 5 s")
-        // A record 1 s later would wait 8 s: its words only, shown when the clip before is over.
-        t.seconds = 2
+        // A record a second later: after the opener's clip (4 s on) and the urgent breather (1 s).
         let record = try XCTUnwrap(d.handle(.setLogged(logged(pr: true))))
-        XCTAssertNil(record.audioStem)
-        XCTAssertEqual(record.delay, 8, accuracy: 0.001)
-        XCTAssertTrue(d.state.lastTalkVerdict?.contains("words only") ?? false)
+        XCTAssertNotNil(record.audioStem)
+        XCTAssertTrue(record.urgent)
+        XCTAssertEqual(record.delay, 4 + ChatterRules.urgentBreather, accuracy: 0.001)
+        XCTAssertEqual(d.state.voiceEnds?.timeIntervalSince(t.start), 11, "it ends 5 s after it starts at 6 s")
 
-        // A chatter clip playing is cut, not waited for.
+        // A chatter clip playing is waited for, never cut; the exercise's first line comes its beat after it.
         let u = Timebox()
         var c = make(try pack(keySeconds: 2, ambient: [13]), u, talk: .chatty)
         _ = c.handle(.workoutStarted(id: "w"))
         _ = c.handle(.presentationEnded)
         u.seconds = 100
         _ = c.handle(.restStarted(id: "r", duration: 120, heavy: false))
-        u.seconds = 115
-        XCTAssertNotNil(c.handle(.restPulse)?.audioStem)
-        u.seconds = 117
-        let preview = try XCTUnwrap(c.handle(.exercisePreview(squat)))
-        XCTAssertNotNil(preview.audioStem)
-        XCTAssertEqual(preview.delay, 0)
+        XCTAssertNil(c.handle(.exercisePreview(squat)), "arriving says nothing")
+        u.seconds = 105
+        XCTAssertNotNil(c.handle(.restPulse)?.audioStem)                 // 105–118 s
+        var first: Double?
+        for second in 106...140 {
+            u.seconds = Double(second)
+            if let m = c.handle([]), m.line.scenario == .exercise { first = u.seconds; XCTAssertEqual(m.delay, 0); break }
+        }
+        let at = try XCTUnwrap(first)
+        XCTAssertGreaterThanOrEqual(at, 118 + ChatterRules.openerBeat.lowerBound)
+        XCTAssertLessThanOrEqual(at, 118 + ChatterRules.openerBeat.upperBound + 1)
     }
 
     // MARK: The rest
@@ -206,105 +208,122 @@ final class TalkAmountTests: XCTestCase {
     /// One typical workout: 5 exercises × 4 sets, 40 s sets, 90 s rests, records on the last set of the 2nd and 4th
     /// exercises. The host's side as the app does it: a rest pulse every second from 15 s, a set pulse every second
     /// of the set, balloons leave after `max(6, clip)`, full-screen lines stay until replaced or the next log.
-    func simulate(_ pack: LinePack, tier: Tier, talk: CoachSettings.Talk, seed: UInt64 = 11)
-        -> (clips: [Clip], words: [String: Int]) {
-        let t = Timebox()
-        var settings = CoachSettings()
-        settings.tier = tier
-        settings.talk = talk
-        var d = Director(pack: pack, settings: settings, clock: { t.now }, random: Dice(seed: seed))
-        let moves = [
-            Exercise(key: "back_squat", group: .squat, en: "Back squat", es: "Sentadilla", cue: .squat),
-            Exercise(key: "bench_press", group: .push, en: "Bench press", es: "Press de banca", cue: .press),
-            Exercise(key: "cable_row", group: .pull, en: "Cable row", es: "Remo en polea", cue: .row),
-            Exercise(key: "shoulder_press", group: .push, en: "Shoulder press", es: "Press de hombro", cue: .overhead),
-            Exercise(key: "biceps_curl", group: .isolation, en: "Biceps curl", es: "Curl de bíceps", cue: .isolation),
-        ]
-        let window: TimeInterval = 40, rest: TimeInterval = 90
-        var clips: [Clip] = [], words: [String: Int] = [:]
-        var screenEnds: Double?
-        var setStart = 10.0, restStart = 0.0, inRest = false
-        func at(_ s: Double) {
-            t.seconds = s
-            if let end = screenEnds, s >= end { _ = d.handle(.presentationEnded); screenEnds = nil }
-        }
-        func take(_ m: CoachMoment?) {
-            guard let m else { return }
-            let start = t.seconds + m.delay
-            let kind: String
-            switch m.line.scenario {
-            case .ambient: kind = inRest && t.seconds - restStart >= rest / 2 - 1 ? "second rest line" : "rest chatter"
-            case .hype, .cue: kind = t.seconds - setStart >= window * ChatterRules.midFraction ? "middle hype" : "set talk"
-            case .cry: kind = "rest-over call"
-            case let s where s.isKeyMoment: kind = "key: \(s == .exercise ? "exercise" : s == .record ? "record" : s == .lastTwo ? "last sets" : [.finish, .shortFinish, .longFinish].contains(s) ? "finish" : s.isOvertimeStage ? "yellow/red" : "opener")"
-            case let s where s.priority == .care: kind = "care"
-            default: kind = "other events"
+    static let typicalMoves = [
+        Exercise(key: "back_squat", group: .squat, en: "Back squat", es: "Sentadilla", cue: .squat),
+        Exercise(key: "bench_press", group: .push, en: "Bench press", es: "Press de banca", cue: .press),
+        Exercise(key: "cable_row", group: .pull, en: "Cable row", es: "Remo en polea", cue: .row),
+        Exercise(key: "shoulder_press", group: .push, en: "Shoulder press", es: "Press de hombro", cue: .overhead),
+        Exercise(key: "biceps_curl", group: .isolation, en: "Biceps curl", es: "Curl de bíceps", cue: .isolation),
+    ]
+
+    /// One simulated workout as the app runs it (`Stage`: the director, the host's queue, the screen).
+    struct Run {
+        var clips: [Clip]
+        var words: [String: Int]
+        let stage: Stage
+        /// Every rest: when it began, when it ended (its time, or the user's "next set" tap), its planned end.
+        var rests: [(start: Double, end: Double, planned: Double)]
+    }
+
+    /// VOICE-003: `rest` is every rest's length, `previewAt` how far into the last set's rest the logger shows the next
+    /// exercise, `firstPreviewAt` when it shows the first one after START. A user who skips rests taps "next set"
+    /// at `restSkip` of each rest (nil: waits for the bell); one who ends sets early logs at `setEnd` of the window.
+    func simulate(_ pack: LinePack, tier: Tier, talk: CoachSettings.Talk, seed: UInt64 = 11, coach: Coach = .mack,
+                  language: Language = .en, rest: TimeInterval = 90, previewAt: Double = 0.5, firstPreviewAt: Double = 0.5,
+                  moves: [Exercise] = TalkAmountTests.typicalMoves, restSkip: Double? = nil, setEnd: Double = 1,
+                  firstSetAt: Double = 40) -> Run {
+        let stage = Stage(pack, coach: coach, tier: tier, language: language, talk: talk, seed: seed)
+        let t = stage.t
+        let window: TimeInterval = 40
+        var rests: [(start: Double, end: Double, planned: Double)] = []
+        var sets: [(start: Double, end: Double)] = []
+        func finish() -> Run {
+            var clips: [Clip] = [], words: [String: Int] = [:]
+            func kind(_ m: CoachMoment, at: Double) -> String {
+                switch m.line.scenario {
+                case .ambient:
+                    let r = rests.last { at >= $0.start - 0.01 }
+                    return r.map { at >= $0.start + ($0.planned - $0.start) / 2 - 1 } ?? false ? "second rest line" : "rest chatter"
+                case .hype, .cue:
+                    let s = sets.last { at >= $0.start - 0.01 }
+                    return s.map { at - $0.start >= window * ChatterRules.midFraction } ?? false ? "middle hype" : "set talk"
+                case .cry: return "rest-over call"
+                case let s where s.isKeyMoment:
+                    return "key: \(s == .exercise ? "exercise" : s == .record ? "record" : s == .lastTwo ? "last sets" : [.finish, .shortFinish, .longFinish].contains(s) ? "finish" : s.isOvertimeStage ? "yellow/red" : "opener")"
+                case let s where s.priority == .care: return "care"
+                default: return "other events"
+                }
             }
-            if let seconds = m.line.audioSeconds, m.audioStem != nil {
-                clips.append(Clip(scenario: m.line.scenario, kind: kind, start: start, end: start + seconds))
-            } else {
-                words[kind, default: 0] += 1
+            for shown in stage.shown {
+                if let clip = stage.heard.first(where: { $0.start == shown.at && $0.moment.line.id == shown.moment.line.id }) {
+                    clips.append(Clip(scenario: clip.moment.line.scenario, kind: kind(clip.moment, at: clip.start), start: clip.start, end: clip.end))
+                } else {
+                    words[kind(shown.moment, at: shown.at), default: 0] += 1
+                }
             }
-            screenEnds = m.dismissal == .automatic ? start + max(6, m.audioStem == nil ? 0 : m.line.audioSeconds ?? 0) : nil
+            return Run(clips: clips, words: words, stage: stage, rests: rests)
         }
-        take(d.handle(.workoutStarted(id: "typical")))
-        at(0.5)
-        take(d.handle(.exercisePreview(moves[0])))
+        stage.send(.workoutStarted(id: "typical"))
+        stage.at(firstPreviewAt)
+        stage.send(.exercisePreview(moves[0]))
+        var setStart = firstSetAt, tapped = false
         var done = 0
         for (e, move) in moves.enumerated() {
             for k in 1...4 {
                 let id = "\(move.key).\(k)"
+                let logAt = setStart + max(4, (window - 2) * setEnd)
                 var s = setStart
-                while s < setStart + window - 2 {
-                    at(s)
-                    take(d.handle(.setPulse(SetUnderWay(id: id, exercise: move, ordinal: k, start: t.start.addingTimeInterval(setStart), window: window))))
+                while s < logAt {
+                    stage.at(s)
+                    stage.send(.setPulse(SetUnderWay(id: id, exercise: move, ordinal: k,
+                                                     start: tapped ? nil : t.start.addingTimeInterval(setStart), window: window)))
                     s += 1
                 }
-                let logAt = setStart + window - 2
-                at(logAt)
+                stage.at(logAt)
+                sets.append((setStart, logAt))
                 done += 1
                 var set = LoggedSet(exercise: move, kg: 60, reps: 8)
                 set.completedSets = done
                 set.plannedSets = 20
                 set.targetReps = 8
                 set.personalRecord = k == 4 && (e == 1 || e == 3)
-                take(d.handle(.setLogged(set)))
+                stage.send(.setLogged(set))
                 if done == 20 {
-                    at(logAt + 3)
-                    take(d.handle(.workoutFinished(effectiveMinutes: 50)))
-                    return (clips, words)
+                    stage.at(logAt + 3)
+                    stage.send(.workoutFinished(effectiveMinutes: 50))
+                    stage.at(logAt + 30)
+                    return finish()
                 }
-                take(d.handle(.restStarted(id: "r\(done)", duration: rest, heavy: false)))
-                _ = d.handle(.liftingWindow(window))
-                inRest = true
-                restStart = logAt
-                if k == 4 {
-                    at(logAt + 0.5)
-                    take(d.handle(.exercisePreview(moves[e + 1])))
+                stage.send(.restStarted(id: "r\(done)", duration: rest, heavy: false))
+                _ = stage.d.handle(.liftingWindow(window))
+                let restEnd = logAt + rest * (restSkip ?? 1)
+                var previewing = k == 4
+                func preview() {
+                    previewing = false
+                    stage.at(min(logAt + previewAt, restEnd - 0.25))
+                    stage.send(.exercisePreview(moves[e + 1]))
                 }
-                var r = logAt + 15
-                while r < logAt + rest {
-                    at(r)
-                    take(d.handle(.restPulse))
+                var r = logAt + 1
+                while r < restEnd {
+                    if previewing && r >= logAt + previewAt { preview() }
+                    stage.at(r)
+                    stage.send(.restPulse)
                     r += 1
                 }
-                at(logAt + rest)
-                inRest = false
-                setStart = logAt + rest
-                take(d.handle(.restEnded))
+                if previewing { preview() }
+                stage.at(restEnd)
+                rests.append((logAt, restEnd, logAt + rest))
+                if restSkip != nil {
+                    stage.send(.nextSetStarted)
+                    tapped = true
+                } else {
+                    stage.send(.restEnded)
+                    tapped = false
+                }
+                setStart = restEnd
             }
         }
-        return (clips, words)
-    }
-
-    /// Never two clips at once: a clip starts only after the one before has ended, except an event over a chatter
-    /// clip (the host cuts the chatter).
-    func assertNoOverlap(_ clips: [Clip], _ label: String, file: StaticString = #filePath, line: UInt = #line) {
-        let sorted = clips.sorted { $0.start < $1.start }
-        for (a, b) in zip(sorted, sorted.dropFirst()) where b.start < a.end - 0.001 {
-            XCTAssertTrue(a.scenario.isChatter && !b.scenario.isChatter,
-                          "\(label): \(b.kind) at \(b.start) over \(a.kind) (\(a.start)–\(a.end))", file: file, line: line)
-        }
+        return finish()
     }
 
     func counts(_ clips: [Clip]) -> [String: Int] { Dictionary(grouping: clips, by: \.kind).mapValues(\.count) }
@@ -317,7 +336,7 @@ final class TalkAmountTests: XCTestCase {
             for tier in [Tier.drill, .savage] {
                 let other = simulate(p, tier: tier, talk: talk)
                 XCTAssertEqual(counts(other.clips).filter { $0.key != "rest-over call" }, base.filter { $0.key != "rest-over call" }, "\(talk) \(tier)")
-                assertNoOverlap(other.clips, "\(talk) \(tier)")
+                other.stage.assertNatural("\(talk) \(tier)")
             }
         }
     }
@@ -328,7 +347,7 @@ final class TalkAmountTests: XCTestCase {
         var totals: [CoachSettings.Talk: Int] = [:]
         for talk in CoachSettings.Talk.allCases {
             let run = simulate(p, tier: .drill, talk: talk)
-            assertNoOverlap(run.clips, "\(talk)")
+            run.stage.assertNatural("\(talk)")
             let c = counts(run.clips)
             totals[talk] = run.clips.count
             print("TALK_SIM synthetic \(talk.rawValue): spoken \(run.clips.count) \(c.sorted { $0.key < $1.key }) words-only \(run.words.sorted { $0.key < $1.key })")
@@ -367,7 +386,7 @@ final class TalkAmountTests: XCTestCase {
         for tier in Tier.allCases {
             for talk in CoachSettings.Talk.allCases {
                 let run = simulate(p, tier: tier, talk: talk)
-                assertNoOverlap(run.clips, "\(tier) \(talk)")
+                run.stage.assertNatural("\(tier) \(talk)")
                 let minutes = (run.clips.map(\.end).max() ?? 0) / 60
                 // Quiet's call is one rest end in three at random: the mean over 20 seeds as well.
                 var total = 0
@@ -379,5 +398,83 @@ final class TalkAmountTests: XCTestCase {
                       + "\(counts(run.clips).sorted { $0.key < $1.key }) words-only \(run.words.sorted { $0.key < $1.key })")
             }
         }
+    }
+
+    // MARK: VOICE-003: long lines
+
+    /// The four shipped packs with their real clip lengths (the longest 13.9 s), every tier and Coach talk, in both
+    /// languages, with 90 s and tight 45 s rests where the logger shows the next exercise early or late in the rest
+    /// (a core move among them: Roxie's core lines are the longest), and with users who skip rests (at a quarter, half,
+    /// nine tenths) or end sets early: nothing cut, never two lines at once, every breather kept, the screen always on
+    /// the line being heard, the queue never deeper than its capacity; nothing that is not a timed cue runs into the
+    /// end of a rest the user waited out (rest chatter 12 s before it, the rest `cueMargin`); set talk short.
+    func testLongLinesNeverRunIntoAnotherClipOrTheRestsEnd() throws {
+        let content = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("App/Resources/Content/line-packs")
+        let moves = [
+            Exercise(key: "back_squat", group: .squat, en: "Back squat", es: "Sentadilla", cue: .squat),
+            Exercise(key: "core", group: .isolation, en: "Plank", es: "Plancha", cue: .core),
+            Exercise(key: "bench_press", group: .push, en: "Bench press", es: "Press de banca", cue: .press),
+            Exercise(key: "deadlift", group: .hinge, en: "Deadlift", es: "Peso muerto", cue: .hinge),
+            Exercise(key: "lat_pulldown", group: .pull, en: "Lat pulldown", es: "Jalón al pecho", cue: .pulldown),
+        ]
+        struct Setting { let rest: Double; let preview: Double; let skip: Double?; let setEnd: Double }
+        // The logger shows an exercise 6–10 s after the line before (`CoachSession.beat`): the first 6 s after START.
+        let settings = [Setting(rest: 90, preview: 10, skip: nil, setEnd: 1), Setting(rest: 45, preview: 10, skip: nil, setEnd: 1),
+                        Setting(rest: 45, preview: 22, skip: nil, setEnd: 1), Setting(rest: 45, preview: 33, skip: nil, setEnd: 1),
+                        Setting(rest: 90, preview: 10, skip: 0.25, setEnd: 1), Setting(rest: 90, preview: 10, skip: 0.5, setEnd: 0.5),
+                        Setting(rest: 90, preview: 10, skip: 0.9, setEnd: 1), Setting(rest: 60, preview: 6, skip: 0.5, setEnd: 0.3)]
+        var longest = 0.0, runs = 0, spoken = 0, dropped = 0, deepest = 0
+        var openers: [String: Int] = [:]
+        for coach in Coach.allCases {
+            guard let raw = try? Data(contentsOf: content.appendingPathComponent("season1-\(coach.rawValue).json")) else {
+                throw XCTSkip("no synced packs")
+            }
+            let p = try LinePack.load(raw)
+            for language in Language.allCases {
+                for tier in Tier.allCases {
+                    for talk in CoachSettings.Talk.allCases {
+                        for set in settings {
+                            let run = simulate(p, tier: tier, talk: talk, coach: coach, language: language, rest: set.rest,
+                                               previewAt: set.preview, firstPreviewAt: 6, moves: moves, restSkip: set.skip,
+                                               setEnd: set.setEnd)
+                            runs += 1
+                            let label = "\(coach) \(language) \(tier) \(talk) rest \(Int(set.rest)) preview \(set.preview) skip \(set.skip ?? 1) set \(set.setEnd)"
+                            run.stage.assertNatural(label)
+                            spoken += run.clips.count
+                            dropped += run.stage.dropped.count
+                            deepest = max(deepest, run.stage.deepest)
+                            let heardOpeners = run.clips.filter { $0.kind == "key: exercise" }.count
+                            openers["rest \(Int(set.rest)) at \(Int(set.preview)) s" + (set.skip.map { ", skip at \($0)" } ?? ""), default: 0] += heardOpeners
+                            // With 15 s or more of a rest waited out, every first line is heard.
+                            // An exercise's first line gives way to anything else (VOICE-003): with a long rest waited out and
+                            // no rest chatter (Quiet), each one is heard; never more than one per exercise.
+                            XCTAssertLessThanOrEqual(heardOpeners, 5, label)
+                            if set.skip == nil && set.rest == 90 && talk == .quiet {
+                                XCTAssertEqual(heardOpeners, 5, "\(label): every exercise's first line spoken")
+                            }
+                            longest = max(longest, run.clips.map { $0.end - $0.start }.max() ?? 0)
+                            for clip in run.clips {
+                                if clip.scenario.isSetTalk {
+                                    XCTAssertLessThanOrEqual(clip.end - clip.start, ChatterRules.setTalkMax + 0.001, "\(label): long set talk")
+                                }
+                                // Rests the user waited out: the countdown and the bell stay clear.
+                                guard set.skip == nil, let r = run.rests.first(where: { clip.start >= $0.start && clip.start < $0.end }),
+                                      !clip.scenario.isTimedCue, clip.scenario.priority != .care else { continue }
+                                // A line said at the log is chosen before the rest is known: held to the last rest's room.
+                                if [.record, .lastTwo, .half, .onTime, .shortSet, .reduced].contains(clip.scenario) { continue }
+                                let margin = clip.scenario == .ambient ? ChatterRules.restMargin : ChatterRules.cueMargin
+                                XCTAssertLessThanOrEqual(clip.end + margin, r.end + 0.001,
+                                                         "\(label): \(clip.kind) \(clip.start)–\(clip.end) runs into the rest's end at \(r.end)")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        print("VOICE003_SIM \(runs) workouts, \(spoken) lines heard, \(dropped) dropped as stale or past their moment, deepest queue \(deepest), longest clip \(String(format: "%.2f", longest)) s; exercise first lines heard (5 a workout): \(openers.sorted { $0.key < $1.key })")
+        XCTAssertGreaterThan(longest, 8.5)
+        XCTAssertGreaterThanOrEqual(runs, 360)
     }
 }

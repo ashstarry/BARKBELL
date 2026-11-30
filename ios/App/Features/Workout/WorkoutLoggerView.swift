@@ -123,20 +123,21 @@ struct WorkoutLoggerView: View {
                 .transition(RestTipBalloon.transition(reduceMotion: reduceMotion))
                 .id(said.id)
             } else {
+              // VOICE-003 (device report 2026-11-30): a line now stays up until its clip is over, so the CHILL
+              // overtime banner no longer floats over the header (it covered FINISH, pause and the speaker key for
+              // seconds): it takes the coach's row under the header, like every other line.
+              LoggerChillBanner(nextSet: beginNext)
               LoggerCoachLine(nextSet: beginNext)
               if coach.current == nil, let tip { tipBalloon(tip, entry: entry) }
             }
           }
         }
-        .overlay(alignment: .top) { if sheet == nil { LoggerChillBanner(nextSet: beginNext) } }
         .accessibilityElement(children: .contain).accessibilityIdentifier("logger.screen")
         .task(id: entry.id) {
           effects.prepare([.setLog, .prHit, .restBell])
           if let data = store.catalogue[entry.exerciseID] {
-            // The exercise's first line never lands on the line before it (the opener at START, a set's praise): a
-            // beat first. The task ends with the exercise, so a line for an exercise already left is never sent.
-            await coach.beat()
-            guard !Task.isCancelled else { return }
+            // VOICE-003: the user arrived on the exercise. Its first line comes only once they settle on it and the
+            // coach's own beat since its last line has passed (the director decides: browsing says nothing).
             coach.send(.exercisePreview(CoachSession.exercise(data)))
           }
         }
@@ -460,7 +461,6 @@ struct WorkoutLoggerView: View {
     perform {
       guard try store.logRemainingSets(entryID: entry.id) > 0 else { return }
       if rest.end != nil { rest.stop() }
-      coach.cutSetTalk()
       coach.endPresentation()
       effects.cue(.setLogged)
       punch += 1
@@ -620,8 +620,8 @@ struct WorkoutLoggerView: View {
         let pr = logged?.isPR ?? false
         // TASK-021: the clink (or the PR's punch) first; a coach clip for this set waits for it.
         // DECISION: a PR plays pr_hit instead of set_log, never both; a missed (failed) set is logged too: the clink.
-        // TASK-033: set talk still sounding fades out first, so the clink is heard.
-        coach.cutSetTalk()
+        // VOICE-003: set talk still sounding is never cut; the clink plays over it (instant tap feedback,
+        // `SoundEffect.overCoach`); the PR's punch still waits its turn like the other big sounds.
         effects.cue(pr && !failed ? .personalRecord : .setLogged)
         if let move = store.catalogue[before.exerciseID] {
           var event = LoggedSet(

@@ -8,11 +8,10 @@ import SwiftUI
 ///
 /// `journey` is the UI test's harness: the real `CourtesyQueue` and `CourtesyRules` with fixture facts and a fixture
 /// clock (`-courtesy-now <ISO 8601>`), state kept in its own defaults suite between launches with `-courtesy-keep`.
-/// `-courtesy-scenario rating` (8+ workouts, 14+ days, a record: "Close result" asks at a result close) or
-/// `milestone` (the 10th workout and the Health hint both due: the Train landing asks).
+/// `-courtesy-scenario milestone`: the 10th workout and the Health hint both due, the Train landing asks.
 struct CourtesyFixture: View {
     enum State: String, CaseIterable {
-        case rating, whatsNew
+        case whatsNew
         case milestoneFirstWorkout, milestone10, milestone50, milestone100, milestoneRecord, milestoneThreeStar, milestoneYear
         case hintWatch, hintHealth, hintWidget, hintNotifications, hintLockScreen
         // TASK-014 Part C: the icon-unlock moment.
@@ -64,7 +63,6 @@ struct CourtesyFixture: View {
                         CourtesyHost(queue: queue, coachID: Self.coach, open: { _ in }, wearIcon: { _ in })
                     }
                 }
-                .overlay(alignment: .top) { if state == .journey { journeyKeys } }
                 .onAppear(perform: start)
         }
     }
@@ -79,7 +77,6 @@ struct CourtesyFixture: View {
 
     private var moment: CourtesyMoment? {
         switch state {
-        case .rating: .rating
         case .whatsNew: .whatsNew(version: CourtesyConfig.appVersion)
         case .milestoneFirstWorkout: .milestone(.firstWorkout)
         case .milestone10: .milestone(.workouts10)
@@ -119,45 +116,22 @@ struct CourtesyFixture: View {
         }
         // The journey: a launch, then the scenario's own place.
         made.launched()
-        let scenario = Self.argument("-courtesy-scenario") ?? "rating"
-        made.gather = { place, _ in Self.journeyFacts(place, scenario: scenario) }
-        if scenario == "milestone" {
-            // The 10th finished workout was just reached (the previous look saw 9).
-            CourtesyRules.observe(&made.fixtureState, finishedWorkouts: 9, hasRecord: true)
-            Task { await made.ask(.trainLanding, workout: nil) }
-        }
+        made.gather = { place, _ in Self.journeyFacts(place) }
+        // The 10th finished workout was just reached (the previous look saw 9).
+        CourtesyRules.observe(&made.fixtureState, finishedWorkouts: 9, hasRecord: true)
+        Task { await made.ask(.trainLanding, workout: nil) }
     }
 
-    static func journeyFacts(_ place: CourtesyPlace, scenario: String) -> CourtesyGathered {
+    static func journeyFacts(_ place: CourtesyPlace) -> CourtesyGathered {
         let now = CourtesyQueue.clock()
         var facts = CourtesyFacts(now: now)
         facts.place = place
         facts.appVersion = CourtesyConfig.appVersion
         facts.pactSignedAt = Calendar.current.date(byAdding: .day, value: -30, to: now)
-        facts.hasAppStoreID = true
-        facts.healthConnected = scenario != "milestone"
+        facts.healthConnected = false
         facts.widgetAdded = true
-        if scenario == "milestone" {
-            facts.finishedWorkouts = 10
-        } else {
-            facts.finishedWorkouts = 12
-            facts.happyMoment = place == .resultClosed
-        }
+        facts.finishedWorkouts = 10
         return CourtesyGathered(facts: facts, hasRecord: true)
-    }
-
-    /// The harness's one key: close a (record) workout's result.
-    private var journeyKeys: some View {
-        Button {
-            guard let queue else { return }
-            Task { await queue.ask(.resultClosed, workout: UUID()) }
-        } label: {
-            Text(verbatim: "Close result").font(BBFont.face(.barlow(800), 13, relativeTo: .caption))
-                .padding(.horizontal, 10).padding(.vertical, 6).background(BBColor.chip, in: Capsule())
-        }
-        .buttonStyle(BBPressStyle())
-        .padding(.top, 54)
-        .accessibilityIdentifier("courtesy.journey.closeResult")
     }
 }
 

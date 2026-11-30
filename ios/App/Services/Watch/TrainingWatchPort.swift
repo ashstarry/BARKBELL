@@ -405,7 +405,7 @@ import WatchLink
             let starts =
                 ((try? ctx.fetch(FetchDescriptor<WorkoutSession>()))?.filter { !$0.isImported }.map(\.startedAt)) ?? []
             // The usual training time is the reminder's (30 minutes after it fires); late is two hours after that.
-            let usual = fireMinute(now: now, starts: starts, calendar: calendar) + 30
+            let usual = min(1439, fireMinute(now: now, starts: starts, chosen: ReminderChoice.minute(in: .standard), calendar: calendar) + 30)
             plan.expectedTraining = calendar.date(bySettingHour: usual / 60, minute: usual % 60, second: 0, of: today)
             plan.lateAt = plan.expectedTraining?.addingTimeInterval(2 * 3600)
         } else {

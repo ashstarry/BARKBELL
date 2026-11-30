@@ -20,12 +20,15 @@ final class TriggerTests: XCTestCase {
             (.setLogged(logged(pr: true)),.record,.interrupt),(.workoutFinished(),.finish,.banner),(.unwellExit,.unwell,.interrupt)]
         for tier in Tier.allCases {
             for (event, key, form) in outside + inside {
-                var d = director(seed, Timebox(), tier)
+                let t = Timebox()
+                var d = director(seed, t, tier)
                 if inside.contains(where: { $0.1 == key }) {
                     _ = d.handle(.workoutStarted(id: "work"))
                     _ = d.handle(.presentationEnded)
                 }
-                let m = try XCTUnwrap(d.handle(event), "\(tier) \(key)")
+                // VOICE-003: an exercise's first line comes once the user settled on it.
+                let preview: Bool = { if case .exercisePreview = event { return true } else { return false } }()
+                let m = try XCTUnwrap(preview ? settledOpener(&d, t, exercise) : d.handle(event), "\(tier) \(key)")
                 XCTAssertEqual(m.line.scenario, key)
                 XCTAssertEqual(m.form, form, "\(tier) \(key)")
             }
@@ -146,9 +149,11 @@ final class TriggerTests: XCTestCase {
             XCTAssertEqual(d.handle(.setLogged(s))?.line.scenario,.lastTwo)
             _ = d.handle(.presentationEnded)
             _ = d.handle(.restStarted(id: "rest", duration: 90, heavy: true))
-            t.seconds = 14
+            // VOICE-003: rest chatter early in the rest (`restSlot`).
+            let restAt = t.seconds
+            t.seconds = restAt + ChatterRules.restSlot.lowerBound - 1
             XCTAssertNil(d.handle(.restPulse))
-            t.seconds = 15
+            t.seconds = restAt + ChatterRules.restSlot.lowerBound
             let m = try XCTUnwrap(d.handle(.restPulse))
             XCTAssertEqual(m.form,.banterBox)
             XCTAssertEqual(m.line.scenario,.ambient)
@@ -256,7 +261,7 @@ final class TriggerTests: XCTestCase {
                     // Lifting: a new exercise's first line (a key moment) is said; shown again, it is not; a typo
                     // warning is not.
                     let move = Exercise(key: "move\(i)", group: .squat, en: "Move \(i)", es: "Ejercicio \(i)")
-                    XCTAssertEqual(d.handle(.exercisePreview(move))?.line.scenario, .exercise)
+                    XCTAssertEqual(settledOpener(&d, t, move)?.line.scenario, .exercise)
                     _ = d.handle(.presentationEnded)
                     XCTAssertNil(d.handle(.exercisePreview(move)))
                     _ = d.handle(.nextSetStarted)

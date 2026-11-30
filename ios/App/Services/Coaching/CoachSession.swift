@@ -30,6 +30,8 @@ final class CoachSession {
     /// in play.
     @ObservationIgnored let music: WorkoutMusic
     @ObservationIgnored private var director: CoachDirector<SeededCardGenerator>?
+    /// Lines the coach picker's audition played before there was a director to remember them (`remember`).
+    @ObservationIgnored private var auditioned: [CoachMoment] = []
     @ObservationIgnored private let clock: () -> Date
     @ObservationIgnored private let content: () -> LinePack?
     private var pack: LinePack? { content() }
@@ -46,10 +48,15 @@ final class CoachSession {
     /// speaker key shows it.
     private var profileTextOnly = false
     @ObservationIgnored private var noticeTimer: Task<Void, Never>?
-    /// TASK-035: a key moment that came while the coach's clip still played, waiting for that clip to be over.
-    @ObservationIgnored private var waiting: Task<Void, Never>?
-    /// When the last line went on screen (`beat`).
-    @ObservationIgnored private var lastShown: ContinuousClock.Instant?
+    /// VOICE-003: the lines waiting for the one being spoken (`VoiceQueue`): a started line always plays to its end;
+    /// the next starts when the coach is quiet and its breather is over; a line that went stale is dropped.
+    @ObservationIgnored private var queue = VoiceQueue<Pending>()
+    /// The loop that starts the queued lines (running while any waits).
+    @ObservationIgnored private var pump: Task<Void, Never>?
+    /// The current line's time is up; it leaves as soon as its clip is over.
+    @ObservationIgnored private var ending: Task<Void, Never>?
+    /// VOICE-003: once a second while an exercise's first line waits for the user to settle and for its beat.
+    @ObservationIgnored private var openerWatch: Task<Void, Never>?
 
     init(clock: @escaping () -> Date = Date.init, seed: UInt64 = UInt64.random(in: .min ... .max),
          persist: Bool = true, automaticDismissal: Bool = true, audio: CoachAudio? = nil, voices: VoicePackManager? = nil,
@@ -83,12 +90,14 @@ final class CoachSession {
         language = settings.language.rawValue
         profileTextOnly = settings.textOnly
         if voiceMuted { settings.textOnly = true } else if voiceForced { settings.textOnly = false }
-        if settings.textOnly || volume == 0 { audio.stop() }
+        // VOICE-003: voice off is one of the user's own stops: the line playing fades out (soft exit).
+        if (settings.textOnly || volume == 0) && audio.busy { audio.softStop() }
         if profileID == profile.id, director != nil {
             director?.settings = settings
             return
         }
         expiry?.cancel()
+        for gone in queue.flush() { gone.payload.heard?(false) }
         audio.stop()
         let state = persist ? LocalCoachState.load(for: profile.id) : DirectorState()
         director = CoachDirector(pack: pack, settings: settings, state: state, clock: clock,
@@ -97,6 +106,8 @@ final class CoachSession {
         current = nil
         lastHomeLine = nil
         _ = director?.handle(.presentationEnded)
+        for line in auditioned { director?.remember(line) }
+        auditioned.removeAll()
         checkpoint()
     }
 
@@ -115,6 +126,8 @@ final class CoachSession {
                                    random: SystemRandomNumberGenerator(), hasClip: audio.canPlay)
         guard let line = sample.audition() else { return nil }
         audio.play(line)
+        // The first workout must not open with the line just heard here (founder, 2026-11-29).
+        if director != nil { director?.remember(line); checkpoint() } else { auditioned.append(line) }
         return line.text
     }
 
@@ -209,10 +222,9 @@ final class CoachSession {
 
     private func deliver(_ events: [CoachEvent], bell: URL?, heard: ((Bool) -> Void)?) -> CoachMoment? {
         guard director != nil else { heard?(false); return nil }
-        // TASK-033 step 3: a set logged from anywhere fades a set-talk clip still sounding (the logger asks first,
-        // `cutSetTalk`, so its clink can play).
-        let logged = events.contains { if case .setLogged = $0 { true } else { false } }
-        let setTalk = current?.line.scenario.isSetTalk == true
+        // VOICE-003: ending the workout is one of the user's own stops: the line playing fades out (soft exit) and
+        // nothing waiting is said; the finish line follows.
+        if events.contains(where: Self.endsWorkout) { stopForUser() }
         let display = director?.handle(events)
         // 2026-11-29: the workout music may come back after the user's own audio only at a moment like these.
         if events.contains(where: Self.natural) { music.naturalMoment() }
@@ -221,58 +233,139 @@ final class CoachSession {
             lastStart = time + " " + (display.map { "\($0.line.id), " + ($0.audioStem == nil ? "words only" : "spoken") }
                                       ?? "no line")
         }
+        if director?.openerPending == true { watchOpener() }
         if let display {
-            waiting?.cancel()
-            waiting = nil
             if events.contains(where: { if case .appOpened = $0 { true } else { false } }) { lastHomeLine = display.text }
-            if display.delay > 0 && bell == nil {
-                // TASK-035: a key moment while the coach's clip still plays: shown, and spoken, once that clip is over
-                // (never two clips at once, nothing cut). The line on screen stays until then.
-                expiry?.cancel()
-                let limit = display.delay + 4
-                waiting = Task { [weak self] in
-                    let since = ContinuousClock.now
-                    while self?.audio.busy == true, ContinuousClock.now - since < .seconds(limit) {
-                        try? await Task.sleep(for: .milliseconds(100))
-                        if Task.isCancelled { return }
-                    }
-                    guard !Task.isCancelled, let self else { return }
-                    self.waiting = nil
-                    self.show(display, bell: nil, heard: nil)
-                }
-            } else {
-                show(display, bell: bell, heard: heard)
-            }
+            enqueue(display, bell: bell, heard: heard)
         } else {
             heard?(false)
-            let next = events.contains(where: { if case .nextSetStarted = $0 { true } else { false } })
-            // TASK-035: the next set started: a key moment still waiting for a clip is past.
-            if next { waiting?.cancel(); waiting = nil }
-            if director?.state.activePriority == nil || next {
-                current = nil
-                if logged && setTalk { audio.fadeOut() } else { audio.stop() }
-                expiry?.cancel()
-            }
+            // VOICE-003: a switch (a set logged, the next set, the next exercise) never cuts the line being spoken;
+            // the screen keeps it while it plays and lets it go after. A full-screen moment that the next set or a
+            // log dismisses leaves the screen at once (it must never hold the page); its voice finishes.
+            let moves = events.contains { if case .nextSetStarted = $0 { true } else if case .setLogged = $0 { true } else { false } }
+            if moves, current?.dismissal == .tapOrNextSet {
+                _ = director?.handle(.presentationEnded)
+                ending?.cancel()
+                ending = nil
+                clear()
+            } else if director?.state.activePriority == nil, current != nil { endPresentation() }
+            pumpSoon()
         }
         checkpoint()
         return display
     }
 
-    /// Device report 2026-11-29: at START the opener, the exercise's first line and the set's shout landed on top of
-    /// each other. A line that is not urgent (the exercise's first line, sent when the logger shows an exercise) waits
-    /// here until the line before it has had a beat of its own: 6 to 10 seconds, picked afresh each time.
-    func beat() async {
-        // UI tests and gallery runs keep their timing: no beat there.
-        guard let lastShown, !ProcessInfo.processInfo.arguments.contains("-shell-testing") else { return }
-        let left = Duration.seconds(Double.random(in: 6...10)) - (ContinuousClock.now - lastShown)
-        if left > .zero { try? await Task.sleep(for: left) }
+    /// VOICE-003: an exercise's first line waits (the user settling, the coach's beat): the director is asked once a
+    /// second, with no event, until it is said or dropped.
+    private func watchOpener() {
+        guard openerWatch == nil else { return }
+        openerWatch = Task { [weak self] in
+            while let self, !Task.isCancelled, self.director?.openerPending == true {
+                try? await Task.sleep(for: .seconds(1))
+                if let moment = self.director?.handle([]) {
+                    self.enqueue(moment)
+                    self.checkpoint()
+                }
+            }
+            self?.openerWatch = nil
+        }
     }
 
-    /// Put a moment on screen and play its clip; an automatic one leaves after `showTime`.
-    private func show(_ display: CoachMoment, bell: URL?, heard: ((Bool) -> Void)?) {
+    /// What a queued line carries for the host: the locked call's bell and its "heard" report.
+    private struct Pending {
+        let bell: URL?
+        let heard: ((Bool) -> Void)?
+        /// The finish line at the duffel impact: played as prepared (its moment is the host's to choose).
+        let forced: Bool
+    }
+
+    /// VOICE-003: a moment goes into the queue; it shows, and plays, when its turn comes.
+    private func enqueue(_ moment: CoachMoment, bell: URL? = nil, heard: ((Bool) -> Void)? = nil, forced: Bool = false) {
+        for gone in queue.add(moment, Pending(bell: bell, heard: heard, forced: forced)) { gone.payload.heard?(false) }
+        pumpSoon()
+    }
+
+    /// Starts the next line when it may: at once, and then every 100 ms while lines still wait. (Before: a loop that
+    /// was only scheduled kept every later call from trying at once, so a line could wait for the loop's next turn
+    /// and, under a test clock that jumps, outlive its moment.)
+    private func pumpSoon() {
+        startNext()
+        guard pump == nil, !queue.waiting.isEmpty else { return }
+        pump = Task { [weak self] in
+            while let self, !Task.isCancelled, !self.queue.waiting.isEmpty {
+                try? await Task.sleep(for: .milliseconds(100))
+                self.startNext()
+            }
+            self?.pump = nil
+        }
+    }
+
+    /// One step of the queue: a line starts if the coach is quiet and its breather is over; stale ones are dropped.
+    @discardableResult private func startNext() -> Bool {
+        if let quiet = audio.quietAt { queue.finished(at: quiet) }
+        let director = self.director, now = clock()
+        // A call or another interruption holds the queue (nothing plays, nothing piles up: what waits expires).
+        let (entry, dropped) = queue.next(at: audio.clock(), speaking: audio.busy || audio.gate.blocked) { entry in
+            entry.payload.forced || (director?.stillDue(entry.moment, at: now) ?? false)
+        }
+        for gone in dropped { gone.payload.heard?(false) }
+        if queue.waiting.isEmpty && !audio.busy && entry == nil { self.director?.voiceQuiet(at: now) }
+        guard let entry else { return false }
+        show(entry.moment, bell: entry.payload.bell, heard: entry.payload.heard, onScreen: !entry.payload.forced)
+        return true
+    }
+
+    /// The user's own stop (mute, voice off, ending or discarding the workout, leaving the workout's flow): the line
+    /// playing fades out (`CoachAudio.softStop`), nothing waiting is said.
+    private func stopForUser() {
+        for gone in queue.flush() { gone.payload.heard?(false) }
+        pump?.cancel()
+        pump = nil
+        audio.softStop()
+        ending?.cancel()
+        ending = nil
+        expiry?.cancel()
+        current = nil
+        queue.cleared()
+        director?.voiceQuiet(at: clock())
+    }
+
+    /// VOICE-003: the user left the workout's flow (Home, another tab, the results or packs closed): nobody talks
+    /// outside a workout. The line stops softly, the queue is cleared, the pack flow's visit is over.
+    func leaveFlow() {
+        guard director != nil else { return }
+        stopForUser()
+        director?.leftFlow()
+        checkpoint()
+    }
+
+    /// The pack flow's line as the flow may show it: its words once it is the line being heard (or has been), nil
+    /// while it waits behind another (founder: the screen always shows the line playing). Reads `current` so the view
+    /// updates when the line starts.
+    func revealed(_ text: String?) -> String? {
+        guard let text else { return nil }
+        if current?.text == text { return text }
+        return queue.waiting.contains(where: { $0.moment.text == text }) ? nil : text
+    }
+
+    /// Ending, discarding or leaving the workout (the user's own stops).
+    nonisolated static func endsWorkout(_ event: CoachEvent) -> Bool {
+        switch event {
+        case .workoutFinished, .unwellExit, .forgottenWorkoutSaved: true
+        default: false
+        }
+    }
+
+    /// Put a moment on screen and play its clip (its turn in the queue has come); an automatic one leaves after
+    /// `showTime`, and never before its clip is over.
+    private func show(_ display: CoachMoment, bell: URL?, heard: ((Bool) -> Void)?, onScreen: Bool = true) {
+        // The voice went off (mute, Settings) while it waited: its words only.
+        let voiced = display.audioStem != nil && director?.settings.textOnly == false && volume > 0
+        if voiced { audio.play(display, bell: bell, started: heard) } else { heard?(false) }
+        guard onScreen else { return }
         current = display
-        lastShown = ContinuousClock.now
-        audio.play(display, bell: bell, started: heard)
+        ending?.cancel()
+        ending = nil
         expiry?.cancel()
         if automaticDismissal && display.dismissal == .automatic {
             let id = display.line.id
@@ -290,7 +383,7 @@ final class CoachSession {
     /// alone and is not written to disk (only a line said is).
     @discardableResult func restPulse() -> CoachMoment? {
         guard director != nil, let display = director?.handle(.restPulse) else { return nil }
-        show(display, bell: nil, heard: nil)
+        enqueue(display)
         checkpoint()
         return display
     }
@@ -300,25 +393,9 @@ final class CoachSession {
     /// not written to disk: only a line said is).
     @discardableResult func pulse(_ set: SetUnderWay) -> CoachMoment? {
         guard director != nil, let display = director?.handle(.setPulse(set)) else { return nil }
-        current = display
-        audio.play(display)
-        expiry?.cancel()
-        if automaticDismissal {
-            let id = display.line.id, shown = showTime(display)
-            expiry = Task { [weak self] in
-                try? await Task.sleep(for: .seconds(shown))
-                if !Task.isCancelled, self?.current?.line.id == id { self?.endPresentation() }
-            }
-        }
+        enqueue(display)
         checkpoint()
         return display
-    }
-
-    /// TASK-033 step 3: the set is being logged. A set-talk clip still sounding fades out at once and gives the
-    /// sound effects back their turn, so the clink that follows is heard. Anything else is left to the log's moment.
-    func cutSetTalk() {
-        guard current?.line.scenario.isSetTalk == true else { return }
-        audio.fadeOut()
     }
 
     /// TASK-033: the workout was paused or resumed (no chatter while paused).
@@ -345,8 +422,11 @@ final class CoachSession {
     func reset() {
         expiry?.cancel()
         expiry = nil
-        waiting?.cancel()
-        waiting = nil
+        for gone in queue.flush() { gone.payload.heard?(false) }
+        pump?.cancel()
+        pump = nil
+        ending?.cancel()
+        ending = nil
         audio.stop()
         director = nil
         profileID = nil
@@ -359,19 +439,47 @@ final class CoachSession {
         language = "en"
     }
 
+    /// The athlete waved the coach's line away: the lines waiting are not said, a quiet spell follows (the director's
+    /// 90 s). VOICE-003: the line being spoken is not cut; its words stay until it is over.
     func dismiss() {
-        // The athlete waved the coach off: a key moment still waiting for a clip is not shown either.
-        waiting?.cancel()
-        waiting = nil
-        clear(.dismissed)
-    }
-    func endPresentation() { clear(.presentationEnded) }
-    private func clear(_ event: CoachEvent) {
-        expiry?.cancel()
-        audio.stop()
-        current = nil
-        _ = director?.handle(event)
+        for gone in queue.flush() { gone.payload.heard?(false) }
+        _ = director?.handle(.dismissed)
+        // The user asked the line away: it leaves the screen now (a full-screen moment must never hold the page);
+        // its voice finishes, and nothing else is shown over it.
+        ending?.cancel()
+        ending = nil
+        clear()
         checkpoint()
+    }
+
+    /// The line's time on screen is up. VOICE-003: while its clip still plays it stays (the screen shows the line
+    /// being heard) and leaves when the clip is over.
+    func endPresentation() {
+        guard audio.busy, current?.audioStem != nil else {
+            clear()
+            _ = director?.handle(.presentationEnded)
+            checkpoint()
+            return
+        }
+        // The director hears it now (the next lines may be issued: they wait in the queue); the words leave the screen
+        // only when the clip is over.
+        _ = director?.handle(.presentationEnded)
+        checkpoint()
+        guard ending == nil else { return }
+        let id = current?.line.id
+        ending = Task { [weak self] in
+            while let self, self.audio.busy, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(100)) }
+            guard let self, !Task.isCancelled else { return }
+            self.ending = nil
+            if self.current?.line.id == id { self.clear() }
+            self.pumpSoon()
+        }
+    }
+
+    private func clear() {
+        expiry?.cancel()
+        current = nil
+        queue.cleared()
     }
 
     func rememberSleep(minutes: Int) {
@@ -463,7 +571,7 @@ final class CoachSession {
         } else {
             voiceForcedWorkout = nil
             voiceMutedWorkout = workoutID
-            audio.stop()
+            audio.softStop()
             director?.settings.textOnly = true
         }
     }
@@ -477,7 +585,7 @@ final class CoachSession {
         guard let workoutID else { return }
         voiceMutedWorkout = workoutID
         voiceForcedWorkout = nil
-        audio.stop()
+        audio.softStop()
         director?.settings.textOnly = true
         voiceBarNotice = nil
         keyLine = nil
@@ -507,7 +615,8 @@ final class CoachSession {
         configure(profile)
         if let active = workoutID, active != id.uuidString { return nil }
         if workoutID == nil { _ = director?.handle(.workoutStarted(id: id.uuidString)) }
-        endPresentation()
+        // VOICE-003: ending the workout is the user's own stop (soft exit, nothing waiting is said).
+        stopForUser()
         let moment = director?.handle(event)
         _ = director?.handle(.presentationEnded)
         checkpoint()
@@ -516,12 +625,14 @@ final class CoachSession {
 
     func playFinish(_ moment: CoachMoment?) {
         guard let moment, director?.settings.textOnly == false, volume > 0 else { return }
-        audio.play(moment)
+        // VOICE-003: never over a line still playing: it waits for it (the flow shows these words itself).
+        enqueue(moment, forced: true)
     }
 
     func reward(_ event: CoachEvent, profile: UserProfile) -> String? {
         configure(profile)
-        endPresentation()
+        // The flow shows its own line: the director's screen is free; the line playing is not cut (VOICE-003).
+        _ = director?.handle(.presentationEnded)
         return send(event)?.text
     }
 

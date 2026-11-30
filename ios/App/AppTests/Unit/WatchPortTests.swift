@@ -537,8 +537,11 @@ import XCTest
         XCTAssertGreaterThan(set.plannedSets ?? 0, 1)
         XCTAssertEqual(set.completedSets, 1)
         let voices = try XCTUnwrap(coach.directorState).voiceCount
+        // VOICE-003: START's opener stays on screen while its clip plays (a started line always finishes); the wrist
+        // set changes nothing on screen.
+        let onScreen = coach.current?.line.id
         XCTAssertNil(coach.send(events))
-        XCTAssertNil(coach.current)
+        XCTAssertEqual(coach.current?.line.id, onScreen)
         XCTAssertNil(coach.directorState?.activePriority)
         XCTAssertEqual(coach.directorState?.voiceCount, voices)
         XCTAssertTrue(try lastSetAt(), "the coach heard the set")
@@ -578,8 +581,9 @@ import XCTest
         XCTAssertTrue(failure.stateOnly)
         XCTAssertEqual(failure.rpe, 10)
         XCTAssertEqual(failure.reps, 0)
+        let shownBeforeMiss = coach.current?.line.id
         XCTAssertNil(coach.send(missed))
-        XCTAssertNil(coach.current)
+        XCTAssertEqual(coach.current?.line.id, shownBeforeMiss, "nothing new on screen")
     }
 
     /// The revision only rises: across phone edits, a restart and further edits; live measurements never move it.

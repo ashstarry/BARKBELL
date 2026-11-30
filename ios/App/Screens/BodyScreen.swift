@@ -65,7 +65,8 @@ struct BodyScreen: View {
             records: [weightRecord,
                       lift("squat", copy.text("BEST SQUAT"), ["3593", "0043"]),
                       lift("bench", copy.text("BEST BENCH"), ["0025"]),
-                      lift("deadlift", copy.text("BEST DEADLIFT"), ["0032"])])
+                      lift("deadlift", copy.text("BEST DEADLIFT"), ["0032"])],
+            picture: BodyArt.picture(mood, day: BodyArt.day(AppClock.now(), calendar: calendar)))
     }
 
     // MARK: cardio (the same week and goal as the plan's weekly cardio)

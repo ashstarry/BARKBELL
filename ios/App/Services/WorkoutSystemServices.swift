@@ -25,6 +25,14 @@ import UIKit
             changed(force:true)
         }
     }
+    /// The reminder time the athlete picked (`ReminderChoice`), nil while the estimate stands. Setting it reschedules.
+    var chosenReminderMinute: Int? {
+        get { ReminderChoice.minute(in: defaults) }
+        set {
+            ReminderChoice.store(newValue, in: defaults)
+            changed(force:true)
+        }
+    }
     init(container: ModelContainer, defaults: UserDefaults = .standard, calendar: Calendar = .current, now: @escaping () -> Date = AppClock.now) {
         healthWriter = HealthWriter(container:container,store:AppleWorkoutStore(),defaults:defaults,calendar:calendar,now:now)
         self.container = container; self.defaults = defaults; self.calendar = calendar; self.now = now
@@ -84,10 +92,11 @@ import UIKit
         defaults.set(enabled,forKey:"healthWriteEnabled")
         if enabled { Task { await healthWriter.activate() } }
     }
-    /// The finished workouts' start times, for the reminder time Settings shows (`reminderTime`).
+    /// The reminder time Settings and the starter guide show: the picked one, else the estimate from the finished workouts.
     func reminderTime() -> ReminderTime {
         let finished = (try? ModelContext(container).fetch(FetchDescriptor<WorkoutSession>())) ?? []
-        return usualReminderTime(now:now(),starts:finished.filter { $0.endedAt != nil && $0.outcome != "abandoned" }.map(\.startedAt),calendar:calendar)
+        return usualReminderTime(now:now(),starts:finished.filter { $0.endedAt != nil && $0.outcome != "abandoned" }.map(\.startedAt),
+                                 chosen:chosenReminderMinute,calendar:calendar)
     }
     func writeLatest() async -> String {
         do {
@@ -125,7 +134,8 @@ import UIKit
         let settings = LocalCoachState.settings(for:p)
         return .init(plan:reminderPlan(now:date,calendar:calendar,trainingDays:weekdays,missed:missed,
                                        completedToday:finishedDays.contains(today) || active,shieldUntil:until,
-                                       notifications:notificationsEnabled,restDays:rests,fireMinute:fireMinute(now:date,starts:finished.map(\.startedAt),calendar:calendar)),
+                                       notifications:notificationsEnabled,restDays:rests,fireMinute:fireMinute(now:date,starts:finished.map(\.startedAt),
+                                                                                chosen:chosenReminderMinute,calendar:calendar)),
                      weekdays:weekdays,shieldFrom:shield?.shieldFrom,shieldThrough:until,
                      coach:settings.coach,tier:settings.tier,language:settings.language,address:settings.address,
                      voice:!settings.textOnly)

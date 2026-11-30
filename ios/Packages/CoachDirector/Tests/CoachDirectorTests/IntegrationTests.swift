@@ -92,13 +92,20 @@ final class IntegrationTests: XCTestCase {
         var wrong = row("wrong", .exercise)
         wrong["exercise"] = "stairs"
         let pack = try LinePack.load(data([row("generic", .exercise), exact, group, wrong]))
-        var d = director(pack,Timebox())
-        _ = d.handle(.workoutStarted(id: "a"))
-        for id in ["exact","group","generic"] {
-            XCTAssertEqual(d.handle(.exercisePreview(exercise))?.line.id,id)
+        // VOICE-003: one first line per exercise and workout, once the user settled: three workouts the same day
+        // walk the routes in order (the history keeps each from repeating).
+        let t = Timebox()
+        var d = director(pack, t)
+        for (n, id) in ["exact","group","generic"].enumerated() {
+            _ = d.handle(.workoutStarted(id: "a\(n)"))
             _ = d.handle(.presentationEnded)
+            XCTAssertEqual(settledOpener(&d, t, exercise)?.line.id, id)
+            _ = d.handle(.presentationEnded)
+            XCTAssertNil(settledOpener(&d, t, exercise), "once per workout")
+            _ = d.handle(.workoutFinished())
+            _ = d.handle(.presentationEnded)
+            t.seconds += 600
         }
-        XCTAssertNil(d.handle(.exercisePreview(exercise)))
     }
 
     func testFutureTimerVoiceReservesBudgetAndCancellationReleasesIt() throws {
@@ -144,6 +151,23 @@ final class IntegrationTests: XCTestCase {
 
     /// The picker's audition is heard: with no hiring recording on the device it is a start line (then a battle cry)
     /// that has one; the hiring line itself when it can be heard; the hiring words alone when nothing can.
+    /// Founder, 2026-11-29: the line heard while picking the coach is not the first workout's opener.
+    func testAnAuditionedLineIsNotTheFirstWorkoutsOpener() throws {
+        let pack = try LinePack.load(data([row("s1", .start, seconds: 2), row("s2", .start, seconds: 2), row("s3", .start, seconds: 2)]))
+        let t = Timebox()
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Los_Angeles"))  // a Tuesday, 14:13: the plain start
+        for seed in UInt64(1)...20 {
+            var picker = Director(pack: pack, clock: { t.now }, random: Dice(seed: seed))
+            let heard = try XCTUnwrap(picker.audition())
+            var d = Director(pack: pack, config: DirectorConfig(calendar: calendar), clock: { t.now }, random: Dice(seed: seed))
+            d.remember(heard)
+            let opener = try XCTUnwrap(d.handle(.workoutStarted(id: "w\(seed)")))
+            XCTAssertEqual(opener.line.scenario, .start)
+            XCTAssertNotEqual(opener.line.id, heard.line.id, "seed \(seed)")
+        }
+    }
+
     func testAuditionSpeaksALineThatHasARecording() throws {
         let rows = [row("h1", .hired, seconds: 2), row("s1", .start, seconds: 2), row("c1", .cry, seconds: 2)]
         let pack = try LinePack.load(data(rows))

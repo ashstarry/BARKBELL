@@ -77,8 +77,10 @@ import WidgetKit
 
         let workouts = try ctx.fetch(FetchDescriptor<WorkoutSession>())
         let finished = workouts.filter { $0.endedAt != nil && $0.outcome != "abandoned" }
-        // T: the reminder plan's time (usual start − 30 min, rounded and clamped) + 30 min; 18:00 when unknown.
-        s.startMinute = fireMinute(now: date, starts: finished.map(\.startedAt), calendar: calendar) + 30
+        // T: the reminder plan's time (the picked one, else usual start − 30 min, rounded and clamped) + 30 min; 18:00
+        // when unknown.
+        s.startMinute = min(1439, fireMinute(now: date, starts: finished.map(\.startedAt),
+                                             chosen: ReminderChoice.minute(in: .standard), calendar: calendar) + 30)
         let horizon = calendar.date(byAdding: .day, value: -(pastDays + 1), to: today) ?? today
         s.finishes = finished.compactMap { w in
             guard let end = w.endedAt, end >= horizon else { return nil }

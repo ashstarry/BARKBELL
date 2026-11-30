@@ -61,12 +61,8 @@ import WidgetKit
         facts.rough = rough
         facts.otherSheetUp = busy()
         facts.finishedWorkouts = counted.count
-        facts.hasAppStoreID = config.hasAppStoreID
         let entries = whatsNew
         facts.whatsNewAvailable = { entries.has($0) }
-        if place == .resultClosed, let workout {
-            facts.happyMoment = happy(workout, sessions: sessions, context: context, today: today)
-        }
         facts.watch = CourtesyWatch(rawValue: WatchPresence.current.state.rawValue) ?? .none
         let presence = WatchPresence.current
         facts.watchInstallPromptPending = WatchInstallPrompt.stripPending(WatchInstallMemory.standard.facts(
@@ -85,19 +81,6 @@ import WidgetKit
         facts.otherSheetUp = busy()
         facts.workoutLive = training.active != nil
         return CourtesyGathered(facts: facts, hasRecord: hasRecord)
-    }
-
-    /// The closed result was a happy moment: a record in it, a streak of 7 / 30 / 100 reached today with it, or the
-    /// perfect-month pack it earned. (A three-star card is noted by the result flow itself.)
-    private func happy(_ id: UUID, sessions: [WorkoutSession], context: ModelContext, today: Date) -> Bool {
-        guard let session = sessions.first(where: { $0.id == id }) else { return false }
-        if (session.entries ?? []).contains(where: { ($0.sets ?? []).contains { $0.isPR && !$0.isWarmup } }) { return true }
-        let attendance = PackReason.attendance.rawValue
-        let month = (try? context.fetchCount(FetchDescriptor<CardPack>(
-            predicate: #Predicate { $0.workoutID == id && $0.source == attendance }))) ?? 0
-        if month > 0 { return true }
-        let streak = (try? context.fetch(FetchDescriptor<StreakState>()).first?.currentDays) ?? 0
-        return CourtesyRules.streakMoments.contains(streak) && calendar.isDate(session.startedAt, inSameDayAs: today)
     }
 
     /// Any BARKBELL widget on the home or lock screen.

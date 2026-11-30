@@ -227,8 +227,11 @@ import XCTest
     func testCoachShowsWordsOnlyOnTheSpeakerAndSpeaksAgainInHeadphones() async throws {
         let speaker = Flag(true)
         let session = FakeSession()
-        let audio = coachAudio(session, rule: HeadphonesOnly(switchOn: { true }, phoneSpeaker: { speaker.value }))
-        let (coach, time) = coachSession(audio)
+        // VOICE-003: each clip reports its end (a started line always finishes); breathers on the test's clock.
+        session.autoFinish = true
+        let time = Clock()
+        let audio = coachAudio(session, rule: HeadphonesOnly(switchOn: { true }, phoneSpeaker: { speaker.value }), time: time)
+        let (coach, _) = coachSession(audio, time: time)
         _ = coach.send(.workoutStarted(id: "speaker"))
         var words = 0
         for index in 0..<80 {
@@ -245,7 +248,7 @@ import XCTest
         var spoken = 0
         for index in 80..<180 {
             if rest(coach, time, index)?.audioStem != nil { spoken += 1 }
-            await audio.waitForTransition()
+            await quiet(audio)
         }
         XCTAssertGreaterThan(spoken, 0)
         XCTAssertEqual(session.requests.count, spoken)
@@ -379,11 +382,19 @@ import XCTest
                             packsRoot: folder.appendingPathComponent("library", isDirectory: true))
     }
 
-    private func coachAudio(_ session: FakeSession, rule: HeadphonesOnly) -> CoachAudio {
+    /// VOICE-003: the clip just asked for has started and (the fake reports it at once) ended: the coach is quiet
+    /// again before the next event, as on a device where the line is over long before the next rest's end.
+    private func quiet(_ audio: CoachAudio) async {
+        await audio.waitForTransition()
+        for _ in 0..<200 where audio.busy { try? await Task.sleep(for: .milliseconds(5)) }
+        await audio.waitForTransition()
+    }
+
+    private func coachAudio(_ session: FakeSession, rule: HeadphonesOnly, time: Clock? = nil) -> CoachAudio {
         // A fresh effects engine on fakes: no lead-in from anything the app's own engine did.
         let effects = effectsEngine(FakePlayback(), rule: HeadphonesOnly(switchOn: { false }, phoneSpeaker: { false }))
         return CoachAudio(muted: true, session: session, gate: FakeGate(), library: try! library(), lowerOthers: { true },
-                          effects: effects, headphonesOnly: rule)
+                          effects: effects, headphonesOnly: rule, clock: time.map { t in { t.now } })
     }
 
     private func effectsEngine(_ playback: FakePlayback, rule: HeadphonesOnly, realTime: Bool = false,
@@ -408,8 +419,7 @@ import XCTest
         return moment
     }
 
-    private func coachSession(_ audio: CoachAudio) -> (CoachSession, Clock) {
-        let time = Clock()
+    private func coachSession(_ audio: CoachAudio, time: Clock = Clock()) -> (CoachSession, Clock) {
         let voices = VoicePackManager(index: nil, library: audio.library, source: LocalVoicePackSource(roots: []), enabled: false)
         let coach = CoachSession(clock: { time.now }, seed: 77, persist: false, automaticDismissal: false,
                                  audio: audio, voices: voices)

@@ -398,11 +398,19 @@ struct RemindersPanel: View {
     let timeLine: String
     var openSettings: () -> Void = {}
     var askPermission: () -> Void = {}
+    /// b26: the minute the nudges come (picked or estimated) and the pick from the "When do I call?" paper (nil: no row).
+    var minute: Int = 1050
+    var pickTime: ((Int) -> Void)? = nil
+    /// Fixtures: the paper open on arrival.
+    var timeSheetOpen = false
+    @State private var sheetShown: Bool?
     @Environment(\.locale) private var locale
 
     /// The honest sentence under the switch, from the reminder plan's own time rule (`usualReminderTime`).
     static func line(_ time: ReminderTime, copy: TrainingCopy, locale: Locale) -> String {
-        copy.text(time.learned ? "settings.reminders.time.learned" : "settings.reminders.time.default", clock(time.minute, locale: locale))
+        let key = time.chosen ? "settings.reminders.time.chosen"
+            : time.learned ? "settings.reminders.time.learned" : "settings.reminders.time.default"
+        return copy.text(key, clock(time.minute, locale: locale))
     }
     static func clock(_ minute: Int, locale: Locale) -> String {
         var parts = DateComponents(); parts.hour = minute / 60; parts.minute = minute % 60
@@ -428,6 +436,21 @@ struct RemindersPanel: View {
                     SettingsKey(title: copy.text("settings.reminders.ask"), id: "settings.reminders.ask", action: askPermission)
                 }
             }
+            // b26: the same time key and paper as the starter guide's "I call you" panel.
+            if enabled, pickTime != nil {
+                SettingsCard {
+                    HStack(spacing: 12) {
+                        SettingsType.name(Text(verbatim: copy.text("settings.reminders.time.row")))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Button { sheetShown = true } label: {
+                            ReminderTimeKey(time: Self.clock(minute, locale: locale), size: 20, height: 40).fixedSize()
+                        }
+                        .buttonStyle(BBPressStyle()).bbKeySound(.small)
+                        .accessibilityLabel(Text(verbatim: copy.text("settings.reminders.time.row") + ", " + Self.clock(minute, locale: locale)))
+                        .accessibilityIdentifier("settings.reminders.time")
+                    }
+                }
+            }
             // Already the rule (no nudges on rest days): a plain fact, not a switch.
             SettingsCard {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
@@ -441,6 +464,9 @@ struct RemindersPanel: View {
             }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("settings.reminders.quiet")
+        }
+        .loggerPaperSheet(isPresented: sheetShown ?? timeSheetOpen, onDismiss: { sheetShown = false }) {
+            ReminderTimeSheet(minute: minute, pick: { pickTime?($0) }, close: { sheetShown = false })
         }
     }
 

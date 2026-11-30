@@ -58,6 +58,8 @@ struct BodyModel {
     let cardioGoal: Int
     /// The four tiles: 7-day bodyweight average and the three lift records.
     let records: [Record]
+    /// Which of the state's pictures shows (`BodyArt.pictures`; the screen passes today's, `BodyArt.picture`).
+    var picture = 0
 }
 
 /// Every user action of the body tab.
@@ -172,7 +174,9 @@ struct BodySurface: View {
 
     private func stage(_ scale: CGFloat) -> some View {
         let showGoal = !model.mood.isPraise
-        let front = turned ? BodyArt.praise(female: model.female) : BodyArt.art(model.mood, female: model.female)
+        // The goal (TURN) keeps the crowned first picture; the state shows today's picture.
+        let today = BodyArt.art(model.mood, female: model.female, picture: model.picture)
+        let front = turned ? BodyArt.praise(female: model.female) : today
         let mood = turned ? .praise : model.mood
         return BodyStageFit(
             scale: scale,
@@ -181,7 +185,7 @@ struct BodySurface: View {
             sign: front.width > 0 ? Text(verbatim: copy(BodyArt.signKey(mood))) : nil, signAnchor: front.sign, signWidth: front.width,
             sound: BodyArt.soundKey(mood).map { Text(verbatim: copy($0)) },
             goal: showGoal ? BBBodyGoal(
-                image: turned ? Image(BodyArt.art(model.mood, female: model.female).name) : praiseArt,
+                image: turned ? Image(today.name) : praiseArt,
                 label: Text(verbatim: copy(turned ? "body.goal.now" : "CLEAN WEEK"))) : nil,
             sticker: sticker(mood))
         .rotation3DEffect(.degrees(turned && !reduceMotion ? 360 : 0), axis: (x: 0, y: 1, z: 0), perspective: 0.4)
@@ -228,34 +232,93 @@ struct BodySurface: View {
 }
 
 /// The production body art per state, with the point where each picture's blank sign hangs (fraction of the
-/// 280 × 420 figure box) and the copy keys lettered on it.
+/// 280 × 420 figure box) and the copy keys lettered on it. A state has several pictures (founder 2026-11-30): the first,
+/// older one, and boardless variants `<first>_v2`, `_v3`, …; `pick` chooses today's.
 enum BodyArt {
     struct Art { let name: String; let sign: UnitPoint; let width: CGFloat }
-    /// Sign anchors measured on the production pictures (`assets/production/images/03_body`).
+    /// The first picture of each state. Sign anchors measured on the production pictures
+    /// (`assets/production/images/03_body`).
     static func art(_ mood: BodyModel.Mood, female: Bool) -> Art {
-        let sex = female ? "female" : "male"
         func at(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat) -> (UnitPoint, CGFloat) { (UnitPoint(x: x, y: y), w) }
         let spot: (UnitPoint, CGFloat)
         switch mood {
         case .praise: return praise(female: female)
         // The newer pictures carry no board: nothing is lettered on them.
-        case .legsDone, .upperDone, .cardioDone, .record, .onARoll, .cardioDusty:
-            let name = [.legsDone: "praise_legs", .upperDone: "praise_upper", .cardioDone: "praise_cardio",
-                        .record: "praise_record", .onARoll: "praise_streak", .cardioDusty: "cardio_dusty"][mood] ?? "praise"
-            return Art(name: "body_\(sex)_\(name)", sign: .center, width: 0)
+        case .legsDone, .upperDone, .cardioDone, .record, .onARoll, .cardioDusty: spot = (.center, 0)
         case .asleep: spot = female ? at(0.50, 0.615, 50) : at(0.468, 0.642, 62)
         case .stone: spot = female ? at(0.495, 0.90, 40) : at(0.45, 0.885, 44)
         case .upperOff: spot = female ? at(0.65, 0.51, 36) : at(0.50, 0.50, 40)
         case .vacation: spot = at(0, 0, 0) // the stake sits under the sticker and the sound word: no lettering
         case .fresh: spot = female ? at(0.25, 0.67, 60) : at(0, 0, 0) // the male board sits under the sticker
         }
-        let names: [BodyModel.Mood: String] = [.asleep: "legs_asleep", .stone: "legs_stone", .upperOff: "upper_off",
-                                               .vacation: "vacation", .fresh: "fresh_start"]
-        return Art(name: "body_\(sex)_\(names[mood] ?? "praise")", sign: spot.0, width: spot.1)
+        return Art(name: name(mood, female: female), sign: spot.0, width: spot.1)
     }
     static func praise(female: Bool) -> Art {
         // The board sits under the sticker and the sound word: no lettering.
-        Art(name: "body_\(female ? "female" : "male")_praise", sign: .center, width: 0)
+        Art(name: name(.praise, female: female), sign: .center, width: 0)
+    }
+    private static func name(_ mood: BodyModel.Mood, female: Bool) -> String {
+        let names: [BodyModel.Mood: String] = [
+            .praise: "praise", .asleep: "legs_asleep", .stone: "legs_stone", .upperOff: "upper_off", .vacation: "vacation",
+            .fresh: "fresh_start", .legsDone: "praise_legs", .upperDone: "praise_upper", .cardioDone: "praise_cardio",
+            .record: "praise_record", .onARoll: "praise_streak", .cardioDusty: "cardio_dusty"]
+        return "body_\(female ? "female" : "male")_\(names[mood] ?? "praise")"
+    }
+
+    /// How many boardless variants each state has beside its first picture (the most seen states have the most).
+    static func variants(_ mood: BodyModel.Mood) -> Int {
+        switch mood {
+        case .praise, .legsDone: 3
+        case .upperDone, .asleep: 2
+        case .fresh, .stone, .upperOff, .vacation, .cardioDone, .record, .onARoll, .cardioDusty: 1
+        }
+    }
+    /// All of the state's pictures, the first one first. Variants carry no board: nothing is lettered on them (the
+    /// sticker and the sound word still show).
+    static func pictures(_ mood: BodyModel.Mood, female: Bool) -> [Art] {
+        let first = art(mood, female: female)
+        return [first] + (0..<variants(mood)).map { Art(name: first.name + "_v\($0 + 2)", sign: .center, width: 0) }
+    }
+    /// The picture at `index` (wrapped into range).
+    static func art(_ mood: BodyModel.Mood, female: Bool, picture index: Int) -> Art {
+        let all = pictures(mood, female: female)
+        return all[((index % all.count) + all.count) % all.count]
+    }
+    /// Today's picture index for the state.
+    static func picture(_ mood: BodyModel.Mood, day: Int) -> Int {
+        pick(count: variants(mood) + 1, day: day, salt: BodyModel.Mood.allCases.firstIndex(of: mood) ?? 0)
+    }
+
+    /// The calendar day number of `date` (consecutive days differ by one, whatever the clock change).
+    static func day(_ date: Date, calendar: Calendar) -> Int {
+        calendar.dateComponents([.day], from: calendar.startOfDay(for: Date(timeIntervalSinceReferenceDate: 0)),
+                                to: calendar.startOfDay(for: date)).day ?? 0
+    }
+    /// DECISION: one picture per calendar day, the same all day. Days run in rounds of `count`: each round shows every
+    /// picture once in a shuffled order (seeded by the round and `salt`), and a round never opens with the picture the
+    /// last one closed on, so the same picture never shows two days running. Nothing is stored.
+    static func pick(count: Int, day: Int, salt: Int = 0) -> Int {
+        guard count > 1 else { return 0 }
+        if count == 2 { return ((day + salt) % 2 + 2) % 2 } // two pictures simply take turns
+        let round = day >= 0 ? day / count : -((-day - 1) / count) - 1 // rounded down, before day 0 too
+        let position = day - round * count
+        var order = shuffled(count, round: round, salt: salt)
+        if position < 2, order[0] == shuffled(count, round: round - 1, salt: salt)[count - 1] { order.swapAt(0, 1) }
+        return order[position]
+    }
+    private static func shuffled(_ count: Int, round: Int, salt: Int) -> [Int] {
+        // SplitMix64: the same order on every device and every launch (Swift's own hashing is seeded per launch).
+        var state = UInt64(bitPattern: Int64(round)) &* 0x9E37_79B9_7F4A_7C15 ^ UInt64(bitPattern: Int64(salt)) &* 0xBF58_476D_1CE4_E5B9
+        func next() -> UInt64 {
+            state &+= 0x9E37_79B9_7F4A_7C15
+            var z = state
+            z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+            z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+            return z ^ (z >> 31)
+        }
+        var order = Array(0..<count)
+        for i in stride(from: count - 1, to: 0, by: -1) { order.swapAt(i, Int(next() % UInt64(i + 1))) }
+        return order
     }
     static func signKey(_ mood: BodyModel.Mood) -> String {
         switch mood {

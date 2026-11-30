@@ -17,6 +17,7 @@ struct RewardFlowView: View {
     @Environment(CoachSession.self) private var coachSession
     @Environment(TrainingStore.self) private var training
     @Environment(CourtesyQueue.self) private var courtesy: CourtesyQueue?
+    @Environment(ReviewPrompt.self) private var review: ReviewPrompt?
     @Query private var profiles: [UserProfile]
     @SoundFX private var effects
 
@@ -77,20 +78,23 @@ struct RewardFlowView: View {
                 if let receipt {
                     PackOpeningView(reveal: receipt, catalog: store.catalog,
                                     index: queueCount - queue.count, total: queueCount,
-                                    line: lastLine, another: !queue.isEmpty,
+                                    line: coachSession.revealed(lastLine), another: !queue.isEmpty,
                                     onReveal: coachForCard, next: completePack,
                                     nextKey: stars.isEmpty && queue.isEmpty ? .big : .none)
                         .id(receipt.pack.id)
                 }
             case .star:
                 if let first = stars.first, let card = store.catalog[first.copy.id] {
-                    StarUpBeat(card: card, item: first, line: lastLine, next: finishStar,
+                    StarUpBeat(card: card, item: first, line: coachSession.revealed(lastLine), next: finishStar,
                                continueKey: stars.count <= 1 && queue.isEmpty ? .big : .none)
                         .id("\(first.copy.id)-\(first.afterCopies)")
                 }
+            case .done where isStarter:
+                // b26: the starter route ends on the plan (deck, first session, reminder, coach, watch).
+                StarterGuideView(finish: finish)
             case .done:
                 RewardPage(title: "In the binder.", footer: {
-                    RewardAction(isStarter ? "Let's train" : "Go to cards", id: "reward.done", action: finish)
+                    RewardAction("Go to cards", id: "reward.done", action: finish)
                 }) {
                     Image(systemName: "checkmark.seal.fill").font(.system(size: 76)).foregroundStyle(BBColor.lime)
                         .accessibilityHidden(true)
@@ -99,7 +103,10 @@ struct RewardFlowView: View {
             }
         }
         .foregroundStyle(BBColor.text)
-        .overlay(alignment: .topTrailing) { ResultCloseKey { dismiss() } }
+        // VOICE-003: nobody talks outside a workout: leaving the results or packs stops the coach softly.
+        .onDisappear { coachSession.leaveFlow() }
+        // b26: the starter guide has one way on, SEE YOU AT THE GYM (no ✕).
+        .overlay(alignment: .topTrailing) { if !(isStarter && page == .done) { ResultCloseKey { dismiss() } } }
         // TASK-025: the steps change behind a diagonal panel wipe; the result arrives from FINISH the same way.
         .overlay {
             if let target = wipeTarget {
@@ -217,6 +224,8 @@ struct RewardFlowView: View {
         do {
             // open() saves all three copies, foil flags and star crossings atomically before any tear or flip.
             let committed = try store.open(packID: id)
+            // A foil pulled in a workout's result is one of the rating request's good moments (`ReviewPrompt`).
+            if case .workout = route, committed.cards.contains(where: \.copy.foil) { review?.noteFoil() }
             queue.removeFirst()
             go(.pack) {
                 receipt = committed

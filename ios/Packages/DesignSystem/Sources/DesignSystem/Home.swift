@@ -245,8 +245,10 @@ public struct BBStrokedLettering: View {
 /// `.dots`: `radial-gradient(rgba(9,9,11,.13) 1.6px, transparent 1.9px)` on a 9 pt grid, dot centres at 4.5 + 9n.
 public struct BBDots: View {
     let origin: CGFloat
+    let color: Color
     /// `origin` is where the background positioning area starts (the border width of the box: padding-box origin).
-    public init(origin: CGFloat = 0) { self.origin = origin }
+    /// `color` is the dot ink (b26: lime dots on the deck strip, white on the dark card, 15 % ink on the olive ground).
+    public init(origin: CGFloat = 0, color: Color = BBColor.ink.opacity(0.13)) { self.origin = origin; self.color = color }
     public var body: some View {
         Canvas { context, size in
             var p = Path()
@@ -256,7 +258,7 @@ public struct BBDots: View {
                 while x < size.width + 2 { p.addEllipse(in: CGRect(x: x - 1.75, y: y - 1.75, width: 3.5, height: 3.5)); x += 9 }
                 y += 9
             }
-            context.fill(p, with: .color(BBColor.ink.opacity(0.13)))
+            context.fill(p, with: .color(color))
         }
         .allowsHitTesting(false).accessibilityHidden(true)
     }

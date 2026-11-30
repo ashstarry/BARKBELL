@@ -18,7 +18,7 @@ struct CourtesyHost: View {
     let coachID: String
     /// Open a Settings page (the shell presents COACH & SETTINGS at that page).
     var openSettings: (SettingsDeepLink) -> Void = { _ in }
-    /// Open a URL (the review page, iOS Settings); a seam for tests and fixtures.
+    /// Open a URL (iOS Settings); a seam for tests and fixtures.
     var open: (URL) -> Void = { UIApplication.shared.open($0) }
     /// "Wear it" on an icon unlock (TASK-014 Part C); a seam for fixtures.
     var wearIcon: @MainActor (AppIconChoice) async throws -> Void = { try await AppIconSwitcher.set($0) }
@@ -43,12 +43,6 @@ struct CourtesyHost: View {
     @ViewBuilder private func view(_ moment: CourtesyMoment) -> some View {
         let copy = TrainingCopy(locale: locale)
         switch moment {
-        case .rating:
-            CourtesyRatingAsk(coachID: coachID, rate: {
-                if let url = queue.config.reviewURL { open(url) }
-                queue.rate()
-            }, notNow: queue.notNow)
-            .transition(.opacity)
         case .whatsNew(let version):
             CourtesyWhatsNewCard(coachID: coachID, version: version,
                                  lines: queue.whatsNewLines(version, spanish: copy.spanish), done: queue.close)

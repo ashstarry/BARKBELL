@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import BarkbellData
 import DesignSystem
+import StoreKit
 import SwiftData
 import SwiftUI
 
@@ -27,6 +28,9 @@ struct ShellRoot: View {
     @State private var courtesy = CourtesyQueue.forLaunch()
     @State private var settingsLink: SettingsDeepLink?
     @State private var backgrounded = true
+    /// 2026-11-29: Apple's own rating prompt, asked a second after a good workout's result closes (`ReviewPrompt`).
+    @State private var review = ReviewPrompt.forLaunch()
+    @Environment(\.requestReview) private var requestReview
 
     init() {
         let session = CoachSession()
@@ -44,8 +48,9 @@ struct ShellRoot: View {
                         overlay.environment(\.locale, locale)
                     }
                     .environment(cards).environment(training).environment(coach).environment(rest)
-                    .environment(navigation).environmentObject(rewards).environment(courtesy)
+                    .environment(navigation).environmentObject(rewards).environment(courtesy).environment(review)
                     .overlay { courtesyHost }
+                    .task(id: reviewReady) { await askForReview() }
                     .onChange(of: phase, initial: true) { _, now in courtesyPhase(now, training: training) }
                     .onChange(of: navigation.route) { _, route in
                         if route != nil {
@@ -127,6 +132,24 @@ struct ShellRoot: View {
         }
         if now == .background { backgrounded = true }
         if now == .active, backgrounded { backgrounded = false; courtesy.launched() }
+    }
+
+    // MARK: Rating request (founder 2026-11-29)
+
+    /// A request is due and the home is on screen with nothing over it (no cover, settings page, reward waiting or
+    /// courtesy moment), in the foreground.
+    private var reviewReady: Bool {
+        review.pending && phase == .active && !cover && !settings && presentedReward == nil && rewards.request == nil
+            && navigation.route == nil && courtesy.current == nil
+    }
+
+    /// About a second of quiet home, then Apple's prompt (it may show nothing). Anything appearing meanwhile cancels
+    /// the wait; the request stays due for the next quiet moment.
+    private func askForReview() async {
+        guard reviewReady else { return }
+        try? await Task.sleep(for: .seconds(1))
+        guard !Task.isCancelled, reviewReady, review.take() else { return }
+        requestReview()
     }
 
     /// DEBUG screen fixture requested with `-ui-fixture <group>.<state>` (`FixtureRouter`); nil in release.
@@ -254,6 +277,7 @@ struct ShellRoot: View {
     private func activateRoute(_ route: TrainingRoute?) {
         switch route {
         case .workout(let id), .cardio(let id):
+            review.drop()
             configure()
             if coach.workoutID != id.uuidString { coach.send(.workoutStarted(id: id.uuidString)) }
             if let session = training?.active, session.id == id { rest.restore(workoutID: id, deadline: session.restDeadline.map(AppClock.real)) }
@@ -267,7 +291,10 @@ struct ShellRoot: View {
         cover = true
     }
     private func coverClosed() {
-        if case .workout(let id) = presentedReward { courtesy.resultClosed(workout: id) }
+        if case .workout(let id) = presentedReward {
+            courtesy.resultClosed(workout: id)
+            review.resultClosed(workout: id, container: context.container, shieldDay: training?.shieldStatus.isUp ?? false)
+        }
         if presentedReward == .starter { starterPending = false; tab = .train }
         presentedReward = nil
         navigation.route = nil

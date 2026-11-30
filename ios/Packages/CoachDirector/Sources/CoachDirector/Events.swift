@@ -66,6 +66,8 @@ public enum CoachEvent: Sendable {
     case sleepKnown(hours: Double), heavyOutdoorYesterdayBeforeLegDay
     case appOpened(idleDays: Int, plannedRest: Bool), streakMilestone(days: Int)
     case packOpened(PackResult), cardStarredUp
+    /// VOICE-003: a card stars up to `stars` (2 or 3); `cardStarredUp` alone counts as 2.
+    case cardStarredUpTo(stars: Int)
     case shieldChanged(Bool), forgottenWorkoutSaved
     case coachHired, coachDeparting, coachArriving, tierChanged(from: Tier), portraitTapped(count: Int)
     case weightEntryFlagged(high: Bool)
@@ -135,6 +137,24 @@ public struct CoachMoment: Sendable {
     /// TASK-035: seconds the host waits before it shows the moment and plays its clip: a key moment that came while
     /// the coach's previous clip still plays (show it when that clip is over; never two clips at once). 0: now.
     public var delay: TimeInterval = 0
+    /// VOICE-003: an urgent line (a timed shout, a key moment, a care line) waits only `ChatterRules.urgentBreather`
+    /// after the line before it; any other waits `ChatterRules.breather`. Never over it, never cutting it.
+    public var urgent = false
+    /// VOICE-003: the latest the host may still start it (queued behind the line being spoken); past it, or once
+    /// `CoachDirector.stillDue` says what it is about is gone, the host drops it (`VoiceQueue`).
+    public var latestStart: Date = .distantFuture
+    /// What the line is about, for `stillDue`.
+    var about: About?
+}
+
+/// VOICE-003: what a moment refers to when it was issued (a queued line that outlived it is dropped).
+struct About: Codable, Sendable {
+    var session: String?
+    var rest: String?
+    var set: String?
+    var exercise: String?
+    var lastSet: Date?
+    var reveal: Int?
 }
 
 /// Persist this snapshot locally after every event, including silent transitions.
@@ -163,6 +183,13 @@ public struct DirectorState: Codable, Sendable {
     var chatter: ChatterState?
     /// TASK-035: care clips spent in the workout followed (`ChatterRules.careCap`; optional, as `chatter`).
     var careVoices: Int?
+    /// VOICE-003: reveal lines issued so far (a queued reveal line is stale once a newer one was issued).
+    var reveals: Int?
+    /// VOICE-003: this visit to the pack flow (`RevealRule`).
+    var visit: RevealVisit?
+    /// VOICE-003: the clips issued and not over yet (playing, or waiting in the host's queue), so a line asked for
+    /// next is planned after them, and one made stale by a switch (the next exercise, a skipped rest) stops counting.
+    var planned: [PlannedClip]?
     /// Start with empty decks and no active workout.
     public init() {}
     /// Last issued foreground priority, cleared on dismissal, logging or completion.

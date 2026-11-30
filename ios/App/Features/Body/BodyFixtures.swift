@@ -8,7 +8,8 @@ import SwiftUI
 
 /// DEBUG screen fixtures of the body / settings / low-sleep group (ShellRoot honours `-ui-fixture body.<state>`,
 /// `settings.<state>` and `sleep.<state>` under `#if DEBUG`). Overrides: `-ui-fixture-coach <id>`,
-/// `-ui-fixture-female`, `-ui-fixture-device WxHxTop` (lay out at another phone's size, scaled to fit).
+/// `-ui-fixture-female`, `-ui-fixture-picture <n>` (the state's n-th picture, 0 = the first; `BodyArt.pictures`),
+/// `-ui-fixture-device WxHxTop` (lay out at another phone's size, scaled to fit).
 ///
 /// - `body.default` = `b5_body_settings.html` left phone; `body.<mood>` (fresh, praise, asleep, stone, upperOff,
 ///   vacation), `body.turned` (TURN pressed), `body.nogoal` (no weekly cardio goal) are designed from it;
@@ -29,6 +30,7 @@ enum BodyGroupFixture {
     }
     static var coach: String { argument("-ui-fixture-coach") ?? "mack" }
     static var female: Bool { ProcessInfo.processInfo.arguments.contains("-ui-fixture-female") }
+    static var picture: Int { argument("-ui-fixture-picture").flatMap(Int.init) ?? 0 }
 
     static func view(arguments: [String]) -> AnyView? {
         guard let i = arguments.firstIndex(of: "-ui-fixture"), arguments.indices.contains(i + 1) else { return nil }
@@ -126,7 +128,7 @@ private struct BodyFixture: View {
                 .init(id: "squat", label: copy.text("BEST SQUAT"), value: "265", unit: "lb", gold: true),
                 .init(id: "bench", label: copy.text("BEST BENCH"), value: "185", unit: "lb", gold: true),
                 .init(id: "deadlift", label: copy.text("BEST DEADLIFT"), value: "315", unit: "lb", gold: true),
-            ])
+            ], picture: BodyGroupFixture.picture)
         BodySurface(model: model, turned: $turned)
             .onAppear { turned = turnedStart }
             .loggerPaperSheet(isPresented: weightSheet != nil, onDismiss: {}) {

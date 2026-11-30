@@ -8,39 +8,6 @@ import SwiftUI
 
 private func courtesyCopy(_ locale: Locale) -> TrainingCopy { TrainingCopy(locale: locale) }
 
-// MARK: - B · the rating ask
-
-/// "Rate BARKBELL" / "Not now": the coach in the proud pose, one line, two keys. Nothing is offered in return
-/// (App Store rule). A tap on the veil counts as "Not now".
-struct CourtesyRatingAsk: View {
-    let coachID: String
-    let rate: () -> Void
-    let notNow: () -> Void
-    @Environment(\.locale) private var locale
-
-    var body: some View {
-        let copy = courtesyCopy(locale)
-        BBCoachInterrupt(
-            style: .speech, line: copy.text("courtesy.rate.line"),
-            placement: BBInterruptPlacement(edge: .bottomTrailing, angle: 0),
-            portraitFace: TrainingArt.headBounds(coachID, "proud"), onDismiss: notNow
-        ) {
-            TrainingArt.coach(coachID, "proud").scaledToFit()
-        } actions: {
-            BBCareKeys(note: nil) {
-                Button(action: rate) { Text(verbatim: copy.text("courtesy.rate.yes")) }
-                    .buttonStyle(BBActionButtonStyle(arrow: nil))
-                    .accessibilityIdentifier("courtesy.rate.yes")
-            } secondary: {
-                Button(action: notNow) { Text(verbatim: copy.text("courtesy.rate.no")) }
-                    .buttonStyle(BBButtonStyle(ghost: .init(height: 48, fontSize: 17))).bbKeySound(.back)
-                    .accessibilityIdentifier("courtesy.rate.no")
-            }
-        }
-        .accessibilityIdentifier("courtesy.rating")
-    }
-}
-
 // MARK: - C · what's new
 
 /// One comic card after an update: the "NEW IN 0.2" sticker, at most three numbered lines, the coach's face in the

@@ -159,7 +159,9 @@ final class CoachAudio: NSObject, AVAudioPlayerDelegate {
          library: VoiceLibrary = .shared,
          lowerOthers: @escaping () -> Bool = { UserDefaults.standard.object(forKey: CoachAudio.lowerOthersKey) as? Bool ?? true },
          effects: (any VoiceFloor)? = nil, headphonesOnly: HeadphonesOnly = .system,
-         inBackground: (() -> Bool)? = nil, lockedVoice: (() -> Bool)? = nil, bed: (any VoiceBed)? = nil) {
+         inBackground: (() -> Bool)? = nil, lockedVoice: (() -> Bool)? = nil, bed: (any VoiceBed)? = nil,
+         clock: (() -> Date)? = nil) {
+        self.clock = clock ?? CoachAudio.uptime
         self.muted = muted
         self.bed = bed ?? WorkoutMusic.shared
         self.inBackground = inBackground ?? { UIApplication.shared.applicationState == .background }
@@ -205,6 +207,8 @@ final class CoachAudio: NSObject, AVAudioPlayerDelegate {
 
     /// `play(_:)` from its parts (the admin panel's locked-voice test plays a chosen line this way).
     func play(stem: String?, volume: Double, duck: Bool, bell: URL? = nil, started: ((Bool) -> Void)? = nil) {
+        // VOICE-003: the host's queue starts a clip only when the coach is quiet (a started line is never cut); a
+        // stop here only ends a clip of the coach picker's audition or the admin page.
         stop()
         leadIn = 0
         let heard = HeardOnce(started)
@@ -229,6 +233,12 @@ final class CoachAudio: NSObject, AVAudioPlayerDelegate {
         claimed = true
         let leadIn = effects.voiceClaim()
         self.leadIn = leadIn
+        // VOICE-003 watchdog: a clip asked for that never starts (an activation that hangs) gives the coach back.
+        let deadline = leadIn + Self.bellWait + Self.startAllowance
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(deadline))
+            if let self, request == self.generation, self.claimed, self.player == nil { self.stop() }
+        }
         transition = Task {
             // Every way out that did not sound tells `started` false (a second call is ignored).
             defer { heard(false) }
@@ -266,7 +276,16 @@ final class CoachAudio: NSObject, AVAudioPlayerDelegate {
                 let started = await route.start(voice)
                 guard request == generation else { voice.stop(); return }
                 lastOutcome = started ? "playing: " + url.lastPathComponent : "not played: the player did not start"
-                if started { heard(true) } else { stop() }
+                if started {
+                    heard(true)
+                    // VOICE-003 watchdog: the "finished" report may never come (a lost callback): the clip is
+                    // over after its own length, so the coach is never left "speaking" for good.
+                    let limit = voice.duration + Self.watchdogMargin
+                    Task { @MainActor [weak self] in
+                        try? await Task.sleep(for: .seconds(limit))
+                        if let self, self.player === voice { self.stop() }
+                    }
+                } else { stop() }
             } catch {
                 lastOutcome = "not played: the audio session refused (\(error.localizedDescription))"
                 stop()
@@ -276,6 +295,9 @@ final class CoachAudio: NSObject, AVAudioPlayerDelegate {
 
     /// TASK-034: the longest the clip waits for the bell before it.
     static let bellWait: TimeInterval = 2.5
+    /// VOICE-003: the soft exit of the user's own stops (leaving the workout's flow, ending or discarding the
+    /// workout, voice off, mute): the line fades out over this long instead of stopping dead.
+    static let exitFade: TimeInterval = 0.5
 
     private func observeInterruptions() {
         guard background == nil, interruption == nil, routeChange == nil else { return }
@@ -308,7 +330,28 @@ final class CoachAudio: NSObject, AVAudioPlayerDelegate {
 
     func waitForTransition() async { await transition?.value }
 
-    func stop() {
+    /// Stops the clip at once and gives the session back: the clip's own end, a call or another interruption, the
+    /// app leaving the foreground without the workout session, "Headphones only" losing the headphones.
+    func stop() { stop(fading: 0) }
+
+    /// VOICE-003: the user's own stop: the line fades out over `exitFade`, then stops and the session is given back
+    /// (a clip asked for after it waits for that). The player cannot take a low-pass filter (`AVAudioPlayer`): the
+    /// fade alone is the soft exit.
+    func softStop() { stop(fading: Self.exitFade) }
+
+    /// When the last clip ended (the host's breather counts from here), on `clock`.
+    private(set) var quietAt: Date?
+    /// The clock the host's queue keeps its breathers on: the monotonic clock (`uptime`, never jumps with the wall
+    /// clock); tests pass their own.
+    let clock: () -> Date
+    /// VOICE-003: the clip's length plus this, and the coach is free again even without the player's report.
+    static let watchdogMargin: TimeInterval = 1
+    /// How long a clip asked for may take to start (beyond its lead-in and bell) before it is given up.
+    static let startAllowance: TimeInterval = 3
+    /// The monotonic clock as a date (never jumps with the wall clock): the host's queue keeps its breathers on it.
+    static func uptime() -> Date { Date(timeIntervalSinceReferenceDate: ProcessInfo.processInfo.systemUptime) }
+
+    private func stop(fading: TimeInterval) {
         generation &+= 1
         for observer in [interruption, background, routeChange].compactMap({ $0 }) {
             NotificationCenter.default.removeObserver(observer)
@@ -316,8 +359,10 @@ final class CoachAudio: NSObject, AVAudioPlayerDelegate {
         interruption = nil
         background = nil
         routeChange = nil
-        player?.stop()
+        let sounding = player
         player = nil
+        let fade = fading > 0 && sessionActive && sounding?.isPlaying == true ? fading : 0
+        if fade > 0 { sounding?.setVolume(0, fadeDuration: fade) } else { sounding?.stop() }
         bellPlayer?.stop()
         bellPlayer = nil
         if bedTold {
@@ -327,34 +372,21 @@ final class CoachAudio: NSObject, AVAudioPlayerDelegate {
         let claim = claimed, held = holding
         claimed = false
         holding = false
+        if claim { quietAt = clock().addingTimeInterval(fade) }
         if sessionActive {
             sessionActive = false
             let previous = transition, effects = effects
             transition = Task {
                 await previous?.value
+                if fade > 0 {
+                    try? await Task.sleep(for: .seconds(fade))
+                    sounding?.stop()
+                }
                 await route.release()
                 if claim { effects.voiceDone(started: held) }
             }
         } else if claim {
             effects.voiceDone(started: held)
-        }
-    }
-
-    /// TASK-033 step 3: a set was logged while set talk plays. The clip fades out over `seconds` and gives the sound
-    /// effects their turn at once (so the clink asked for right after is heard); the player stops and the session is
-    /// given back when the fade is over. Nothing playing: the same as `stop()`.
-    func fadeOut(over seconds: TimeInterval = 0.12) {
-        if claimed {
-            claimed = false
-            effects.voiceDone(started: holding)
-            holding = false
-        }
-        guard let voice = player, voice.isPlaying, seconds > 0 else { stop(); return }
-        generation &+= 1
-        voice.setVolume(0, fadeDuration: seconds)
-        Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .seconds(seconds))
-            if let self, self.player === voice { self.stop() }
         }
     }
 

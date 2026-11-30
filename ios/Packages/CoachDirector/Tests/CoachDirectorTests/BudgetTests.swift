@@ -117,7 +117,8 @@ final class BudgetTests: XCTestCase {
         _ = d.handle(.nextSetStarted)
         XCTAssertNil(d.handle(.inputChanged(editing: false)))
         _ = d.handle(.setLogged(logged()))
-        XCTAssertEqual(d.handle(.exercisePreview(exercise))?.form,.banterBox)
+        // VOICE-003: an exercise already started gets no first line.
+        XCTAssertNil(d.handle(.exercisePreview(exercise)))
         _ = d.handle(.dismissed)
         XCTAssertEqual(d.handle(.unwellExit)?.line.scenario,.unwell)
     }

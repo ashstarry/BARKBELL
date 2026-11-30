@@ -212,7 +212,8 @@ import UIKit
             guard let self, !Task.isCancelled else { return }
             self.pending[id] = nil
             // The world may have changed meanwhile: the switch, a call, the coach (who cancels pending sounds).
-            guard !self.silent, self.enabled(), !self.headphonesOnly.silencesNow, !self.gate.blocked, self.holds == 0
+            guard !self.silent, self.enabled(), !self.headphonesOnly.silencesNow, !self.gate.blocked,
+                  self.holds == 0 || sound.overCoach
             else { return }
             self.begin(sound, url: url)
         }
@@ -318,7 +319,7 @@ import UIKit
         if !enabled() { return .switchedOff }
         if headphonesOnly.silencesNow { return .phoneSpeaker }
         if gate.blocked { return .call }
-        if claims > 0 || holds > 0 { return .coachSpeaking }
+        if (claims > 0 || holds > 0) && !sound.overCoach { return .coachSpeaking }
         if !foreground() { return .background }
         if unreadable.contains(sound) || files(sound) == nil { return .missingFile }
         let length = length(sound)

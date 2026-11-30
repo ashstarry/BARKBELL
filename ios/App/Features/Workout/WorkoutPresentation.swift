@@ -527,9 +527,9 @@ struct LoggerCoachLine: View {
   }
 }
 
-/// CHILL overtime (`.chillbar`, `b6_week_chill.html`): the coach's face and a care balloon floating 12 pt under the
-/// status bar across the workout header — no veil. Tapping it starts the next set. Place it over the whole logger,
-/// aligned to the top of the safe area, 10 pt from each side.
+/// CHILL overtime (`.chillbar`, `b6_week_chill.html`): the coach's face and a care balloon — no veil. Tapping it starts
+/// the next set. VOICE-003 (2026-11-30): it sits in the coach's row under the logger's header (it used to float across
+/// the header and covered its keys while the line was spoken).
 struct LoggerChillBanner: View {
   let nextSet: () -> Void
   @Environment(CoachSession.self) private var coach

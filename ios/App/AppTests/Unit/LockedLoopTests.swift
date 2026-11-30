@@ -142,10 +142,13 @@ import XCTest
 
     /// A coach in a workout with the screen locked (the session held), and a rest of `seconds` from now.
     private func lockedRest(_ time: Clock, seconds: TimeInterval = 30, voice: Bool = true, window: TimeInterval? = nil)
-        -> (RestSession, CoachSession, Date) {
+        async -> (RestSession, CoachSession, Date) {
+        // VOICE-003: each clip reports its end (a started line always finishes, so the opener must end before the
+        // rest's call can come); the host's breathers run on the test's clock.
+        session.autoFinish = true
         let audio = CoachAudio(muted: true, session: session, gate: gate, library: library, lowerOthers: { true },
                                headphonesOnly: HeadphonesOnly(switchOn: { false }, phoneSpeaker: { false }),
-                               inBackground: { true }, lockedVoice: { true })
+                               inBackground: { true }, lockedVoice: { true }, clock: { time.now })
         let voices = VoicePackManager(index: nil, library: library, source: LocalVoicePackSource(roots: []), enabled: false)
         let coach = CoachSession(clock: { time.now }, seed: 5, persist: false, automaticDismissal: false,
                                  audio: audio, voices: voices)
@@ -156,6 +159,10 @@ import XCTest
         profile.voiceEnabled = voice
         coach.configure(profile)
         coach.send(.workoutStarted(id: "w-\(UUID().uuidString)"))
+        // The opener plays to its end (the fake reports it) before the rest begins.
+        await audio.waitForTransition()
+        for _ in 0..<200 where audio.busy { try? await Task.sleep(for: .milliseconds(10)) }
+        await audio.waitForTransition()
         coach.endPresentation()
         let rest = RestSession(coach: coach)
         rest.configure(profile)
@@ -183,7 +190,7 @@ import XCTest
 
     func testLockedRestEndTheCoachCallsItAndTheNoticeGoesQuiet() async throws {
         let time = Clock()
-        let (rest, _, deadline) = lockedRest(time)
+        let (rest, _, deadline) = await lockedRest(time)
         let opener = session.requests.count
         var reports: [String] = []
         rest.lockedReport = { _, line in reports.append(line) }
@@ -205,7 +212,7 @@ import XCTest
     /// The change to red has its own notice with sound: the same hand-over (item 4 of the task).
     func testLockedChangeToRedTheCoachTakesTheOvertimeNoticesPlace() async throws {
         let time = Clock()
-        let (rest, _, end) = lockedRest(time, window: 40)
+        let (rest, _, end) = await lockedRest(time, window: 40)
         defer { rest.finish() }
         var reports: [(RestSession.LockedMoment, String)] = []
         rest.lockedReport = { reports.append(($0, $1)) }
@@ -226,7 +233,7 @@ import XCTest
 
     func testLockedRestEndTheCoachNotHeardTheNoticeRingsAtOnce() async throws {
         let time = Clock()
-        let (rest, _, deadline) = lockedRest(time)
+        let (rest, _, deadline) = await lockedRest(time)
         defer { rest.finish() }
         notices.moment = deadline
         session.failActivation = true
@@ -240,7 +247,7 @@ import XCTest
 
     func testVoiceNotAllowedNothingIsMovedAndTheCoachStaysWordsOnly() async throws {
         let time = Clock()
-        let (rest, _, deadline) = lockedRest(time)
+        let (rest, _, deadline) = await lockedRest(time)
         let opener = session.requests.count
         var reports: [String] = []
         rest.lockedReport = { _, line in reports.append(line) }
@@ -257,7 +264,7 @@ import XCTest
 
     func testOnScreenRestEndIsAsBefore() async throws {
         let time = Clock()
-        let (rest, _, deadline) = lockedRest(time)
+        let (rest, _, deadline) = await lockedRest(time)
         defer { rest.finish() }
         for offset in [-2.4, -1.4, 0.02] { at(time, rest, deadline.addingTimeInterval(offset), onScreen: true) }
         try await Task.sleep(for: .milliseconds(100))
@@ -266,7 +273,7 @@ import XCTest
 
     func testTheLoopStoppingPutsAMovedNoticeBackOnItsMoment() async throws {
         let time = Clock()
-        let (rest, _, deadline) = lockedRest(time)
+        let (rest, _, deadline) = await lockedRest(time)
         defer { rest.finish() }
         notices.moment = deadline
         at(time, rest, deadline.addingTimeInterval(-2.4))
@@ -279,7 +286,7 @@ import XCTest
 
     func testLoopFollowsTheSessionAndDrivesTheRestWithTheScreenLocked() async throws {
         let time = Clock()
-        let (rest, coach, deadline) = lockedRest(time)
+        let (rest, coach, deadline) = await lockedRest(time)
         defer { rest.finish() }
         notices.moment = deadline
         var active = false, held = true

@@ -50,3 +50,16 @@ func logged(pr: Bool = false) -> LoggedSet {
     set.personalRecord = pr
     return set
 }
+
+/// VOICE-003: an exercise's first line comes once the user has settled on it and the coach's beat since its last line
+/// has passed: show the exercise, then let time pass second by second (the host asks the director with no event) until
+/// the line comes, or `within` seconds.
+func settledOpener(_ d: inout Director, _ t: Timebox, _ e: Exercise, within: Double = 30) -> CoachMoment? {
+    if let m = d.handle(.exercisePreview(e)) { return m }
+    let end = t.seconds + within
+    while t.seconds < end {
+        t.seconds += 1
+        if let m = d.handle([]) { return m }
+    }
+    return nil
+}

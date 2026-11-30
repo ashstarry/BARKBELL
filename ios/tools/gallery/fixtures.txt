@@ -70,7 +70,6 @@ courtesy.milestoneFirstWorkout
 courtesy.milestoneRecord
 courtesy.milestoneThreeStar
 courtesy.milestoneYear
-courtesy.rating
 courtesy.shareSheet
 courtesy.shareSquare
 courtesy.shareStory
@@ -182,6 +181,12 @@ onboarding.venueReplan
 onboarding.week
 onboarding.weekSix
 onboarding.weekThree
+packs.guideA
+packs.guideAKey
+packs.guideB
+packs.guideC
+packs.guideD
+packs.guideOff
 packs.lootNone
 packs.lootPair
 packs.lootSingle
@@ -233,6 +238,7 @@ settings.reminders
 settings.remindersAsk
 settings.remindersBlocked
 settings.remindersOff
+settings.remindersTime
 settings.roxie
 settings.sound
 settings.soundHeadphones

@@ -20,6 +20,7 @@ import SwiftUI
 ///   `remindersAsk`, `data`, `delete`, `health`, `healthOn`, `about`, `credits`: one detail page each.
 /// - `soundHeadphones`, `trainingAwake` (TASK-023): Sound with "Headphones only" on, Training with "Keep screen on
 ///   while training" on.
+/// - `remindersTime` (b26): Reminders with the "When do I call?" paper open.
 ///
 /// SEAM: the content is fixed (statuses, permission, Health state); `settings.real` shows the real page over the
 /// sample gym.
@@ -30,7 +31,9 @@ enum SettingsFixtures {
                          // TASK-017
                          "aboutLinks", "watch", "watchAvailable", "watchInstalled", "watchConnected", "trainingDays", "trainingLbPlates",
                          // TASK-023: the two switches on
-                         "soundHeadphones", "trainingAwake"]
+                         "soundHeadphones", "trainingAwake",
+                         // b26: the reminder time's "When do I call?" paper over Reminders
+                         "remindersTime"]
 
     static func view(_ state: String) -> AnyView? {
         guard states.contains(state) else { return nil }
@@ -128,6 +131,7 @@ enum SettingsFixtures {
         @State private var plates: [Double] = [20, 15, 10, 5, 2.5, 1.25]
         @State private var moveMissed = true
         @State private var reminders = true
+        @State private var reminderMinute = 1050
         @State private var sleep = false
         @State private var write = false
         @State private var ready = false
@@ -158,10 +162,14 @@ enum SettingsFixtures {
                                   days: [1, 3, 5], setDays: { days in
                                       if days.count != 3 { throw TrainingDaysRefusal.differentCount(current: 3) }
                                   }, daysDraft: state == "trainingDays" ? [1, 3] : nil)
-                case "reminders", "remindersOff", "remindersBlocked", "remindersAsk":
+                case "reminders", "remindersOff", "remindersBlocked", "remindersAsk", "remindersTime":
                     RemindersPanel(permission: state == "remindersBlocked" ? .denied : state == "remindersAsk" ? .notAsked : .allowed,
                                    enabled: $reminders,
-                                   timeLine: RemindersPanel.line(ReminderTime(minute: 1050, learned: true), copy: copy, locale: locale))
+                                   timeLine: RemindersPanel.line(ReminderTime(minute: reminderMinute, learned: true,
+                                                                              chosen: reminderMinute != 1050),
+                                                                 copy: copy, locale: locale),
+                                   minute: reminderMinute, pickTime: { reminderMinute = $0 },
+                                   timeSheetOpen: state == "remindersTime")
                 case "data": DataPanel(healthStatus: HealthPanel.statusText(.connected, copy: copy), openImport: {})
                 case "delete": NavigationStack { DeletePanel(delete: {}) }
                 case "health", "healthOn":

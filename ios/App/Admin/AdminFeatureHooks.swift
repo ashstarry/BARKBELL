@@ -10,7 +10,7 @@ import Foundation
     init(queue: CourtesyQueue) { self.queue = queue }
 
     private var moments: [(name: String, moment: CourtesyMoment)] {
-        [("rating", .rating), ("whatsNew", .whatsNew(version: queue?.version ?? "0.1"))]
+        [("whatsNew", .whatsNew(version: queue?.version ?? "0.1"))]
             + CourtesyMilestone.allCases.map { ("milestone." + $0.rawValue, .milestone($0)) }
             + CourtesyHint.allCases.map { ("hint." + $0.rawValue, .hint($0)) }
             // TASK-014 Part C: the icon-unlock moment for every earned icon (it also clears that icon's "new" sticker).

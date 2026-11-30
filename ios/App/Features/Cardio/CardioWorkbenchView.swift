@@ -411,7 +411,14 @@ struct CardioWorkbenchView: View {
   }
   private func announce() {
     if let id = Self.artID(kind), let move = store.catalogue[id] {
-      coach.send(.exercisePreview(CoachSession.exercise(move)))
+      var exercise = CoachSession.exercise(move)
+      // VOICE-003: Tabata and EMOM open with the interval group's lines (recorded), never a strength group's; the
+      // catalogue move behind their art says nothing about the timing.
+      if timed {
+        exercise = Exercise(key: kind == "tabata" ? "tabata" : exercise.key, group: .interval, en: exercise.en,
+                            es: exercise.es, cue: nil)
+      }
+      coach.send(.exercisePreview(exercise))
     }
   }
   private func choose(_ key: String) {
