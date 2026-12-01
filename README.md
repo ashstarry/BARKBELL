@@ -10,6 +10,7 @@
 </p>
 
 <p align="center">
+  <a href="https://apps.apple.com/app/id6840544844">Download free on the App Store</a> ·
   <a href="https://barkbell.fun/">Website</a> · <a href="https://barkbell.fun/privacy.html">Privacy</a> ·
   <a href="https://barkbell.fun/terms.html">Terms</a> · <a href="https://barkbell.fun/support.html">Support</a>
 </p>
