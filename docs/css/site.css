@@ -463,6 +463,10 @@ footer nav a{font:700 1em Barlow;letter-spacing:.1em;text-transform:uppercase;co
 footer nav a:hover{color:var(--lime)}
 footer p{color:var(--mute);margin-bottom:8px}
 footer p a{color:var(--sage)}
+footer .directory-links{display:flex;align-items:center;flex-wrap:wrap;gap:8px 18px;margin-top:16px}
+footer .directory-links a{color:var(--mute);font-size:.95em}
+footer .directory-links a:hover,footer .directory-links a:focus-visible{color:var(--lime)}
+footer .directory-links img{display:block;width:116px;height:34px}
 
 /* click on empty page: a sound word */
 .pow{position:fixed;z-index:50;pointer-events:none;width:120px;height:74px;margin:-37px 0 0 -60px;display:grid;place-items:center;font:400 27px/1 Bangers;color:var(--ink);letter-spacing:.04em;animation:powA .7s var(--spring) both}
