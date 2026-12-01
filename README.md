@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://ashstarry.github.io/BARKBELL/">Website</a> · <a href="https://ashstarry.github.io/BARKBELL/privacy.html">Privacy</a> ·
-  <a href="https://ashstarry.github.io/BARKBELL/terms.html">Terms</a> · <a href="https://ashstarry.github.io/BARKBELL/support.html">Support</a>
+  <a href="https://barkbell.fun/">Website</a> · <a href="https://barkbell.fun/privacy.html">Privacy</a> ·
+  <a href="https://barkbell.fun/terms.html">Terms</a> · <a href="https://barkbell.fun/support.html">Support</a>
 </p>
 
 <p align="center">
