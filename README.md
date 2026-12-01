@@ -45,17 +45,21 @@ difference. That is also why BARKBELL's code is AGPL-3.0, and the app's About pa
 The app's source code (`ios/`): SwiftUI, SwiftData, HealthKit, WidgetKit, ActivityKit and a watchOS app, iOS 17 or
 later.
 
+## Artwork: free to use with credit
+All of BARKBELL's pictures are in this repository (the asset catalogs under `ios/`) and may be used by anyone, for
+anything, under **CC BY 4.0**: just credit "Art from BARKBELL (https://github.com/ashstarry/BARKBELL), CC BY 4.0". Details: `ASSETS-LICENSE.md`.
+
 ## What is not in it
-BARKBELL's artwork, the coaches' lines and voices, the cards' text, the sound effects and the music are original
-works and are **not** open source: they are not in this repository and may not be reused. Without them the project
-builds, but the coaches have nothing to say and the screens have no pictures. Signing settings and keys are local
-files that are never committed.
+The coaches' lines and voices, the cards' text, the sound effects and the music are not in this repository and are
+not licensed. Without them the project builds, but the coaches have nothing to say. Signing settings and keys are
+local files that are never committed.
 
 ## Licence
 The code is licensed under the GNU Affero General Public License, version 3 only (`LICENSE`). Third-party notices:
 `ios/App/Resources/Notices/NOTICES.md`. The fonts in `ios/App/Resources/Fonts` keep their own licences (see the
-`Licenses` folder there). The name BARKBELL, the characters Mack, Roxie, Rocco and Vera, and all art, copy, voice,
-sound and music (including the pictures in this README) are © their owner, all rights reserved.
+`Licenses` folder there). The pictures are CC BY 4.0 (`ASSETS-LICENSE.md`). The coaches' lines and voices, the
+cards' text, the sound effects and the music are © their owner, all rights reserved, and the name BARKBELL is not
+licensed as a brand.
 
 ## Building
 Xcode 16 or later and [XcodeGen](https://github.com/yonaskolb/XcodeGen): copy `ios/Local.xcconfig.example` to
