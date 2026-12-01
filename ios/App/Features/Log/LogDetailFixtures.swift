@@ -17,6 +17,14 @@ struct LogDetailFixture: View {
         case cardio = "detail.cardio"
         /// The delete confirmation, for a workout the watch saved to Apple Health (the extra line).
         case delete = "detail.delete"
+        /// b29 S5: pull-ups first — BW, BW+10, a BW+15 record, a missed BW+15 — with the day's body weight.
+        case bodyweight = "detail.bodyweight"
+        /// b34 H1c: the same workout with bench and rows done as a superset (3 rounds): chain, A1 / A2, rounds tag.
+        case superset = "detail.superset"
+        /// b34 H2b: the rows' third set (135 × 10) with two logged drops, 115 × 8 and 95 × 8.
+        case drops = "detail.drops"
+        /// b34: the H2b workout in edit mode (drop keys, the remove key, "Add a drop").
+        case dropsEdit = "detail.drops.edit"
     }
     let state: State
 
@@ -34,7 +42,7 @@ struct LogDetailFixture: View {
             row(95, 10, warm: true, at: 4), row(185, 8, at: 8), row(195, 8, pr: true, rpe: 9, at: 12),
             row(195, 5, failed: true, at: 16),
         ], timed: false)
-        let rows = WorkoutDraft.Move(id: UUID(), exerciseID: "0027", note: "", rows: [
+        var rows = WorkoutDraft.Move(id: UUID(), exerciseID: "0027", note: "", rows: [
             row(135, 10, at: 22), row(135, 10, rpe: 8, at: 26), row(135, 10, plan: true, at: 30),
         ], timed: false)
         let curl = WorkoutDraft.Move(id: UUID(), exerciseID: "0294", note: "", rows: [
@@ -44,7 +52,25 @@ struct LogDetailFixture: View {
                                        distanceMeters: 1_770, speedKPH: 5.3, inclinePercent: 12, resistance: nil)
         let bike = WorkoutDraft.Cardio(id: UUID(), kind: "bike", exerciseID: nil, durationSeconds: 8 * 60 + 30,
                                        distanceMeters: nil, speedKPH: nil, inclinePercent: nil, resistance: 7)
+        let pullUp = WorkoutDraft.Move(id: UUID(), exerciseID: "0652", note: "", rows: [
+            row(0, 10, warm: true, at: 4), row(10, 8, at: 8), row(15, 8, pr: true, at: 12), row(15, 5, failed: true, at: 16),
+        ], timed: false, bodyweight: true, assistsByDefault: false, bodyKg: Mass(168.4, unit: .lb).kilograms,
+           countsBodyweight: true)
         switch state {
+        case .superset:
+            var a = bench, b = rows
+            a.supersetGroup = "sg-0-1"
+            b.supersetGroup = "sg-0-1"
+            return WorkoutDraft(id: UUID(), name: "Upper A: Bench & Rows", startedAt: start, length: 52 * 60,
+                                moves: [a, b, curl], cardio: [], isImported: false)
+        case .drops, .dropsEdit:
+            rows.rows[2].drops = [SetDrop(kg: Mass(115, unit: .lb).kilograms, reps: 8, done: true),
+                                  SetDrop(kg: Mass(95, unit: .lb).kilograms, reps: 8, done: true)]
+            return WorkoutDraft(id: UUID(), name: "Upper A: Bench & Rows", startedAt: start, length: 52 * 60,
+                                moves: [bench, rows, curl], cardio: [], isImported: false)
+        case .bodyweight:
+            return WorkoutDraft(id: UUID(), name: "Upper A: Bench & Rows", startedAt: start, length: 52 * 60,
+                                moves: [pullUp, rows, curl], cardio: [], isImported: false)
         case .cardio:
             return WorkoutDraft(id: UUID(), name: "Lower A: Squat & Thrust", startedAt: start, length: 64 * 60,
                                 moves: [curl], cardio: [walk, bike], isImported: false)
@@ -55,7 +81,7 @@ struct LogDetailFixture: View {
     }
 
     var body: some View {
-        LogWorkoutDetailView(original: Self.draft(state), editing: state == .edit, asking: state == .delete,
+        LogWorkoutDetailView(original: Self.draft(state), editing: state == .edit || state == .dropsEdit, asking: state == .delete,
                              health: state == .delete ? .watch : .phone, unitOverride: .lb, distanceUnit: "mi",
                              actions: LogDetailActions())
             .accessibilityIdentifier("fixture.log." + state.rawValue)

@@ -20,7 +20,7 @@ import XCTest
         }
     }
 
-    private func render(_ state: LockState, size: DynamicTypeSize, dim: Bool, name: String) throws -> CGSize {
+    private func render(_ state: LockState, size: DynamicTypeSize, dim: Bool, name: String, to folder: URL = out) throws -> CGSize {
         let card = LockLoggerCard(workoutID: UUID(), state: state)
             .frame(width: 373)
             .fixedSize(horizontal: false, vertical: true)
@@ -32,7 +32,7 @@ import XCTest
         let renderer = ImageRenderer(content: card)
         renderer.scale = 3
         let image = try XCTUnwrap(renderer.cgImage, name)
-        let file = Self.out.appendingPathComponent(name + ".png")
+        let file = folder.appendingPathComponent(name + ".png")
         try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         let dest = try XCTUnwrap(CGImageDestinationCreateWithURL(file as CFURL, "public.png" as CFString, 1, nil))
         CGImageDestinationAddImage(dest, image, nil)
@@ -61,5 +61,24 @@ import XCTest
             _ = try render(s, size: .large, dim: false, name: "default/\(lang)_\(coach)_\(tier)_over")
         }
         XCTAssertGreaterThan(count, 60)
+    }
+
+    /// b34: the superset and drop cards as the mock-up's tiles (`ui-screens-v2/b34_superset_dropset_v4/L*.png`), into
+    /// `ui-screens-v2/b35_superset_dropset_app/` for the side-by-side comparison.
+    func testRenderSupersetAndDropCards() throws {
+        // ios/App/AppTests/Unit/ → the repository.
+        let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("ui-screens-v2/b35_superset_dropset_app")
+        let tiles: [(String, LockLoggerFixture.State)] = [
+            ("L1", .supersetA1), ("L2", .supersetA2), ("L3", .roundRest), ("L4c", .dropOffer), ("L5", .drop),
+        ]
+        for (id, state) in tiles {
+            let s = LockLoggerFixture.make(state, coach: "mack", language: "en", tier: "drill", now: Date())
+            let box = try render(s, size: .large, dim: false, name: id, to: folder)
+            XCTAssertLessThanOrEqual(box.height, 160, id)
+            let es = LockLoggerFixture.make(state, coach: "vera", language: "es", tier: "chill", now: Date())
+            _ = try render(es, size: .large, dim: false, name: id + "-es", to: folder)
+        }
     }
 }

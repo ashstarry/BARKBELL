@@ -11,20 +11,25 @@ struct LoggerDraft {
   var load = ""
   var reps = ""
   var rpe = ""
+  /// b29, body-weight moves: the load is assistance (BW−) rather than added (BW+). The sheet's +/− key flips it.
+  var assist = false
   init() {}
   init(_ row: TrainingSetView, unit: MassUnit, locale: Locale) {
     rowID = row.id
     let n = Mass.kilograms(row.kg).value(in: unit)
     load = TrainingNumber.format(n, grouping: false)
     reps = String(row.reps)
+    assist = row.assist
   }
-  func numbers(unit: MassUnit, locale: Locale) -> (kg: Double, reps: Int, rpe: Double?)? {
+  /// `bodyweight`: an empty load means body weight alone (0).
+  func numbers(unit: MassUnit, locale: Locale, bodyweight: Bool = false) -> (kg: Double, reps: Int, rpe: Double?)? {
     func decimal(_ value: String) -> Double? {
       Double(
         value.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(
           of: ",", with: TrainingNumber.decimalKey))
     }
-    guard let load = decimal(load), load.isFinite, load >= 0, let reps = Int(reps), reps >= 0,
+    let typed = bodyweight && load.trimmingCharacters(in: .whitespaces).isEmpty ? "0" : load
+    guard let load = decimal(typed), load.isFinite, load >= 0, let reps = Int(reps), reps >= 0,
       rpe.isEmpty || decimal(rpe).map({ (1...10).contains($0) }) == true
     else { return nil }
     return (Mass(load, unit: unit).kilograms, reps, decimal(rpe))
@@ -37,9 +42,13 @@ struct LoggerNumberSheet: View {
   let failed: Bool
   let unit: MassUnit
   let timed: Bool
+  /// b29: a body-weight move: the weight row reads ADDED / ASSIST with a +/− key before it (mock-up S4, S4b).
+  var bodyweight = false
   /// TASK-022: the past-workout editor's own title and key (string keys); nil keeps the logger's.
   var title: String? = nil
   var action: String? = nil
+  /// b34 (O4): the drop's "AFTER 100 × 8" beside the title.
+  var note: String? = nil
   let cancel: () -> Void
   let save: () -> Void
   @Environment(\.locale) private var locale
@@ -47,7 +56,7 @@ struct LoggerNumberSheet: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 10) {
-        LoggerSheetHeader(title: title ?? (failed ? "Missed a set" : "Log this set"), cancel: cancel)
+        LoggerSheetHeader(title: title ?? (failed ? "Missed a set" : "Log this set"), cancel: cancel, note: note)
         if failed {
           Text(
             verbatim: WorkoutCopy.text(
@@ -56,16 +65,33 @@ struct LoggerNumberSheet: View {
           ).font(BBFont.body)
         }
         ForEach(LoggerEditField.allCases.filter { !timed || $0 != .weight }, id: \.self) { field in
+          let weightWord = bodyweight ? (draft.assist ? "logger.load.assist" : "logger.load.added") : "Weight"
           let label =
             field == .weight
-            ? WorkoutCopy.text("Weight", locale) + " (" + unit.rawValue + ")"
+            ? WorkoutCopy.text(weightWord, locale) + " (" + unit.rawValue + ")"
             : WorkoutCopy.text(
               field == .rpe ? "RPE (optional)" : timed ? "Seconds" : "Reps", locale)
           let on = focused == field
           HStack(spacing: 10) {
+            if field == .weight && bodyweight {
+              // b29: the sign key (a number pad has no minus): lime + = added, white − = assistance.
+              Button { draft.assist.toggle(); focused = .weight } label: {
+                BBIcon(draft.assist ? .minus : .plus, size: 16, stroke: 3.6).foregroundStyle(BBColor.ink)
+                  .frame(width: 34, height: 34)
+                  .bbBox(10, fill: draft.assist ? .white : BBColor.lime, border: BBColor.ink, width: 2.5,
+                         shadow: CGSize(width: 2, height: 3), shadowColor: .black)
+                  .rotationEffect(.degrees(-4))
+              }
+              .buttonStyle(BBPressStyle())
+              .padding(.trailing, -1)
+              .accessibilityLabel(Text(verbatim: WorkoutCopy.text(draft.assist ? "logger.load.assist.a11y" : "logger.load.added.a11y", locale)))
+              .accessibilityHint(Text(verbatim: WorkoutCopy.text("logger.load.sign.hint", locale)))
+              .accessibilityIdentifier("logger.input.sign")
+            }
             // th style: Barlow 800, tracking .14em, #7B7C8A
             Text(verbatim: label).font(BBFont.face(.barlow(800), 14, relativeTo: .subheadline)).tracking(1.96)
               .textCase(.uppercase).foregroundStyle(on ? BBColor.lime : BBColor.mute)
+              .lineLimit(1).minimumScaleFactor(0.8)
             Spacer()
             // .cell / .cell.act at editing size
             TextField(
@@ -103,7 +129,7 @@ struct LoggerNumberSheet: View {
         }
         BBPrimaryButton(LocalizedStringKey(action ?? (failed ? "Mark set missed" : "Log this set")), action: save)
           .disabled(
-            draft.numbers(unit: unit, locale: locale) == nil
+            draft.numbers(unit: unit, locale: locale, bodyweight: bodyweight) == nil
               || (!failed && (Int(draft.reps) ?? 0) <= 0)
           )
           // TASK-031: logs the set (or the miss): the clink is its sound.

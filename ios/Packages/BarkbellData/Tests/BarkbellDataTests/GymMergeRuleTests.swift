@@ -378,9 +378,11 @@ final class GymMergeRuleTests: XCTestCase {
         let device = Set(BarkbellStore.localModels.map { String(describing: $0) })
         XCTAssertEqual(device, DeviceOnlyState.deviceStoreModelNames)
         XCTAssertTrue(synced.isDisjoint(with: DeviceOnlyState.deviceStoreModelNames))
-        let all = Set(Schema(versionedSchema: BarkbellSchemaV6.self).entities.map(\.name))
+        let all = Set(Schema(versionedSchema: BarkbellSchemaV8.self).entities.map(\.name))
         XCTAssertEqual(synced.union(device), all, "every model is either synced or device-only")
         XCTAssertFalse(synced.contains("BodyweightEntry"), "FIXLIST-002: body weight never syncs")
+        XCTAssertFalse(synced.contains("BodyMeasurement"), "b29: height and body fat never sync")
+        XCTAssertTrue(BarkbellStore.bodyModels.contains { $0 == BodyMeasurement.self }, "b29: kept in the body store")
         // The simulator mirrors exactly the synced tables.
         XCTAssertEqual(cloudSimulatorTables.count, synced.count)
     }

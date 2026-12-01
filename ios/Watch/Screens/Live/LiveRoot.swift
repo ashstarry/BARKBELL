@@ -163,7 +163,9 @@ struct LiveRoot: View {
     case .rest(_, let remaining, let total, let next, let pose, let asleep):
       RestPage(
         remaining: remaining, total: total, next: next, coach: state.coach, pose: pose,
-        language: language, dimmed: asleep, bpm: state.heartRate
+        language: language, dimmed: asleep, bpm: state.heartRate, kind: state.restKind,
+        offer: state.canDrop == true ? state.dropOffer : nil,
+        offerUnit: state.moves.first { $0.rows.contains { $0.id == state.dropOffer?.row } }?.unit ?? .kg
       )
       .modifier(CrownInput(crown: $crown, detent: $detent) { engine.turn($0) })
     case .go(_, let remaining, let next):

@@ -23,6 +23,8 @@ public struct WristLink: Codable, Sendable {
     _ action: Action, row: Int?, at: Date = Date(), predictionID: UUID? = nil
   ) -> Command? {
     guard let snapshot, row.map({ $0 >= 0 }) != false else { return nil }
+    // b34: an older phone cannot decode a drop action (the whole message would fail): never queue one for it.
+    if action.needsDrops && snapshot.canDrop != true { return nil }
     sequence += 1
     let command = Command(
       device: device, sequence: sequence, session: snapshot.session, revision: snapshot.revision,
@@ -96,7 +98,13 @@ public struct WristLink: Codable, Sendable {
     for command in touched {
       switch command.action {
       case .completeCardio: result.cardio = nil
-      case .select(let id): result.currentMove = id
+      case .select(let id):
+        // b34: another exercise ends a drop chain (open on-the-spot drops go) and the offer; a reset is no more.
+        if id != result.phoneCursor {
+          result.leaveDrops()
+          if result.restKind == .gap { result.restKind = nil }
+        }
+        result.currentMove = id
       case .begin where result.row?.id == command.row:
         // The set's window starts at the GO, as long as the rest's window was (the phone confirms it).
         if let end = result.restEnd, let setEnd = result.setEnd, setEnd >= end {
@@ -105,6 +113,10 @@ public struct WristLink: Codable, Sendable {
           result.setEnd = nil
         }
         result.restEnd = nil
+        // b34: the rest ended, so the drop offer and the rest's kind go with it.
+        result.dropOffer = nil
+        result.restKind = nil
+        result.straightOn = nil
       case .add(let move) where result.canAdd:
         if let i = result.moves.firstIndex(where: { $0.id == move }),
           let last = result.moves[i].rows.last,
@@ -117,7 +129,29 @@ public struct WristLink: Codable, Sendable {
           if result.row == nil { result.currentMove = move }
         }
       case .undo where result.canUndo:
-        if result.lastLoggedRow == command.row, let id = command.row {
+        // b34: a drop logged after the set is taken back first (one per undo): open again, next, no rest.
+        if result.lastLoggedRow == command.row, let (e, i) = result.locate(command.row),
+          let k = result.moves[e].rows[i].drops?.lastIndex(where: \.logged)
+        {
+          result.moves[e].rows[i].drops?[k].logged = false
+          result.dropRow = command.row
+          result.dropOffer = nil
+          result.restEnd = nil
+          result.restKind = nil
+          result.setEnd = nil
+          result.straightOn = nil
+          result.settle(cursor: result.moves[e].id)
+        } else if result.lastLoggedRow == command.row, let id = command.row {
+          // The set itself goes back: its open drops wait again (planned ones) or go (added on the spot).
+          if let (e, i) = result.locate(id) {
+            if result.dropRow == id || result.dropOffer?.row == id {
+              result.dropRow = nil
+              result.dropOffer = nil
+            }
+            result.pruneSpotDrops(e, i)
+          }
+          result.restKind = nil
+          result.straightOn = nil
           for e in result.moves.indices {
             if let i = result.moves[e].rows.firstIndex(where: { $0.id == id }) {
               result.moves[e].rows[i].status = .pending
@@ -132,39 +166,15 @@ public struct WristLink: Codable, Sendable {
             }
           }
         }
-      case .log, .miss:
-        for e in result.moves.indices {
-          if let i = result.moves[e].rows.firstIndex(where: {
-            $0.id == command.row && $0.status == .pending
-          }) {
-            switch command.action {
-            case .log(let weight, let amount):
-              result.moves[e].rows[i].weight = weight
-              result.moves[e].rows[i].amount = amount
-              result.moves[e].rows[i].status = .logged
-            default: result.moves[e].rows[i].status = .missed
-            }
-            result.moves[e].rows[i].loggedAt = max(command.at, result.started)
-            // The next set's window is the phone's to say (its length depends on the move).
-            result.setEnd = nil
-            result.currentMove = result.moves[e].id
-            if result.row == nil {
-              result.currentMove =
-                result.moves.first(where: { $0.rows.contains(where: { $0.status == .pending }) })?
-                .id
-            }
-            if case .log = command.action, result.row != nil {
-              result.restLength = result.moves[e].rest
-              result.restEnd = max(command.at, result.started).addingTimeInterval(
-                Double(result.restLength))
-              result.restIdentity = command.restIdentity
-              result.lastLoggedRow = command.row
-            } else {
-              result.restEnd = nil
-              result.lastLoggedRow = nil
-            }
-          }
-        }
+      case .log(let weight, let amount):
+        // b34: the phone's order after a set (superset partner, round rest, planned drops, the drop offer).
+        result.predictLog(command, weight: weight, amount: amount, missed: false)
+      case .miss:
+        result.predictLog(command, weight: 0, amount: 0, missed: true)
+      case .logDrop(let weight, let amount) where result.canDrop == true:
+        result.predictLogDrop(command, weight: weight, amount: amount)
+      case .addDrop where result.canDrop == true:
+        result.predictAddDrop(command)
       default: break
       }
     }

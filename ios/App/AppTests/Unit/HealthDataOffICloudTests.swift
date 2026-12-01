@@ -281,7 +281,8 @@ import XCTest
         for name in Self.allowed.keys { XCTAssertTrue(names.contains(name), "stale allow-list entry \(name)") }
         // And the device-only side holds what it should.
         let local = Set(BarkbellStore.localModels.map { String(describing: $0) })
-        XCTAssertEqual(local, ["HealthObservation", "BodyCalibration", "CoachHistory", "BodyweightEntry"])
+        // b29: height and body fat (`BodyMeasurement`) sit beside the body weights in the body store.
+        XCTAssertEqual(local, ["HealthObservation", "BodyCalibration", "CoachHistory", "BodyweightEntry", "BodyMeasurement"])
     }
 
     /// The two journal values that could hold health data are cleared before they are saved.

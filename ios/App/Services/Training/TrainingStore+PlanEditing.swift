@@ -31,6 +31,12 @@ struct PlanWorkoutMove: Identifiable, Equatable {
     let amount: Int
     let timed: Bool
     let kg: Double
+    /// b34: the superset this move is linked into (nil: none), the rest after each round (0: the profile's), the reset
+    /// between its members, and the finisher's drops (0: none).
+    var supersetGroup: String? = nil
+    var supersetRest = 0
+    var supersetGap = 0
+    var finisherDrops = 0
 }
 
 /// Sets × reps (or × seconds) for a move added from the library.
@@ -60,6 +66,15 @@ struct PlanSlotSnapshot: Equatable {
     let reps: Int
     let kg: Double?
     let timed: Bool
+    /// b34: the slot's superset and finisher, put back with it.
+    var supersetGroup: String? = nil
+    var supersetName: String? = nil
+    var supersetRest = 0
+    var supersetGap = 0
+    var finisherDrops = 0
+    var finisherPercent = 20
+    /// b34: every move's superset group before the removal (slot id → group), so Undo relinks the pair too.
+    var groupsBefore: [UUID: String] = [:]
 }
 
 /// Editing the plan's workouts from the Plan tab (TASK-026 item 4).
@@ -83,7 +98,9 @@ extension TrainingStore {
             guard let routine = routines.first(where: { $0.id == id }) else { return nil }
             let moves = (routine.exercises ?? []).sorted(by: Self.slotOrder).map { slot in
                 PlanWorkoutMove(id: slot.id, exerciseID: slot.exerciseID, sets: slot.targetSets, amount: slot.targetReps,
-                                timed: data.timedSlots.contains(slot.id), kg: slot.targetKg ?? 0)
+                                timed: data.timedSlots.contains(slot.id), kg: slot.targetKg ?? 0,
+                                supersetGroup: slot.supersetGroup, supersetRest: slot.supersetRestSeconds,
+                                supersetGap: slot.supersetGapSeconds, finisherDrops: slot.finisherDrops)
             }
             // Sunday first, as the Plan strip draws the week.
             return PlanWorkout(id: id, name: routine.name, weekdays: weekdays.sorted { $0 % 7 < $1 % 7 }, moves: moves,
@@ -151,9 +168,19 @@ extension TrainingStore {
             let slot = slots[index]
             let snapshot = PlanSlotSnapshot(
                 routineID: routineID, slotID: slot.id, exerciseID: slot.exerciseID, position: index, sets: slot.targetSets,
-                reps: slot.targetReps, kg: slot.targetKg, timed: stored.timedSlots.contains(slot.id))
+                reps: slot.targetReps, kg: slot.targetKg, timed: stored.timedSlots.contains(slot.id),
+                supersetGroup: slot.supersetGroup, supersetName: slot.supersetName, supersetRest: slot.supersetRestSeconds,
+                supersetGap: slot.supersetGapSeconds, finisherDrops: slot.finisherDrops,
+                finisherPercent: slot.finisherDropPercent,
+                groupsBefore: Dictionary(uniqueKeysWithValues: slots.compactMap { s in s.supersetGroup.map { (s.id, $0) } }))
             tx.context.delete(slot)
             for (position, other) in slots.filter({ $0.id != slotID }).enumerated() { other.position = position }
+            // b34: a superset left with one move is no superset (openGym `cleanupSg`).
+            let rest = slots.filter { $0.id != slotID }
+            let items = rest.map { SupersetGroups.Item(group: $0.supersetGroup, name: $0.supersetName,
+                                                       rest: $0.supersetRestSeconds > 0 ? Double($0.supersetRestSeconds) : nil) }
+            let clean = SupersetGroups.cleanup(items)
+            if clean != items { applyGroups(clean, to: rest) }
             if snapshot.timed {
                 var data = stored
                 data.timedSlots.remove(slotID)
@@ -182,8 +209,15 @@ extension TrainingStore {
             slot.targetSets = snapshot.sets
             slot.targetReps = snapshot.reps
             slot.targetKg = snapshot.kg
+            slot.supersetGroup = snapshot.supersetGroup
+            slot.supersetName = snapshot.supersetName
+            slot.supersetRestSeconds = snapshot.supersetRest
+            slot.supersetGapSeconds = snapshot.supersetGap
+            slot.finisherDrops = snapshot.finisherDrops
+            slot.finisherDropPercent = snapshot.finisherPercent
             slot.routine = routine
             tx.context.insert(slot)
+            for other in slots { if let group = snapshot.groupsBefore[other.id] { other.supersetGroup = group } }
             if snapshot.timed {
                 var data = stored
                 data.timedSlots.insert(snapshot.slotID)
@@ -200,6 +234,8 @@ extension TrainingStore {
             let slots = (routine.exercises ?? []).sorted(by: Self.slotOrder)
             guard Set(order) == Set(slots.map(\.id)), order.count == slots.count else { throw PlanEditRefusal.unknownMove }
             for slot in slots { slot.position = order.firstIndex(of: slot.id) ?? slot.position }
+            // b34: a link whose moves no longer sit next to each other goes (openGym `cleanupSg`).
+            cleanupPlanGroups(routine)
             return slots.map(\.id)
         }
         try refresh()

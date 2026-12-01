@@ -45,6 +45,26 @@ struct BodyModel {
         var gold = false
         /// Daily values for the faint line under the number (the weight tile, 3 days or more).
         var trace: [Double] = []
+        /// b29: the lift's strength-level row — the word (nil: none yet) and the lit ticks (nil: none). Nil: no row
+        /// (no weigh-in or no sex given: the founder's rule).
+        var level: (word: String?, lit: Int?)? = nil
+    }
+    /// b29: one column of the body-numbers strip (weight 7-day average, BMI, body fat).
+    struct Stat: Identifiable {
+        let id: String
+        let label: String
+        let value: String
+        var unit: String = ""
+        var change: String? = nil
+        var trace: [Double] = []
+        var minPad = 0.5
+    }
+    /// b29: the muscle map — a state per engine muscle; empty = nothing trained yet.
+    struct Muscles {
+        var states: [String: MuscleState] = [:]
+        /// Legend: up to three (state, names) in the order recovering, ready, dusty, never.
+        var keys: [(MuscleState, String)] = []
+        var isEmpty: Bool { states.values.allSatisfy { $0 == .never } }
     }
     let female: Bool
     let mood: Mood
@@ -56,8 +76,12 @@ struct BodyModel {
     let cardioMinutes: Int
     /// 0 = no weekly goal (no cardio picked).
     let cardioGoal: Int
-    /// The four tiles: 7-day bodyweight average and the three lift records.
+    /// b29 option A: the body-numbers strip (weight, BMI, body fat; it opens the weight sheet).
+    var stats: [Stat] = []
+    /// The four lift tiles: squat, bench, deadlift, overhead press.
     let records: [Record]
+    /// The muscle map card at the foot of the page.
+    var muscles = Muscles()
     /// Which of the state's pictures shows (`BodyArt.pictures`; the screen passes today's, `BodyArt.picture`).
     var picture = 0
 }
@@ -78,6 +102,7 @@ struct BodySurface: View {
     var actions = BodyActions()
     @Environment(\.locale) private var locale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.bodyScrollsToFoot) private var scrollsToFoot
 
     private func copy(_ key: String, _ values: CVarArg...) -> String {
         let format = TrainingCopy(locale: locale).text(key)
@@ -99,9 +124,17 @@ struct BodySurface: View {
     var body: some View {
         ViewThatFits(in: .vertical) {
             ForEach(Array(Density.all.enumerated()), id: \.offset) { _, density in page(density) }
-            ScrollView { page(Density.all[0]).padding(.bottom, 44) }
+            ScrollViewReader { reader in
+                ScrollView {
+                    VStack(spacing: 0) {
+                        page(Density.all[0]).padding(.bottom, 44)
+                        Color.clear.frame(height: 0).id("body.foot")
+                    }
+                }
                 .scrollBounceBehavior(.basedOnSize)
-                .padding(.bottom, -LogSurface.knobClearance)
+                .onAppear { if scrollsToFoot { reader.scrollTo("body.foot", anchor: .bottom) } }
+            }
+            .padding(.bottom, -LogSurface.knobClearance)
         }
         .padding(.bottom, LogSurface.knobClearance)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -118,23 +151,23 @@ struct BodySurface: View {
                 .accessibilityIdentifier("body.coachLine")
                 .comicSlam(turned, delay: 0.3, scale: 1.06, angle: -1.5)
             cardio
+            // b29 option A: weight · BMI · body fat in one strip; it opens the weight sheet as the weight tile did.
+            Button { actions.weight() } label: { stats.contentShape(Rectangle()) }
+                .buttonStyle(BBPressStyle())
+                .accessibilityElement(children: .combine)
+                .accessibilityHint(Text(verbatim: copy("body.weight.hint")))
+                .accessibilityIdentifier("body.record.weight")
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 9), GridItem(.flexible(), spacing: 9)], spacing: density.gap) {
                 ForEach(model.records) { record in
-                    let tile = BBBodyRecord(label: Text(verbatim: record.label), value: Text(verbatim: record.value),
-                                            unit: record.unit.isEmpty ? nil : Text(verbatim: record.unit),
-                                            change: record.change.map { Text(verbatim: $0) }, gold: record.gold,
-                                            trace: record.trace)
-                    if record.id == "weight" {
-                        Button { actions.weight() } label: { tile.contentShape(Rectangle()) }
-                            .buttonStyle(BBPressStyle())
-                            .accessibilityElement(children: .combine)
-                            .accessibilityHint(Text(verbatim: copy("body.weight.hint")))
-                            .accessibilityIdentifier("body.record." + record.id)
-                    } else {
-                        tile.accessibilityIdentifier("body.record." + record.id)
-                    }
+                    BBBodyRecord(label: Text(verbatim: record.label), value: Text(verbatim: record.value),
+                                 unit: record.unit.isEmpty ? nil : Text(verbatim: record.unit),
+                                 change: record.change.map { Text(verbatim: $0) }, gold: record.gold,
+                                 trace: record.trace,
+                                 level: record.level.map { BBStrengthLevel(word: $0.word.map { Text(verbatim: copy($0)) }, lit: $0.lit) })
+                        .accessibilityIdentifier("body.record." + record.id)
                 }
             }
+            muscles
         }
         .frame(maxWidth: 650)
         .padding(.horizontal, 16).padding(.top, 2)
@@ -211,6 +244,40 @@ struct BodySurface: View {
         let head = parts.first ?? line
         let detail = parts.dropFirst().joined(separator: " · ")
         return BBBodySticker(title: Text(verbatim: head), detail: Text(verbatim: detail))
+    }
+
+    // MARK: b29 · the body numbers and the muscle map
+
+    private var stats: some View {
+        BBBodyStats(model.stats.map { stat in
+            BBBodyStats.Column(label: Text(verbatim: stat.label), value: Text(verbatim: stat.value),
+                               unit: stat.unit.isEmpty || stat.value == "—" ? nil : Text(verbatim: stat.unit),
+                               change: stat.value == "—" ? nil : stat.change.map { Text(verbatim: $0) },
+                               trace: stat.trace, minPad: stat.minPad)
+        })
+    }
+
+    static func color(_ state: MuscleState) -> Color {
+        switch state {
+        case .recovering: Color(bbRGB: 0xFF8A80)
+        case .ready: BBColor.lime
+        case .dusty: Color(bbRGB: 0x8F8B80)
+        case .never: BBColor.paper
+        }
+    }
+
+    private var muscles: some View {
+        let m = model.muscles
+        return BBBodyMuscles(
+            label: Text(verbatim: copy("body.muscles.title")),
+            fills: m.states.mapValues(Self.color),
+            front: Text(verbatim: copy("body.muscles.front")), back: Text(verbatim: copy("body.muscles.back")),
+            keys: m.keys.map { state, names in
+                BBBodyMuscles.Key(color: Self.color(state), title: Text(verbatim: copy("body.muscles.key." + state.rawValue)),
+                                  names: names)
+            },
+            empty: m.isEmpty ? (Text(verbatim: copy("body.muscles.empty")), copy("body.muscles.empty.hint")) : nil)
+        .accessibilityIdentifier("body.muscles")
     }
 
     // MARK: 4 · .darkcard.cardio
@@ -385,4 +452,9 @@ struct BodyStageFit: View {
             .overlay(alignment: .topTrailing) { goal?.offset(x: -4, y: 58 * k) }
             .overlay(alignment: .bottomTrailing) { sticker?.offset(x: -2, y: -26 * k) }
     }
+}
+
+extension EnvironmentValues {
+    /// Screen fixtures (b29 A2, A3): open the BODY page scrolled to its foot.
+    @Entry var bodyScrollsToFoot = false
 }

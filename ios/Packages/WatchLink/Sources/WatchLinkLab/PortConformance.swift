@@ -502,6 +502,8 @@ fileprivate final class Probe {
     case .finish(let exit, let confirmed):
       action = "finish(\(exit.rawValue), confirmed: \(confirmed))"
     case .completeCardio: action = "completeCardio"
+    case .logDrop(let weight, let amount): action = "logDrop(\(number(weight))×\(amount))"
+    case .addDrop: action = "addDrop"
     }
     let row = command.row.map { " row \($0)" } ?? ""
     return "\(action)\(row) [seq \(command.sequence), tapped \(when(command.at)), received \(when(now))]"

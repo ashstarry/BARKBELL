@@ -26,6 +26,9 @@ public struct WorkoutSet: Codable, Sendable {
     public var warmup = false, planned = true, heavy = false, dropSet = false, superset = false
     public var metPlannedTarget = false
     public var matchedPrevious = false, personalRecord = false, progressionReady = false, minimumIncrease = false
+    /// b34: kilograms × reps of the drops logged after this set (openGym `extraVolumeOf`); volume only — the set's
+    /// own weight and reps stay what records and progression read. Optional so older stored sets decode.
+    public var extraVolumeKg: Double?
     public var restOffsetSeconds: Double?
     /// Actual interval between adjacent log entries, including warmups. Nil for unavailable timing.
     public var secondsSincePreviousLog: Double?

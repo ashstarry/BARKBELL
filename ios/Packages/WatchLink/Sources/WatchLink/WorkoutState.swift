@@ -39,6 +39,8 @@ public struct SetRow: Codable, Equatable, Sendable {
   public var addedBy: String?
   public var onTime = false
   public var startedAt: Date?
+  /// b34 (optional, ignored by older decoders): the drops hung on this set, oldest first; nil for none.
+  public var drops: [DropStep]?
   /// Initialize a pending row using display load and an amount in the move's units.
   public init(id: Int, weight: Double, amount: Int) {
     self.id = id
@@ -63,9 +65,14 @@ public struct Move: Codable, Equatable, Sendable {
     get { restSeconds ?? 90 }
     set { restSeconds = max(0, newValue) }
   }
+  /// b34 (optional, ignored by older decoders): the move's superset tag; nil when it is done on its own.
+  public var superset: SupersetTag?
+  /// b34 (optional, ignored by older decoders): how drops work on this move; nil from a phone without drop sets.
+  public var drop: DropRule?
   enum CodingKeys: String, CodingKey {
     case id, name, unit, amountUnit, loads, previousWeight, previousAmount, rows
     case restSeconds = "rest"
+    case superset, drop
   }
   public var rows: [SetRow]
   /// Keep the phone's row order and exact loadable choices for this exercise.
@@ -176,6 +183,23 @@ public struct WorkoutState: Codable, Equatable, Sendable {
   /// TASK-027 (optional, ignored by older decoders): true while the workout is paused on the phone (no rest is sent
   /// meanwhile); nil otherwise.
   public var paused: Bool?
+  /// b34 (optional, ignored by older decoders): the set whose drops are next, with no rest between them; nil
+  /// otherwise. An older watch keeps following `currentMove` (the next open set) and never sees the drop.
+  public var dropRow: Int?
+  /// b34 (optional, ignored by older decoders): the quiet "DROP 37.5?" offer after a move's last set while its rest
+  /// runs.
+  public var dropOffer: DropOffer?
+  /// b34 (optional, ignored by older decoders): what the running rest is (a superset's round rest, a risky pair's
+  /// reset); nil for the ordinary rest and with no rest.
+  public var restKind: RestKind?
+  /// b34 (optional, ignored by older decoders): what logging the current set leads to inside a superset.
+  public var flow: FlowHint?
+  /// b34 (optional, ignored by older decoders): the phone decodes `Action.logDrop` / `.addDrop`. The wrist never
+  /// queues those for a phone that does not say so: an older phone could not decode the message at all.
+  public var canDrop: Bool?
+  /// b34 (optional, ignored by older decoders): the open set's window began at the latest log, with no rest between
+  /// (a superset partner straight on, or a drop chain); nil or false otherwise.
+  public var straightOn: Bool?
   /// Start a projection with the first supplied move selected.
   public init(session: UUID, name: String, coach: Coach, started: Date, moves: [Move]) {
     self.session = session

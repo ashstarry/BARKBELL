@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import XCTest
 
-/// TASK-026 on the simulator: LOG and BODY fit one screen on the iPhone 15 Pro (393 × 852, 59 pt status bar) and Pro
+/// TASK-026 on the simulator: LOG (and, until b29, BODY) fit one screen on the iPhone 15 Pro (393 × 852, 59 pt status bar) and Pro
 /// Max (430 × 932), English and Spanish, default text size — the page chose a density that does not scroll, and its
 /// last element is hittable, inside the phone and above the tab bar. Also: the library's search keyboard goes away
 /// on a tap outside the field and when the list scrolls. Screenshots go to `ios/build/ui/task026/uitest/`.
@@ -36,7 +36,9 @@ import XCTest
     }
 
     func testLogAndBodyFitOneScreen() {
-        let cases = [("log.default", "log.coachLine"), ("log.tall", "log.coachLine"), ("body.default", "body.record.deadlift")]
+        // b29 (docs/02 §5.57, option A): BODY grew a body-numbers strip, a fourth lift and the muscle map, so it scrolls
+        // by design (the stage returns to full size); only LOG must still fit one screen.
+        let cases = [("log.default", "log.coachLine"), ("log.tall", "log.coachLine")]
         for (device, size) in [("393x852x59", CGSize(width: 393, height: 852)), ("430x932x59", CGSize(width: 430, height: 932))] {
             for spanish in [false, true] {
                 for (fixture, last) in cases {

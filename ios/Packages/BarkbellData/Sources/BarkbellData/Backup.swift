@@ -233,7 +233,7 @@ private struct ExportDocument: Encodable {
     var only: Set<PersistentIdentifier>?
     func encode(to encoder: Encoder) throws {
         var fields = encoder.container(keyedBy: ArchiveKey.self)
-        try fields.encode(4, forKey: ArchiveKey("formatVersion"))
+        try fields.encode(6, forKey: ArchiveKey("formatVersion"))
         for table in backupTables {
             if let only { try table.writeSome(context, &fields) { only.contains($0) } } else { try table.write(context, &fields) }
         }
@@ -241,7 +241,7 @@ private struct ExportDocument: Encodable {
 }
 
 extension BarkbellBackup {
-    /// A format-4 document holding only `rows` (and empty tables), restorable with `.merge`.
+    /// A format-6 document holding only `rows` (and empty tables), restorable with `.merge`.
     static func export(rows: Set<PersistentIdentifier>, from context: ModelContext) throws -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
@@ -254,8 +254,8 @@ private struct ImportDocument: Decodable {
     init(from decoder: Decoder) throws {
         let fields = try decoder.container(keyedBy: ArchiveKey.self)
         let version = try fields.decode(Int.self, forKey: ArchiveKey("formatVersion"))
-        guard (1...4).contains(version) else { throw ArchiveError.unsupportedVersion(version) }
-        let definitions = [legacyBackupTables, cardBackupTables, journalBackupTables, backupTables][version - 1]
+        guard (1...6).contains(version) else { throw ArchiveError.unsupportedVersion(version) }
+        let definitions = [legacyBackupTables, cardBackupTables, journalBackupTables, importBackupTables, backupTables, backupTables][version - 1]
         tables = try definitions.map { try $0.read(fields) }
     }
 }

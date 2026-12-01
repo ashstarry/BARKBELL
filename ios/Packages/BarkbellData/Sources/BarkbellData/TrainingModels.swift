@@ -26,6 +26,19 @@ public final class RoutineExercise {
     public var targetSets: Int = 3
     public var targetReps: Int = 8
     public var targetKg: Double?
+    /// b34 (`docs/02` §5.57, schema V8): the superset this move belongs to. Moves next to each other that carry the same
+    /// group id form one superset (openGym `sg`); nil: not linked. Optional, so older rows read "not linked".
+    public var supersetGroup: String?
+    /// The superset's name (openGym `sgName`); not shown in this version.
+    public var supersetName: String?
+    /// The rest after each round of the superset in seconds (openGym `sgRest`); 0: the longer of the members' rests.
+    public var supersetRestSeconds: Int = 0
+    /// The reset between the superset's members in seconds (a pair flagged risky keeps 0:30 by default); 0: none.
+    public var supersetGapSeconds: Int = 0
+    /// The planned finisher: drops after the last working set (openGym intensifier `dropset`, `on: 'last'`); 0: none.
+    public var finisherDrops: Int = 0
+    /// Each planned drop is this many percent lighter than the weight before it (openGym `pct`, default 20).
+    public var finisherDropPercent: Int = 20
     public var routine: Routine?
 
     /// Creates an unsaved record with schema defaults and a stable backup ID.
@@ -76,6 +89,19 @@ public final class ExerciseEntry {
     public var note: String = ""
     @Relationship(deleteRule: .cascade, inverse: \SetEntry.exercise)
     public var sets: [SetEntry]?
+    /// b34 (`docs/02` §5.57, schema V8): the superset this movement belongs to (copied from the plan when the workout starts). Moves next to each other that carry the same
+    /// group id form one superset (openGym `sg`); nil: not linked. Optional, so older rows read "not linked".
+    public var supersetGroup: String?
+    /// The superset's name (openGym `sgName`); not shown in this version.
+    public var supersetName: String?
+    /// The rest after each round of the superset in seconds (openGym `sgRest`); 0: the longer of the members' rests.
+    public var supersetRestSeconds: Int = 0
+    /// The reset between the superset's members in seconds (a pair flagged risky keeps 0:30 by default); 0: none.
+    public var supersetGapSeconds: Int = 0
+    /// The planned finisher: drops after the last working set (openGym intensifier `dropset`, `on: 'last'`); 0: none.
+    public var finisherDrops: Int = 0
+    /// Each planned drop is this many percent lighter than the weight before it (openGym `pct`, default 20).
+    public var finisherDropPercent: Int = 20
     public var workout: WorkoutSession?
 
     /// Creates an unsaved record with schema defaults and a stable backup ID.
@@ -98,6 +124,17 @@ public final class SetEntry {
     /// Such a row is saved as completed with the plan's numbers. It counts for attendance, completion, packs and
     /// score, but is never a record and never feeds progression or "previous best". Older data reads false.
     public var isFilledFromPlan: Bool = false
+    /// Body-weight moves only (b29, `docs/02` §5.57): which way `kg` goes. `true`: assistance taken off the body
+    /// ("BW−20", a band or the assisted machine's counterweight); `false`: load added on top ("BW+10"); nil: the
+    /// exercise's own default (assisted exercises take weight off, every other one adds). `kg` stays the external
+    /// load's size (≥ 0), as openGym logs it. Optional, so older sets and CloudKit records read nil (schema V7).
+    public var assistLoad: Bool?
+    /// b34 (schema V8): the weight drops hung on this set, oldest first (openGym `drops`, a drop set: the main set
+    /// followed by lighter sets with no rest). The set's own `kg` / `reps` stay the main set; drops never change it.
+    /// Kilograms; `dropReps` and `dropDone` run in step. A planned drop waits with `dropDone` false.
+    public var dropKg: [Double] = []
+    public var dropReps: [Int] = []
+    public var dropDone: [Bool] = []
     public var exercise: ExerciseEntry?
 
     /// Creates an unsaved record with schema defaults and a stable backup ID.

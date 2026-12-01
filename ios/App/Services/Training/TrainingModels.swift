@@ -33,6 +33,14 @@ struct TrainingMove: Identifiable, Codable {
     let kg: Double
     let timed: Bool
     var baselineKg: Double? = nil
+    /// b34: the plan's superset (group id, name, rest after each round, reset between members) and finisher (drops
+    /// after the last set, each this many percent lighter). Optional: journals written before b34 decode as none.
+    var superset: String? = nil
+    var supersetName: String? = nil
+    var supersetRest: Int? = nil
+    var supersetGap: Int? = nil
+    var finisherDrops: Int? = nil
+    var finisherPercent: Int? = nil
 }
 struct TrainingSessionView: Identifiable {
     let id: UUID, name: String, startedAt: Date, entries: [TrainingEntryView],
@@ -60,11 +68,28 @@ struct TrainingSessionView: Identifiable {
     /// set's window began (`TrainingRuntime.setFrom`): the clock is paper white from here for `nextSet.seconds`, then
     /// yellow and red like after a rest (`WorkoutClockPhase.at(now, restEnd: setFrom, …)`). Nil otherwise.
     var setFrom: Date? = nil
+    /// b34: the set whose drops are being done right now (no rest between them), nil otherwise.
+    var dropRow: UUID? = nil
+    /// b34: the quiet "Add a drop?" offer: the exercise's last logged set and the drop's weight (kg). Stands while the
+    /// rest after it runs (`restDeadline`) and the logger stays on that exercise; nil otherwise.
+    var dropOffer: TrainingDropOffer? = nil
+    /// b34: what the running rest is: "round" (after a superset's round), "gap" (the reset between a risky pair's
+    /// members), nil (the ordinary rest).
+    var restKind: String? = nil
+    /// b34: what logging the current exercise's next set leads to inside a superset (nil: the ordinary flow).
+    var flow: TrainingFlowPreview? = nil
 
     /// Seconds the workout has been running at `now`, paused time left out (the logger's header clock).
     func activeSeconds(at now: Date) -> TimeInterval {
         max(0, now.timeIntervalSince(startedAt) - pausedSeconds - (pausedAt.map { max(0, now.timeIntervalSince($0)) } ?? 0))
     }
+}
+
+/// b34: the quiet "Add a drop?" offer after an exercise's last set.
+struct TrainingDropOffer: Equatable {
+    let rowID: UUID
+    /// The drop's weight in kilograms.
+    let kg: Double
 }
 
 /// TASK-027: the next open set and how long it should take (`SetLength`).
@@ -75,6 +100,10 @@ struct TrainingNextSet: Equatable {
     let warmup: Bool
     /// The time this set should take, in seconds (60…240).
     let seconds: Int
+    /// b34: the next thing is a drop of this set (0-based index among its drops) — "DROP 1 OF 2 · NO REST".
+    var drop: Int? = nil
+    /// b34: drops planned on this set (the "OF 2"); 0 for drops added on the spot.
+    var plannedDrops = 0
 }
 
 /// TASK-027: one finished pause of a live workout.
@@ -85,6 +114,17 @@ struct WorkoutPause: Codable, Equatable {
 struct TrainingEntryView: Identifiable {
     let id: UUID, exerciseID: String, note: String, rows: [TrainingSetView]
     let targetKg: Double, targetReps: Int, previousKg: Double?, previousReps: Int?, timed: Bool
+    /// b29: a body-weight move (`BodyweightLift.applies`, not timed): the weight cell says BW, BW+10, BW−20.
+    var bodyweight = false
+    /// The exercise's default direction (assisted exercises take weight off).
+    var assistsByDefault = false
+    /// The previous workout's first working set's direction (for "LAST").
+    var previousAssist: Bool? = nil
+    /// b34: the A1 / A2 tag of a superset member (nil: not in a superset today).
+    var superset: SupersetBadge? = nil
+    /// b34: drops planned after the last set (the plan's finisher; 0: none) and how much lighter each is.
+    var finisherDrops = 0
+    var finisherPercent = TrainingStore.defaultDropPercent
 }
 struct TrainingSetView: Identifiable {
     let id: UUID, kg: Double, reps: Int, isWarmup: Bool, isFailed: Bool, completedAt: Date?,
@@ -94,6 +134,14 @@ struct TrainingSetView: Identifiable {
     var isFilledFromPlan: Bool = false
     /// Added by the user during the workout (not part of the plan: "all sets done" never logs it).
     var isAdded: Bool = false
+    /// b29, body-weight moves: `kg` is assistance taken off (BW−) rather than load added (BW+). Resolved: the set's
+    /// own direction, else the exercise's default.
+    var assist: Bool = false
+    /// The previous performance's direction (`TrainingPrevious.assist`, resolved).
+    var previousAssist: Bool = false
+    /// b34: the drops hung on this set, oldest first (logged ones and those still waiting). The set itself is never
+    /// changed by them.
+    var drops: [SetDrop] = []
 }
 
 /// What ending the live workout right now would do. Computed without side effects by
@@ -158,6 +206,14 @@ struct TrainingProgramData: Codable, Equatable {
     /// TASK-022: workout id (upper-case UUID string) → its latest edit: when, and the content signature right after
     /// it (`GymMerge.workoutSignature`), so the merge keeps the edited copy over an older one.
     var workoutEdits: [String: WorkoutEditMark]?
+    /// b34: the user linked a superset in a move's TUNE IT sheet once (the quick builder may then pair accessory moves).
+    var usedSupersets: Bool?
+    /// b34: the user logged a drop once (the coach may then invite one, at most once a week).
+    var usedDropSets: Bool?
+    /// b34: the superset explainer under the switch was shown once (afterwards only the (i) reopens it).
+    var supersetExplained: Bool?
+    /// b34: when the coach last invited a drop set.
+    var dropInviteAt: Date?
 }
 
 /// TASK-022: the mark a past workout's edit leaves in the programme journal.
@@ -197,6 +253,12 @@ struct TrainingRuntime: Codable {
     var pausedAt: Date?
     /// TASK-027: every finished pause, so the workout's length, Apple Health and the score leave paused time out.
     var pauses: [WorkoutPause]?
+    /// b34: the set whose drops are being done (no rest between them); nil when no drop chain runs.
+    var dropRow: UUID?
+    /// b34: the set the quiet "Add a drop?" offer stands for (its exercise's last set, while its rest runs).
+    var dropOffer: UUID?
+    /// b34: what the running rest is ("round" after a superset round, "gap" the reset inside a risky pair).
+    var restKind: String?
     /// TASK-027: the rows the last "all sets done" logged; the undo takes them back together. Cleared by any other
     /// log or undo.
     var batch: [UUID]?
@@ -233,7 +295,11 @@ struct TrainingRuntime: Codable {
         return result
     }
 }
-struct TrainingPrevious: Codable { let kg: Double, reps: Int }
+struct TrainingPrevious: Codable {
+    let kg: Double, reps: Int
+    /// b29: the set's stored load direction (`SetEntry.assistLoad`); absent in journals written before it.
+    var assist: Bool? = nil
+}
 
 // MARK: TASK-012 — what the screens read
 
@@ -318,6 +384,8 @@ struct BodyWeightEntryView: Identifiable, Equatable {
     let id: UUID
     let measuredAt: Date
     let kg: Double
+    /// Read from Apple Health (b29): listed, never deleted here (Health keeps it).
+    var fromHealth = false
 }
 
 /// `TrainingStore.bodyWeightTrend()`.

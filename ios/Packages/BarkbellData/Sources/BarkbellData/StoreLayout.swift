@@ -34,9 +34,9 @@ struct LegacyLayout {
         guard files.fileExists(atPath: trainingURL.path) || files.fileExists(atPath: deviceURL.path) else { return }
         var staged = Staged()
         try autoreleasepool {
-            let schema = Schema(versionedSchema: BarkbellSchemaV6.self)
+            let schema = Schema(versionedSchema: BarkbellSchemaV8.self)
             let legacy = try ModelContainer(for: schema, migrationPlan: BarkbellMigrationPlan.self, configurations: [
-                ModelConfiguration("Training", schema: Schema(BarkbellSchemaV6.trainingModels), url: trainingURL,
+                ModelConfiguration("Training", schema: Schema(BarkbellSchemaV8.trainingModels), url: trainingURL,
                                    cloudKitDatabase: .none),
                 ModelConfiguration("DeviceHealth", schema: Schema(BarkbellSchemaV2.healthModels), url: deviceURL,
                                    cloudKitDatabase: .none),
@@ -116,10 +116,10 @@ struct LayoutThree {
         guard files.fileExists(atPath: layoutTwoMarker.path), !files.fileExists(atPath: marker.path),
               !files.fileExists(atPath: staging.path), files.fileExists(atPath: trainingURL.path) else { return }
         try autoreleasepool {
-            let schema = Schema(versionedSchema: BarkbellSchemaV6.self)
+            let schema = Schema(versionedSchema: BarkbellSchemaV8.self)
             // Layout 2's assignment, under configuration names of its own (see `BarkbellStore.gymConfiguration`).
             let layoutTwo = try ModelContainer(for: schema, migrationPlan: BarkbellMigrationPlan.self, configurations: [
-                ModelConfiguration("GymLayout2", schema: Schema(BarkbellStore.syncedModels + BarkbellStore.bodyModels),
+                ModelConfiguration("GymLayout2", schema: Schema(BarkbellStore.syncedModels + [BodyweightEntry.self]),
                                    url: trainingURL, cloudKitDatabase: .none),
                 ModelConfiguration("DeviceLayout2", schema: Schema(BarkbellStore.deviceOnlyModels), url: deviceURL,
                                    cloudKitDatabase: .none),

@@ -37,11 +37,23 @@ enum LiveWorkoutProjection {
 
     static func isOpen(_ row: TrainingSetView) -> Bool { row.completedAt == nil && !row.isFailed }
 
+    /// b34: the drop card's set while a drop chain runs (`dropRow`, no rest): its exercise, the logged set the drops
+    /// hang on, the open drop's index and the set's place ("AFTER SET 3"). Nil otherwise.
+    static func dropTarget(_ s: TrainingSessionView) -> (entry: TrainingEntryView, row: TrainingSetView, index: Int, next: TrainingNextSet)? {
+        guard s.restDeadline == nil, let id = s.dropRow, let next = s.nextSet, next.rowID == id, let index = next.drop,
+              let entry = s.entries.first(where: { $0.id == next.entryID }), let row = entry.rows.first(where: { $0.id == id }),
+              row.drops.indices.contains(index)
+        else { return nil }
+        return (entry, row, index, next)
+    }
+
     /// The surface's phase. Every set in (and the cardio block done, or none planned) → `complete`, before any rest:
     /// after the last set there is nothing to rest for (the wrist does the same, `docs/02` §5.34).
     static func phase(_ s: TrainingSessionView) -> BarkbellWorkoutAttributes.Phase {
         let cardioOpen = s.cardioMinutes > 0 && !s.cardioDone
         let cardioBegan = s.cardioStartedAt != nil || s.cardioPaused
+        // b34: a drop chain runs (no rest): the drop card, even after the workout's last set.
+        if dropTarget(s) != nil && !(cardioBegan && !s.cardioDone) { return .working }
         if target(s) == nil { return cardioOpen ? .cardio : .complete }
         if cardioBegan && !s.cardioDone { return .cardio }
         return s.restDeadline != nil ? .resting : .working
@@ -55,13 +67,24 @@ enum LiveWorkoutProjection {
         let unit = store.unit
         func weight(_ kg: Double) -> String { WorkoutCopy.number(Mass.kilograms(kg).value(in: unit), locale) }
         func name(_ id: String) -> String { WorkoutCopy.exercise(store.catalogue[id], locale) }
-        func bodyweight(_ entry: TrainingEntryView) -> Bool {
-            store.catalogue[entry.exerciseID]?.movement.equipment == "body weight"
+        func bodyweight(_ entry: TrainingEntryView) -> Bool { entry.bodyweight }
+        let words = { (key: String, values: [String]) in SharedCopy.text(key, .lock, language: profile.language, values: values) }
+        /// "2:00".
+        func clock(_ seconds: Int) -> String { String(seconds / 60) + ":" + String(format: "%02d", seconds % 60) }
+        func upper(_ text: String) -> String { text.uppercased(with: locale) }
+        /// A drop's load on a body-weight move ("BW+10").
+        func dropLoad(_ row: TrainingSetView, _ kg: Double) -> String {
+            BodyweightLift.label(kg: kg, assist: row.assist, unit: unit, word: SharedCopy.text("lock.bw", .lock, language: profile.language))
         }
-        /// "205 × 8", "BW × 12", "45 S".
+        let bw = SharedCopy.text("lock.bw", .lock, language: profile.language)
+        /// b29: "BW", "BW+10", "BW−20" ("PC…" in Spanish), as the phone's logger and the watch write it.
+        func bodyLoad(_ row: TrainingSetView) -> String {
+            BodyweightLift.label(kg: row.kg, assist: row.assist, unit: unit, word: bw)
+        }
+        /// "205 × 8", "BW × 12", "BW+10 × 8", "45 S".
         func amount(_ entry: TrainingEntryView, _ row: TrainingSetView) -> String {
             if entry.timed { return String(row.reps) + " S" }
-            let load = row.kg == 0 && bodyweight(entry) ? SharedCopy.text("lock.bw", .lock, language: profile.language) : weight(row.kg)
+            let load = bodyweight(entry) ? bodyLoad(row) : weight(row.kg)
             return load + " × " + String(row.reps)
         }
         let phase = phase(s)
@@ -77,7 +100,12 @@ enum LiveWorkoutProjection {
         if let id = s.undoableSetID, let entry = s.entries.first(where: { e in e.rows.contains { $0.id == id } }),
             let row = entry.rows.first(where: { $0.id == id })
         {
-            state.undo = amount(entry, row)
+            // b34: UNDO takes back the set's last logged drop first: it names that drop.
+            if let drop = row.drops.last(where: \.done) {
+                state.undo = entry.bodyweight ? dropLoad(row, drop.kg) + " × " + String(drop.reps) : weight(drop.kg) + " × " + String(drop.reps)
+            } else {
+                state.undo = amount(entry, row)
+            }
             state.undoRowID = id
         }
         if let (entry, row) = target(s) {
@@ -90,14 +118,18 @@ enum LiveWorkoutProjection {
             state.timed = entry.timed
             state.reps = String(row.reps)
             state.canFewer = row.reps > (entry.timed ? 5 : 1)
-            let bw = !entry.timed && row.kg == 0 && bodyweight(entry)
-            if !entry.timed && !bw {
+            // b29: a body-weight move's load is written in the weight ("BW+10", no steppers, no unit); plain BW stays
+            // empty (the surface writes BW).
+            if !entry.timed && bodyweight(entry) && row.kg > 0 { state.weight = bodyLoad(row) }
+            if !entry.timed && !bodyweight(entry) {
                 state.weight = weight(row.kg)
                 state.canLighter = ((try? store.nextLoadableWeight(from: row.kg, exerciseID: entry.exerciseID, up: false)) ?? nil) != nil
                 state.canHeavier = ((try? store.nextLoadableWeight(from: row.kg, exerciseID: entry.exerciseID, up: true)) ?? nil) != nil
             }
             if let kg = row.previousKg, let reps = row.previousReps {
-                state.last = entry.timed ? String(reps) + " S" : weight(kg) + " × " + String(reps)
+                state.last = entry.timed ? String(reps) + " S"
+                    : (bodyweight(entry) ? BodyweightLift.label(kg: kg, assist: row.previousAssist, unit: unit, word: bw) : weight(kg))
+                        + " × " + String(reps)
             }
             let lastOfExercise = entry.rows.filter(isOpen).count == 1
             if phase == .working, lastOfExercise,
@@ -105,11 +137,72 @@ enum LiveWorkoutProjection {
             {
                 state.nextLift = name(following.exerciseID)
             }
+            // b34: a superset member's working set carries its tag ("A1 · SET 2 / 3"; warm-ups are done alone).
+            let tag = row.isWarmup ? nil : entry.superset?.tag
+            state.superset = tag
             if phase == .resting {
-                // While resting, NEXT names the exercise when the next set is another exercise's.
+                // While resting, NEXT names the exercise when the next set is another exercise's — inside a superset
+                // the member's tag and the set's numbers instead ("NEXT A1 · 205 × 8").
                 let lastLogged = s.entries.first { e in e.rows.contains { $0.id == s.undoableSetID } }
-                if let lastLogged, lastLogged.id != entry.id { state.nextLift = name(entry.exerciseID) }
+                if let tag { state.nextSet = tag + " · " + amount(entry, row) }
+                else if let lastLogged, lastLogged.id != entry.id { state.nextLift = name(entry.exerciseID) }
                 else { state.nextSet = amount(entry, row) }
+            }
+            // b34: what logging this set leads to inside a superset (L1 "NO REST, THEN / A2 · HIP THRUST", L2 "THEN
+            // REST / 2:00 · ROUND 2 OF 4"); a risky pair's reset reads "THEN REST / 0:30 · A2 · …".
+            if phase == .working, tag != nil, s.current?.id == entry.id, let flow = s.flow {
+                switch flow {
+                case .partner(let id, let gap):
+                    if let partner = s.entries.first(where: { $0.id == id }) {
+                        let who = (partner.superset.map { $0.tag + " · " } ?? "") + upper(name(partner.exerciseID))
+                        state.flowLabel = words(gap > 0 ? "lock.superset.thenRest" : "lock.superset.noRestThen", [])
+                        state.flowValue = gap > 0 ? clock(gap) + " · " + who : who
+                    }
+                case .roundRest(let seconds, let round, let rounds):
+                    state.flowLabel = words("lock.superset.thenRest", [])
+                    state.flowValue = words("lock.superset.round", [clock(seconds), String(round), String(rounds)])
+                }
+            }
+        }
+        // b34: the drop card (L5): the drop's numbers on the keys, the grey DROP tag, and the set it follows.
+        if phase == .working, let (entry, row, index, next) = dropTarget(s) {
+            let drop = row.drops[index]
+            state.rowID = row.id
+            state.exercise = name(entry.exerciseID)
+            state.warmup = false
+            state.setIndex = next.index
+            state.setTotal = next.total
+            state.timed = false
+            state.reps = String(drop.reps)
+            state.canFewer = drop.reps > 1
+            state.superset = nil
+            state.last = nil
+            state.nextLift = nil
+            state.nextSet = nil
+            state.rest = nil
+            state.canLighter = false
+            state.canHeavier = false
+            if bodyweight(entry) {
+                state.weight = drop.kg > 0 ? dropLoad(row, drop.kg) : ""
+            } else {
+                state.weight = weight(drop.kg)
+                state.canLighter = ((try? store.nextLoadableWeight(from: drop.kg, exerciseID: entry.exerciseID, up: false)) ?? nil) != nil
+                state.canHeavier = ((try? store.nextLoadableWeight(from: drop.kg, exerciseID: entry.exerciseID, up: true)) ?? nil) != nil
+            }
+            let planned = next.plannedDrops
+            state.drop = planned > 0 && index < planned ? "\(index + 1) / \(planned)" : String(index + 1)
+            state.flowLabel = words("lock.drop.after", [String(next.index)])
+            state.flowValue = amount(entry, row) + " ✓"
+        }
+        if phase == .resting {
+            // b34: ROUND REST / RESET, and the quiet "DROP 80?" after an exercise's last set.
+            state.restKind = s.restKind == "round" || s.restKind == "gap" ? s.restKind : nil
+            if let offer = s.dropOffer,
+               let entry = s.entries.first(where: { e in e.rows.contains { $0.id == offer.rowID } }),
+               let row = entry.rows.first(where: { $0.id == offer.rowID })
+            {
+                state.dropOffer = entry.bodyweight ? dropLoad(row, offer.kg) : weight(offer.kg)
+                state.dropOfferRowID = offer.rowID
             }
         }
         if phase == .resting, let deadline = s.restDeadline {
@@ -125,6 +218,7 @@ enum LiveWorkoutProjection {
                 state.setIndex = next.index
                 state.setTotal = next.total
                 state.warmup = next.warmup
+                if next.warmup { state.superset = nil }
             }
         }
         if phase == .working, let from = s.firstSetFrom, let next = s.nextSet, state.rowID == next.rowID {

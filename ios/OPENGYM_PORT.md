@@ -134,3 +134,57 @@ Golden regeneration kept honest: the generator was first re-run on the unchanged
 
 ### Deliberate deviation 5 — Olympic lifts are never picked automatically
 `StarterPlanner` leaves category `olympic` out of its replacement candidates (plan fitting, `substituteFor`, the machine-removal re-fit); the restricted starter oracle removes them from its universe too. Without this, a barbell gym missing a sled or a jump rope would be handed a power clean, and a taken deadlift would become a snatch. The lifts remain in the library and offer each other on a manual swap (upstream's category rule already keeps them off non-Olympic swap lists).
+
+### Deliberate deviation 6 — body-weight load direction per set (b29, `docs/02` §5.57)
+openGym logs a body-weight move's `w` as the external load and decides its direction per exercise slot
+(`target.assisted`, else the catalogue's assisted leverage machines): every set of the slot adds, or every set takes off.
+BARKBELL keeps `SetEntry.kg` as that external load's size (≥ 0, unchanged) and adds an optional per-set direction,
+`SetEntry.assistLoad` (schema V7; nil = the exercise's default: equipment `assisted` or openGym's assisted leverage
+machines take off, every other body-weight move adds). Why: the founder asked for a +/− key on the number sheet, so a
+band-assisted pull-up (BW−20) and a weighted one (BW+10) can sit on the same exercise; the logger's row and column
+structure stays as it is (`BW`, `BW+10`, `BW−20` in the same weight cell).
+- The effective load for records, NEW PR!, the 1-rep-max chart and progress is openGym `bw-load.js`
+  (`BodyweightLoad.contribution`, ported unchanged): body weight × the movement's share ± the external load, never
+  below zero, with the set's own direction passed as `assisted`. The body weight is the weigh-in nearest the workout
+  (`BodyweightLoad.Timeline`, ported unchanged). A move openGym gives no share (a body-weight squat, a glute bridge)
+  counts its added load alone; without any weigh-in the added load stands and an assisted set counts nothing.
+  (`App/Services/Training/BodyweightLift.swift`.)
+- The engine records handed to openGym's JavaScript (progression, typo check, recovery) still carry `w` = the size,
+  as before; they do not read the per-set direction.
+- Strength levels (`strength-level.js`) are shown only when a weigh-in and the user's sex are both known (founder
+  rule 2026-11-30); openGym falls back to the male table for display, BARKBELL hides the level instead. The
+  computation itself is upstream's, unchanged.
+- The muscle map uses `recovery.js` unchanged: fatigue > 0.5 = recovering, retained strength < 1 (trained 14+ days
+  ago) = dusty, else ready; "never trained" is every muscle the same workouts dated now still leave at the floor.
+
+## b34 — Supersets and drop sets (`docs/02` §5.57)
+Ported (Swift, golden-tested against the original JavaScript under Node; `tools/golden/superset.mjs`, 6,452 cases, after
+replaying the 56 upstream scenarios of `supersetFlow.test.js` and `superset-meta.test.js`): `supersetFlow.js`
+(`supersetFlowStep`, `nextUnfinishedUnit`, `stepUnitIndex`, `insertionIndexAfterCurrentUnit`, `restAfterSet`,
+`restSecFor`, `ownExerciseRest`), `superset-meta.js` (`supersetMeta`, `setSupersetMeta`, `syncSupersetMeta`),
+`history.js` (`supersetUnits`, `pairAdjacent`, `unpairSuperset`, `cleanupSg`, the drop-set branch of
+`applyIntensifierPlan` with `on: 'last'`) and `backoff.js` (`isBackoff`, `backoffAt`, `backoffWeights`) →
+`OpenGymCore/Superset.swift` (`SupersetFlow`, `SupersetGroups`, `DropPlan`). Drop weights use the already ported
+`workout-model.js` `nextDropWeight`; logged drops ride on the engine record as openGym's `type: 'dropset'` + `drops`, so
+`completedVolumeOf` counts them while progression, records and the 1-rep max read the row's own `w` / `r` (as upstream).
+`backoff.js` is ported for parity; BARKBELL plans no back-off sets yet. The watch carries its own copy of the superset
+step (`WatchLink/Superset.swift`, no OpenGymCore on the wrist); an AppTests suite (`WatchSupersetAgreementTests`)
+asserts it equals `SupersetFlow.step` on ~10k random cases and over generated workouts.
+
+### Deliberate deviation 7 — warm-ups are done alone in a superset
+openGym runs `supersetFlowStep` after any completed row, warm-up ramp rows included, so a superset with warm-ups would
+alternate A warm-up → B → A warm-up. BARKBELL logs a member's warm-ups with their usual rest on that member and starts
+the alternation with the working sets (`TrainingStore.afterSetOrDrops`). Done rows are logged or missed rows.
+
+### Deliberate deviation 8 — a reset between a risky pair's members
+openGym's superset has no rest between members. BARKBELL adds `supersetGapSeconds` (default 0; a pair the catalogue reads
+as risky — two heavy barbell compounds, the same target muscle, or both listing the lower back — gets 0:30 when linked,
+the user can set 0). The rest after the round is openGym's `restSecFor` (the group's `sgRest`, else the longest member
+rest; BARKBELL members have no rest of their own, so the profile's rest).
+
+### Deliberate deviation 9 — drops on the spot and planned drops only on the last set
+openGym's planned drop set stamps every work row unless `on: 'last'`; BARKBELL's plan finisher is always `on: 'last'`
+(1–4 drops, default 1 × 20 %). Drops added during the workout ("Add a drop?") are offered only after an exercise's last
+working set, never on body-weight, timed or cardio moves. Planned drops are re-based on what was really lifted when the
+last set is logged (openGym computes them from the prescribed weight at build time). Drop weights step on 2.5 kg / 5 lb
+(the unit's grid) rather than the user's plates. Unlogged drops are removed when the workout ends.

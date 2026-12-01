@@ -297,11 +297,20 @@ private struct WorkoutInterruptStage: View {
 struct LoggerSheetHeader: View {
   let title: String
   let cancel: () -> Void
+  /// b34 (O4): a drop's "↘ AFTER 100 × 8" beside the title (already localized).
+  var note: String? = nil
   @Environment(\.locale) private var locale
   var body: some View {
     HStack {
       Text(verbatim: WorkoutCopy.text(title, locale)).font(BBFont.font(.display, size: 30))
         .textCase(.uppercase).accessibilityAddTraits(.isHeader)
+      if let note {
+        HStack(spacing: 4) {
+          BBDropArrow(size: 14, stroke: 3)
+          Text(verbatim: note).font(BBFont.face(.barlow(800), 13, relativeTo: .footnote)).tracking(1.3).textCase(.uppercase)
+        }
+        .foregroundStyle(BBColor.dim).lineLimit(1).minimumScaleFactor(0.8).padding(.leading, 2)
+      }
       Spacer()
       Button(action: cancel) { Image(systemName: "xmark").foregroundStyle(BBColor.lime).frame(width: 44, height: 44) }
         .buttonStyle(BBPressStyle()).bbKeySound(.back)
@@ -310,9 +319,9 @@ struct LoggerSheetHeader: View {
   }
 }
 
-/// "Calling it here?": what ending now means under the one-pack rule (docs/06 §5.3–5.4). From 60 % (`locked`) the
-/// user takes today's pack with its `cards`; below it, ending voids the `packsAtStake` this workout would pay
-/// (the workout pack, plus a record or deck pack banked so far). The unwell exit keeps whatever has lit up.
+/// "Calling it here?": what ending now means under the one-pack rule (docs/06 §5.3–5.4). From the first card
+/// (`locked`, 20 %) the user takes today's pack with its `cards`; ending never voids it (founder 2026-11-30, the
+/// 60 % void is gone), so `packsAtStake` is 0 and the void lines below no longer show.
 ///
 /// With planned sets still open (`preview.logged < preview.planned`) the sheet tells what ending now counts as
 /// (docs/06 §5.4 finish-fill; the watch's W17 says the same): one big "7 / 12" line from `TrainingStore.finishPreview()`,
@@ -458,7 +467,7 @@ struct TrainingExitSheet: View {
     let line = void ? copy("Pack void") : p.cards == 0 ? copy("Today's pack · no cards yet")
       : copy("Today's pack · %@ of 3 cards", String(p.cards))
     return HStack(spacing: 14) {
-      BBPackMeter(image: Image("pack_standard"), count: void ? 0 : p.cards, secured: p.cards >= 2, size: 40)
+      BBPackMeter(image: Image("pack_standard"), count: void ? 0 : p.cards, secured: p.cards >= 1, size: 40)
         .saturation(void ? 0 : 1).opacity(void ? 0.55 : 1)
         .overlay {
           if void { BBMarkIcon(.cross, size: 30, stroke: 3.4).foregroundStyle(BBColor.red) }

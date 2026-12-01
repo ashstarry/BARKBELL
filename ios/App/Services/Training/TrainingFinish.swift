@@ -111,6 +111,12 @@ extension TrainingStore {
             let (rows, plan) = finishRows(s, rt)
             guard let index = FinishFill.undo(plan) else { return nil }
             let row = rows[index]
+            // b34: a drop logged after the set is taken back first (one drop per call), the set stays logged.
+            if try undoDrop(row, s, &rt, tx: tx) { return row.id }
+            // The set itself goes back: its open drops wait again (planned ones) or go (added on the spot).
+            if rt.dropRow == row.id || rt.dropOffer == row.id { rt.dropRow = nil; rt.dropOffer = nil }
+            pruneSpotDrops(row)
+            rt.restKind = nil
             row.completedAt = nil
             row.isFailed = false
             row.rpe = nil

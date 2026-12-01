@@ -8,6 +8,8 @@ enum BodyRecords {
     static let squat: Set<String> = ["3593", "0043"]
     static let bench: Set<String> = ["0025"]
     static let deadlift: Set<String> = ["0032"]
+    /// b29: the overhead press joins as the fourth tile (openGym's "press" standard).
+    static let press: Set<String> = ["1162"]
 
     /// The heaviest load in kg on any of `exercises` across finished workouts — workouts imported from Strong or Hevy
     /// included (they are finished workouts) — counting only sets the user really did: working sets with a completion
@@ -24,8 +26,11 @@ enum BodyRecords {
     }
 
     /// A set the user really lifted: working, completed, not failed, not filled from the plan, reps and weight.
-    static func counts(_ set: SetEntry) -> Bool {
+    static func counts(_ set: SetEntry) -> Bool { lifted(set) && set.kg > 0 }
+
+    /// `counts` without the weight: a body-weight set ("BW") is lifted too (b29: its record is its effective load).
+    static func lifted(_ set: SetEntry) -> Bool {
         guard !set.isWarmup, !set.isFailed, !set.isFilledFromPlan, set.completedAt != nil else { return false }
-        return set.reps > 0 && set.kg > 0
+        return set.reps > 0
     }
 }

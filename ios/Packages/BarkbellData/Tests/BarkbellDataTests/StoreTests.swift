@@ -15,6 +15,7 @@ final class StoreTests: XCTestCase {
         try DemoSeed.populate(in: store, endingAt: now)
         context.insert(HealthObservation())
         context.insert(BodyCalibration())
+        context.insert(BodyMeasurement())
         context.insert(TradeRecord())
         context.insert(CoachHistory())
         context.insert(CardRewardJournal())
@@ -25,7 +26,7 @@ final class StoreTests: XCTestCase {
         let batch = ImportBatchRecord(); batch.firstWorkoutAt = now; batch.lastWorkoutAt = now; context.insert(batch)
         try context.save()
         let document = try XCTUnwrap(JSONSerialization.jsonObject(with: BarkbellBackup.export(from: store)) as? [String: Any])
-        let schema = Schema(versionedSchema: BarkbellSchemaV6.self)
+        let schema = Schema(versionedSchema: BarkbellSchemaV8.self)
         for entity in schema.entities {
             let table = entity.name.prefix(1).lowercased() + entity.name.dropFirst()
             let rows = try XCTUnwrap(document[table] as? [[String: Any]], entity.name)
@@ -390,6 +391,130 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(try ModelContext(migrated).fetch(FetchDescriptor<SetEntry>()).first?.isFilledFromPlan, true)
     }
 
+    /// b29: a V6 database (sets without the load direction) opens as V7; every set reads nil (the exercise's own
+    /// default), keeps its load, and takes a direction; height and body fat land in the body store, not the gym store.
+    func testV6DatabaseGainsAssistLoadAsNilAndBodyMeasurementsStayLocal() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let setID = UUID(), done = now
+        try autoreleasepool {
+            let old = try ModelContainer(for: Schema(versionedSchema: BarkbellSchemaV6.self), configurations: [
+                ModelConfiguration("Training", schema: Schema(BarkbellSchemaV6.trainingModels), url: dir.appendingPathComponent("Training.store"), cloudKitDatabase: .none),
+                ModelConfiguration("DeviceHealth", schema: Schema(BarkbellSchemaV2.healthModels), url: dir.appendingPathComponent("DeviceHealth.store"), cloudKitDatabase: .none)
+            ])
+            let ctx = ModelContext(old)
+            let workout = BarkbellSchemaV5.WorkoutSession(); ctx.insert(workout)
+            let entry = BarkbellSchemaV5.ExerciseEntry(); entry.exerciseID = "0652"; entry.workout = workout; ctx.insert(entry)
+            let set = BarkbellSchemaV5.SetEntry(); set.id = setID; set.kg = 4.5; set.reps = 8; set.completedAt = done
+            set.isFilledFromPlan = true; set.exercise = entry; ctx.insert(set)
+            try ctx.save()
+        }
+        let migrated = try BarkbellStore.makeContainer(directory: dir)
+        let ctx = ModelContext(migrated)
+        let set = try XCTUnwrap(ctx.fetch(FetchDescriptor<SetEntry>()).first)
+        XCTAssertEqual(set.id, setID)
+        XCTAssertEqual(set.kg, 4.5)
+        XCTAssertEqual(set.reps, 8)
+        XCTAssertTrue(set.isFilledFromPlan)
+        XCTAssertEqual(set.exercise?.exerciseID, "0652")
+        XCTAssertNil(set.assistLoad)
+        set.assistLoad = true
+        let height = BodyMeasurement(); height.kind = BodyMeasurement.heightKind; height.value = 178; ctx.insert(height)
+        try ctx.save()
+        XCTAssertEqual(try ModelContext(migrated).fetch(FetchDescriptor<SetEntry>()).first?.assistLoad, true)
+        // The measurement is in Body.store, never in the synced Training.store.
+        XCTAssertEqual(try rowCountIfPresent("ZBODYMEASUREMENT", in: dir.appendingPathComponent("Body.store")), 1)
+        XCTAssertEqual(try rowCountIfPresent("ZBODYMEASUREMENT", in: dir.appendingPathComponent("Training.store")), 0)
+        // A format-5 backup carries both; an older set row without the key restores as nil.
+        let backup = try BarkbellBackup.export(from: migrated)
+        var document = try XCTUnwrap(JSONSerialization.jsonObject(with: backup) as? [String: Any])
+        XCTAssertEqual((document["bodyMeasurement"] as? [[String: Any]])?.first?["value"] as? Double, 178)
+        XCTAssertEqual((document["setEntry"] as? [[String: Any]])?.first?["assistLoad"] as? Bool, true)
+        var sets = try XCTUnwrap(document["setEntry"] as? [[String: Any]])
+        sets[0].removeValue(forKey: "assistLoad")
+        document["setEntry"] = sets
+        document["formatVersion"] = 4
+        document.removeValue(forKey: "bodyMeasurement")
+        let target = try BarkbellStore.makeContainer(inMemory: true)
+        try BarkbellBackup.restore(JSONSerialization.data(withJSONObject: document), into: target)
+        XCTAssertNil(try ModelContext(target).fetch(FetchDescriptor<SetEntry>()).first?.assistLoad)
+    }
+
+    /// b34: a V7 store (plan and workout graphs before supersets and drops) opens as V8 with every row kept; the new
+    /// fields read "not linked / no finisher / no drops"; they save; a format-6 backup carries them and a format-5
+    /// backup without them restores as "none".
+    func testV7DatabaseGainsSupersetAndDropFieldsAsNone() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let setID = UUID(), slotID = UUID()
+        try autoreleasepool {
+            let old = try ModelContainer(for: Schema(versionedSchema: BarkbellSchemaV7.self), configurations: [
+                ModelConfiguration("Training", schema: Schema(BarkbellSchemaV7.trainingModels), url: dir.appendingPathComponent("Training.store"), cloudKitDatabase: .none),
+                ModelConfiguration("DeviceHealth", schema: Schema(BarkbellSchemaV7.healthModels), url: dir.appendingPathComponent("DeviceHealth.store"), cloudKitDatabase: .none)
+            ])
+            let ctx = ModelContext(old)
+            let routine = BarkbellSchemaV7.Routine(); routine.name = "Lower"; ctx.insert(routine)
+            let slot = BarkbellSchemaV7.RoutineExercise(); slot.id = slotID; slot.exerciseID = "0585"; slot.targetReps = 12
+            slot.routine = routine; ctx.insert(slot)
+            let day = BarkbellSchemaV7.PlannedWorkout(); day.routine = routine; ctx.insert(day)
+            let workout = BarkbellSchemaV7.WorkoutSession(); ctx.insert(workout)
+            let entry = BarkbellSchemaV7.ExerciseEntry(); entry.exerciseID = "0585"; entry.workout = workout; ctx.insert(entry)
+            let set = BarkbellSchemaV7.SetEntry(); set.id = setID; set.kg = 45; set.reps = 8; set.completedAt = now
+            set.assistLoad = false; set.exercise = entry; ctx.insert(set)
+            try ctx.save()
+        }
+        let migrated = try BarkbellStore.makeContainer(directory: dir)
+        let ctx = ModelContext(migrated)
+        let slot = try XCTUnwrap(ctx.fetch(FetchDescriptor<RoutineExercise>()).first)
+        XCTAssertEqual(slot.id, slotID)
+        XCTAssertEqual(slot.targetReps, 12)
+        XCTAssertEqual(slot.routine?.name, "Lower")
+        XCTAssertEqual(slot.routine?.plannedDays?.count, 1)
+        XCTAssertNil(slot.supersetGroup)
+        XCTAssertEqual(slot.supersetRestSeconds, 0)
+        XCTAssertEqual(slot.finisherDrops, 0)
+        XCTAssertEqual(slot.finisherDropPercent, 20)
+        let set = try XCTUnwrap(ctx.fetch(FetchDescriptor<SetEntry>()).first)
+        XCTAssertEqual(set.id, setID)
+        XCTAssertEqual(set.assistLoad, false)
+        XCTAssertEqual(set.dropKg, [])
+        XCTAssertNil(set.exercise?.supersetGroup)
+        slot.supersetGroup = "sg-0-1"; slot.supersetGapSeconds = 30; slot.finisherDrops = 2
+        set.dropKg = [36, 28.5]; set.dropReps = [8, 7]; set.dropDone = [true, false]
+        set.exercise?.supersetGroup = "sg-0-1"; set.exercise?.supersetRestSeconds = 120
+        try ctx.save()
+        let again = ModelContext(migrated)
+        XCTAssertEqual(try again.fetch(FetchDescriptor<SetEntry>()).first?.dropKg, [36, 28.5])
+        XCTAssertEqual(try again.fetch(FetchDescriptor<SetEntry>()).first?.dropDone, [true, false])
+        XCTAssertEqual(try again.fetch(FetchDescriptor<RoutineExercise>()).first?.supersetGapSeconds, 30)
+        XCTAssertEqual(try again.fetch(FetchDescriptor<ExerciseEntry>()).first?.supersetRestSeconds, 120)
+        let backup = try BarkbellBackup.export(from: migrated)
+        var document = try XCTUnwrap(JSONSerialization.jsonObject(with: backup) as? [String: Any])
+        XCTAssertEqual(document["formatVersion"] as? Int, 6)
+        XCTAssertEqual((document["setEntry"] as? [[String: Any]])?.first?["dropReps"] as? [Int], [8, 7])
+        let restored = try BarkbellStore.makeContainer(inMemory: true)
+        try BarkbellBackup.restore(backup, into: restored)
+        XCTAssertEqual(try ModelContext(restored).fetch(FetchDescriptor<SetEntry>()).first?.dropKg, [36, 28.5])
+        XCTAssertEqual(try ModelContext(restored).fetch(FetchDescriptor<RoutineExercise>()).first?.finisherDrops, 2)
+        XCTAssertEqual(try ModelContext(restored).fetch(FetchDescriptor<ExerciseEntry>()).first?.supersetGroup, "sg-0-1")
+        // A format-5 backup (no superset or drop keys) restores as "none".
+        for (table, keys) in [("setEntry", ["dropKg", "dropReps", "dropDone"]),
+                              ("routineExercise", ["supersetGroup", "supersetName", "supersetRestSeconds", "supersetGapSeconds", "finisherDrops", "finisherDropPercent"]),
+                              ("exerciseEntry", ["supersetGroup", "supersetName", "supersetRestSeconds", "supersetGapSeconds", "finisherDrops", "finisherDropPercent"])] {
+            var rows = try XCTUnwrap(document[table] as? [[String: Any]])
+            for i in rows.indices { for key in keys { rows[i].removeValue(forKey: key) } }
+            document[table] = rows
+        }
+        document["formatVersion"] = 5
+        let target = try BarkbellStore.makeContainer(inMemory: true)
+        try BarkbellBackup.restore(JSONSerialization.data(withJSONObject: document), into: target)
+        XCTAssertEqual(try ModelContext(target).fetch(FetchDescriptor<SetEntry>()).first?.dropKg, [])
+        XCTAssertNil(try ModelContext(target).fetch(FetchDescriptor<RoutineExercise>()).first?.supersetGroup)
+        XCTAssertEqual(try ModelContext(target).fetch(FetchDescriptor<RoutineExercise>()).first?.finisherDropPercent, 20)
+    }
+
     func testV5DatabaseAndFormatThreeBackupOpenWithImportBatches() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -401,9 +526,9 @@ final class StoreTests: XCTestCase {
                 ModelConfiguration("DeviceHealth", schema: Schema(BarkbellSchemaV2.healthModels), url: dir.appendingPathComponent("DeviceHealth.store"), cloudKitDatabase: .none)
             ])
             let ctx = ModelContext(old)
-            let workout = WorkoutSession(); workout.id = id; workout.endedAt = now; workout.outcome = "completed"; ctx.insert(workout)
-            let entry = ExerciseEntry(); entry.exerciseID = "0025"; entry.workout = workout; ctx.insert(entry)
-            let set = SetEntry(); set.kg = 60; set.reps = 5; set.completedAt = now; set.isFilledFromPlan = true; set.exercise = entry; ctx.insert(set)
+            let workout = BarkbellSchemaV5.WorkoutSession(); workout.id = id; workout.endedAt = now; workout.outcome = "completed"; ctx.insert(workout)
+            let entry = BarkbellSchemaV5.ExerciseEntry(); entry.exerciseID = "0025"; entry.workout = workout; ctx.insert(entry)
+            let set = BarkbellSchemaV5.SetEntry(); set.kg = 60; set.reps = 5; set.completedAt = now; set.isFilledFromPlan = true; set.exercise = entry; ctx.insert(set)
             let journal = ActiveTrainingJournal(); journal.id = id; journal.payload = Data([1]); ctx.insert(journal)
             try ctx.save()
         }
@@ -419,7 +544,7 @@ final class StoreTests: XCTestCase {
         try BarkbellBackup.restore(backup, into: target)
         XCTAssertEqual(try ModelContext(target).fetch(FetchDescriptor<ImportBatchRecord>()).first?.payload, Data([7]))
         var old = try XCTUnwrap(JSONSerialization.jsonObject(with: backup) as? [String: Any])
-        XCTAssertEqual(old["formatVersion"] as? Int, 4)
+        XCTAssertEqual(old["formatVersion"] as? Int, 6)
         // Format 3 (before import batches) still restores, and so does a format-3 set row without isFilledFromPlan.
         old["formatVersion"] = 3
         old.removeValue(forKey: "importBatchRecord")

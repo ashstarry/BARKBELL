@@ -412,7 +412,7 @@ final class LockKeyPolicyTests: XCTestCase {
     private let keys: [any AppIntent.Type] = [
         LockLogSetIntent.self, LockMissedSetIntent.self, LockRepsIntent.self, LockWeightIntent.self,
         LockRestAdjustIntent.self, LockGoIntent.self, LockUndoIntent.self, LockFinishIntent.self,
-        LockCardioIntent.self, LockResumeIntent.self,
+        LockCardioIntent.self, LockResumeIntent.self, LockAddDropIntent.self, LockLogDropIntent.self,
     ]
 
     func testEveryKeyActsOnTheLockedPhoneInTheApp() {

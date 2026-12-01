@@ -79,9 +79,12 @@ enum MusicRule {
     }
 
     /// The give-way latch. Once the user's own audio (or an interruption) has been heard the music stays out, and it
-    /// comes back only at a natural moment when nothing else plays: never popping in mid-silence.
-    static func yields(previous: Bool, otherAudio: Bool, at moment: Moment) -> Bool {
-        switch moment {
+    /// comes back only at a natural moment when nothing else plays: never popping in mid-silence. `immediate` (the
+    /// cardio workbench: one long stretch with no sets, so no natural moments) lets it come back, fading in, as soon
+    /// as the other audio stops.
+    static func yields(previous: Bool, otherAudio: Bool, at moment: Moment, immediate: Bool = false) -> Bool {
+        if immediate { return otherAudio }
+        return switch moment {
         case .check: previous || otherAudio
         case .natural: otherAudio
         }
@@ -331,6 +334,7 @@ protocol MusicPlayback: AnyObject, Sendable {
     @ObservationIgnored private var workoutFacts: (() -> (live: UUID?, paused: Bool, offThisWorkout: Bool))?
     @ObservationIgnored private var screens: Set<String> = []
     @ObservationIgnored private var yielded = false
+    @ObservationIgnored private var heldForSpeaker = false
     @ObservationIgnored private var voices = 0
     @ObservationIgnored private var track: URL?
     @ObservationIgnored private var workout: UUID?
@@ -486,12 +490,17 @@ protocol MusicPlayback: AnyObject, Sendable {
             let speaker = system.phoneSpeaker
             i.phoneSpeaker = speaker && headphonesOnly()
             i.call = system.callOrInterruption
-            yielded = MusicRule.yields(previous: yielded, otherAudio: system.otherAudioPlaying, at: moment)
+            // Cardio holds a pulled-headphones silence until headphones are back (or a natural moment); only the
+            // user's own audio comes and goes on its own there.
+            if !speaker || moment == .natural { heldForSpeaker = false }
+            yielded = MusicRule.yields(previous: yielded, otherAudio: system.otherAudioPlaying, at: moment,
+                                       immediate: cardio) || (cardio && heldForSpeaker)
             // Headphones pulled out mid-workout with the speaker allowed: the music does not jump out of the speaker;
             // it gives way like it does to the user's own audio and comes back at the next natural moment.
-            if routeLost, speaker { yielded = true }
+            if routeLost, speaker { yielded = true; heldForSpeaker = true }
         } else if now.live == nil {
             yielded = false
+            heldForSpeaker = false
         }
         i.yielded = yielded
         let decided = MusicRule.decide(i)
@@ -503,7 +512,15 @@ protocol MusicPlayback: AnyObject, Sendable {
         } else if decided != .play, playing {
             end(routeLost ? .routeLost : .stop, rewind: now.live == nil)
         }
+        // Cardio waits on no natural moment: while it has given way, keep looking so it comes back when the other
+        // audio stops (the system's hint reaches only a foreground app).
+        if !playing {
+            if cardio, yielded, now.live != nil { startPolling() } else { stopPolling() }
+        }
     }
+
+    /// The cardio workbench is up (and the strength logger is not, which keeps its natural moments).
+    private var cardio: Bool { screens.contains("cardio") && !screens.contains("logger") }
 
     private func begin() {
         if track == nil {

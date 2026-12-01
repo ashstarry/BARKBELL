@@ -343,7 +343,8 @@ struct DeviceJournal: Codable {
     var pose: Pose = .idle
     switch main {
     case .set(let tile, _, _):
-      if draft?.rowID != tile.rowID || draft == draftBase { draft = tile }
+      // b34: a drop page of the same set is a new draft (`key`), never the set's own edited numbers.
+      if draft?.key != tile.key || draft == draftBase { draft = tile }
       draftBase = tile
       if state.running && !reduced && journal.teaching.appeared(workout: state.session) {
         tutorialTick = true

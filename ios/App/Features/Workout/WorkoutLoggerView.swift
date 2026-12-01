@@ -45,6 +45,12 @@ struct WorkoutLoggerView: View {
   @State private var finishing: TrainingExit?
   /// TASK-036: the rest tip in the coach's balloon.
   @State private var tip: RestTipShowing?
+  /// b34: a short coach line of the superset / drop features in the strip row (text only, never voiced).
+  @State private var stripLine: LoggerStripLine?
+  /// b34: the pair's split for today is being offered (the A1 / A2 tag was tapped).
+  @State private var splitting = false
+  /// b34: the page flips to the superset partner (the comic wipe).
+  @State private var flips = 0
 
   init(workoutID: UUID) {
     self.workoutID = workoutID
@@ -52,6 +58,8 @@ struct WorkoutLoggerView: View {
   }
   private enum Sheet: String, Identifiable {
     case edit, typo, failed, swap, confirmSwap, note, exercises, exit
+    /// b34: the number sheet for a drop ("LOG THE DROP").
+    case drop
     /// TASK-036: the talk tip's key (Settings › Sound over the workout) and the widget tip's how-to paper.
     case sound, tipWidget, watchAsleep
     var id: String { rawValue }
@@ -94,6 +102,12 @@ struct WorkoutLoggerView: View {
           ComicWipeReveal(startsCovered: false, covered: completeFinish)
         }
       }
+      .overlay {
+        // b34: after a superset member's set the page flips to its partner (and back after the round).
+        if flips > 0 {
+          ComicWipeReveal(startsCovered: false).id(flips)
+        }
+      }
       .onAppear { WorkoutEntrance.clear(workoutID) }
       // 2026-11-29: the workout music plays while the logger (or the cardio workbench) is up.
       .workoutMusicScreen("logger")
@@ -128,7 +142,17 @@ struct WorkoutLoggerView: View {
               // seconds): it takes the coach's row under the header, like every other line.
               LoggerChillBanner(nextSet: beginNext)
               LoggerCoachLine(nextSet: beginNext)
-              if coach.current == nil, let tip { tipBalloon(tip, entry: entry) }
+              if coach.current == nil, let line = stripLine {
+                LoggerCoachBubble(coach: profile?.coachID ?? "mack", text: line.text)
+                  .accessibilityElement(children: .ignore).accessibilityLabel(Text(verbatim: line.text))
+                  .accessibilityIdentifier("logger.coach.strip")
+                  .transition(RestTipBalloon.transition(reduceMotion: reduceMotion))
+                  .id(line.id)
+                  .task(id: line.id) {
+                    try? await Task.sleep(for: .seconds(RestTips.readTime))
+                    if !Task.isCancelled, stripLine?.id == line.id { withAnimation(.easeOut(duration: 0.25)) { stripLine = nil } }
+                  }
+              } else if coach.current == nil, let tip { tipBalloon(tip, entry: entry) }
             }
           }
         }
@@ -163,6 +187,24 @@ struct WorkoutLoggerView: View {
           slam = SlamPose()
         }
         .onChange(of: scenePhase) { _, _ in slam = SlamPose() }
+        // b34: the strip lines of supersets and drop sets.
+        .task(id: session.id) {
+          // After the START entrance has opened onto the logger.
+          while entrance != nil, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(300)) }
+          if let session = self.session { sayQuickPairs(session) }
+        }
+        .onChange(of: entry.id, initial: true) { sayHeavyPair() }
+        .onChange(of: session.dropRow) { _, row in if row != nil { sayPlannedDrops() } }
+        .onChange(of: session.dropOffer?.rowID) { _, row in if row != nil { inviteDrop() } }
+        .confirmationDialog(
+          Text(verbatim: WorkoutCopy.text("logger.superset.split", locale)), isPresented: $splitting, titleVisibility: .visible
+        ) {
+          Button(WorkoutCopy.text("logger.superset.splitYes", locale)) {
+            perform { try store.splitSuperset(entryID: entry.id) }
+          }
+          .accessibilityIdentifier("logger.superset.splitYes")
+          Button(WorkoutCopy.text("logger.superset.splitNo", locale), role: .cancel) {}
+        }
       } else {
         VStack {
           Text("No active sets").font(BBFont.display)
@@ -189,7 +231,7 @@ struct WorkoutLoggerView: View {
     }
     .alert("Couldn't update the workout.", isPresented: $problem) { Button("Close") {} }
     // TASK-036: a coach line takes the balloon from a tip at once; a new rest starts clean; the tip leaves with its rest.
-    .onChange(of: coach.current?.line.id) { _, id in if id != nil { tip = nil } }
+    .onChange(of: coach.current?.line.id) { _, id in if id != nil { tip = nil; stripLine = nil } }
     .onChange(of: session?.lastLoggedAt) { tip = nil }
     .onChange(of: session?.restDeadline) { if tip?.done != true { tip = nil } }
     .onChange(of: scenePhase) { _, phase in
@@ -364,9 +406,104 @@ struct WorkoutLoggerView: View {
       frozen.filter { $0.results.contains { $0.status == .fired && $0.stacks > 0 } }.map { $0.equipped.card.id })
     var model = LoggerModel.make(
       session: session, entry: entry, catalogue: { store.catalogue[$0] }, unit: store.unit, plates: plates,
-      deckIDs: ids, liveCards: live, sound: stamp.isEmpty ? nil : stamp, shakes: punch, locale: locale)
+      deckIDs: ids, liveCards: live, sound: stamp.isEmpty ? nil : stamp, shakes: punch, locale: locale,
+      pairGap: entry.superset == nil ? 0 : store.pairGap(entryID: entry.id))
     model.chillOvertime = profile?.tier == "chill"
     return model
+  }
+
+  // MARK: b34 supersets and drop sets
+
+  /// "Add a drop?": one drop hangs under the exercise's last set; the rest ends, the drop is next with no rest.
+  private func addDrop(_ rowID: UUID) {
+    perform {
+      try store.addDrop(rowID: rowID)
+      rest.stop()
+      tip = nil
+      stamp = ""
+    }
+  }
+
+  /// The open drop's chip: the number sheet with its suggested numbers ("LOG THE DROP", "↘ AFTER 100 × 8").
+  private func editDrop(_ rowID: UUID) {
+    guard let row = entry?.rows.first(where: { $0.id == rowID }), let drop = row.drops.first(where: { !$0.done }) else { return }
+    var draft = LoggerDraft()
+    draft.rowID = row.id
+    draft.load = TrainingNumber.format(Mass.kilograms(drop.kg).value(in: store.unit), grouping: false)
+    draft.reps = String(drop.reps)
+    values = draft
+    editField = .weight
+    coach.send(.inputChanged(editing: true))
+    sheet = .drop
+  }
+
+  /// The strip's tick: the open drop as suggested.
+  private func logDrop(_ rowID: UUID) {
+    guard let row = entry?.rows.first(where: { $0.id == rowID }), let drop = row.drops.first(where: { !$0.done }) else { return }
+    logDrop(rowID, kg: drop.kg, reps: drop.reps)
+  }
+
+  private func logDrop(_ rowID: UUID, kg: Double, reps: Int) {
+    perform {
+      try store.logDrop(rowID: rowID, kg: kg, reps: reps)
+      sheet = nil
+      coach.send(.inputChanged(editing: false))
+      effects.cue(.setLogged)
+      punch += 1
+      // The chain is over (the rest runs): BURN!; another drop follows with no rest: the everyday CLANG!.
+      if let deadline = session?.restDeadline {
+        stamp = "logger.sfx.burn"
+        rest.start(workoutID: workoutID, deadline: AppClock.real(deadline), heavy: false)
+      } else {
+        stamp = "CLANG!"
+      }
+    }
+  }
+
+  /// The drop's number sheet title line: "AFTER 100 × 8".
+  private func dropNote() -> String? {
+    guard let row = entry?.rows.first(where: { $0.id == values.rowID }) else { return nil }
+    let base = row.drops.last(where: \.done).map { ($0.kg, $0.reps) } ?? (row.kg, row.reps)
+    return WorkoutCopy.text("logger.drop.after", locale, weight(base.0) + " × " + String(base.1))
+  }
+
+  private func sayStrip(_ text: String) {
+    withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .snappy) { stripLine = LoggerStripLine(text: text) }
+  }
+
+  /// P3: a quick workout the builder paired (only for someone who linked a superset before): said once at its start.
+  private func sayQuickPairs(_ s: TrainingSessionView) {
+    guard s.entries.flatMap(\.rows).allSatisfy({ $0.completedAt == nil && !$0.isFailed }),
+          let first = s.entries.first(where: { $0.superset?.member == 1 }),
+          let second = s.entries.first(where: { $0.superset?.group == first.superset?.group && $0.superset?.member == 2 }),
+          LoggerStripLine.once("quick-\(s.id)"), let minutes = store.quickMinutes() else { return }
+    let a = WorkoutCopy.exercise(store.catalogue[first.exerciseID], locale)
+    let b = WorkoutCopy.exercise(store.catalogue[second.exerciseID], locale)
+    sayStrip(WorkoutCopy.text("coach.superset.quick", locale, String(minutes), a.prefix(1).uppercased() + a.dropFirst(), b))
+  }
+
+  /// S1r: a risky pair the user kept, at its first set (once a workout).
+  private func sayHeavyPair() {
+    guard let s = session, let badge = entry?.superset, badge.risky,
+          !s.entries.filter({ $0.superset?.group == badge.group }).flatMap(\.rows)
+            .contains(where: { !$0.isWarmup && ($0.completedAt != nil || $0.isFailed) }),
+          LoggerStripLine.once("heavy-\(s.id)-\(badge.group)") else { return }
+    sayStrip(WorkoutCopy.text("coach.superset.heavy", locale))
+  }
+
+  /// PL3c: planned drops start (the first one is next, no rest).
+  private func sayPlannedDrops() {
+    guard let next = session?.nextSet, next.plannedDrops > 0, next.drop == 0 else { return }
+    sayStrip(WorkoutCopy.text("coach.drop.planned", locale))
+  }
+
+  /// M2o: the chip is up and the user has done a drop set before: now and then (at most once a week) the coach
+  /// invites one. Never for someone who never did one.
+  private func inviteDrop() {
+    guard store.dropInviteDue() else { return }
+    let tier = profile.map(\.tier).flatMap { ["chill", "drill", "savage"].contains($0) ? $0 : nil } ?? "drill"
+    sayStrip(WorkoutCopy.text("coach.drop.invite." + tier, locale))
+    try? store.noteDropInvite()
   }
 
   private func actions(_ entry: TrainingEntryView) -> LoggerActions {
@@ -429,7 +566,11 @@ struct WorkoutLoggerView: View {
       },
       logRemaining: { logRemaining(entry) },
       goTo: { id in if let target = session?.entries.first(where: { $0.id == id }) { select(target) } },
-      moveOn: moveOn)
+      moveOn: moveOn,
+      split: { splitting = true },
+      addDrop: addDrop,
+      editDrop: editDrop,
+      logDrop: logDrop)
   }
 
   /// Mock-up b21, the pinned slot at an exercise's end: what a tap on the clock does for a next set, for the next
@@ -589,14 +730,14 @@ struct WorkoutLoggerView: View {
   private func log(row: TrainingSetView, failed: Bool, confirmed: Bool) {
     guard let before = entry, let liveRow = before.rows.first(where: { $0.id == row.id }),
       liveRow.completedAt == nil, !liveRow.isFailed,
-      let numbers = values.numbers(unit: store.unit, locale: locale)
+      let numbers = values.numbers(unit: store.unit, locale: locale, bodyweight: before.bodyweight)
     else {
       return
     }
     perform {
       let response = try store.logSet(
         row.id, kg: numbers.kg, reps: numbers.reps, failed: failed, rpe: numbers.rpe,
-        confirmTypo: confirmed)
+        confirmTypo: confirmed, assist: before.bodyweight ? values.assist : nil)
       switch response {
       case .typo(let warnings):
         self.warnings = warnings
@@ -652,8 +793,15 @@ struct WorkoutLoggerView: View {
         }
         punch += 1
         stamp = failed ? "Missed" : pr ? "NEW PR!" : "CLANG!"
+        // b34: the set moved the logger to the superset partner (or back after the round): the page flips; straight on
+        // to the partner says SWITCH!.
+        if let group = before.superset?.group, let now = store.active?.current, now.id != before.id,
+           now.superset?.group == group {
+          flips += 1
+          if store.active?.restKind != "round" { stamp = "logger.sfx.switch" }
+        }
         let token = punch
-        if pr {
+        if pr, stamp == "NEW PR!" {
           // The PR word lands big, then the panel settles back to the everyday CLANG! for the rest.
           Task {
             try? await Task.sleep(for: .milliseconds(1400))
@@ -666,10 +814,19 @@ struct WorkoutLoggerView: View {
 
   @ViewBuilder private func sheetContent(_ selected: Sheet) -> some View {
     switch selected {
+    case .drop:
+      LoggerNumberSheet(
+        draft: $values, selected: .weight, failed: false, unit: store.unit, timed: false,
+        bodyweight: entry?.bodyweight == true, title: "logger.drop.title", note: dropNote(), cancel: { sheet = nil }
+      ) {
+        guard let id = values.rowID,
+              let numbers = values.numbers(unit: store.unit, locale: locale, bodyweight: entry?.bodyweight == true) else { return }
+        logDrop(id, kg: numbers.kg, reps: numbers.reps)
+      }
     case .edit, .failed:
       LoggerNumberSheet(
         draft: $values, selected: editField, failed: selected == .failed,
-        unit: store.unit, timed: entry?.timed == true, cancel: { sheet = nil }
+        unit: store.unit, timed: entry?.timed == true, bodyweight: entry?.bodyweight == true, cancel: { sheet = nil }
       ) {
         guard let row = entry?.rows.first(where: { $0.id == values.rowID }) else { return }
         log(row: row, failed: selected == .failed, confirmed: false)

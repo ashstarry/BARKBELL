@@ -59,6 +59,14 @@ struct LoggerActions {
   /// Mock-up b21: at an exercise's end, the pinned slot's NEXT UP (the key, the line over the rest clock, a tap on
   /// that clock): the rest ends and the next exercise (or the cardio finisher) begins.
   var moveOn: (LoggerModel.Next) -> Void = { _ in }
+  /// b34: the A1 / A2 tag on the picture (offers splitting the pair for today).
+  var split: () -> Void = {}
+  /// b34: "Add a drop?" under the exercise's last set (its row).
+  var addDrop: (UUID) -> Void = { _ in }
+  /// b34: the open drop's chip in the strip: the number sheet for it (its set row).
+  var editDrop: (UUID) -> Void = { _ in }
+  /// b34: the strip's tick: logs the row's open drop with the suggested numbers.
+  var logDrop: (UUID) -> Void = { _ in }
 }
 
 /// Screen 09, the strength logger, laid out from `b1_training.html` (right phone) and `v2.css`.
@@ -248,27 +256,31 @@ struct LoggerSurface<Coach: View>: View {
             .transition(BBMotion.transition(reduceMotion: reduceMotion))
             .id(sound + String(model.shakes))
         }
-        if !model.exerciseDone {
+        if !model.finished {
           BBCue(lines: model.cueLines)
             .frame(maxWidth: .infinity, alignment: .topTrailing)
             .padding(.trailing, 8).padding(.top, 78)
         }
-        BBTally(
-          done: model.tallyDone, total: model.tallyTotal,
-          label: Text(verbatim: copy("%@ of %@", String(model.tallyDone), String(model.tallyTotal)))
-        )
-        .overlay(alignment: .trailing) {
-          // Notes: "all sets done: the tally gets a DONE stamp".
-          if model.exerciseDone {
-            BBStamp(Text(verbatim: copy("DONE.")))
-              .background(BBColor.paper.opacity(0.85))
-              .rotationEffect(.degrees(-6))
-              .fixedSize().offset(x: 70, y: -10)
-              .transition(BBMotion.transition(reduceMotion: reduceMotion))
+        HStack(spacing: 0) {
+          BBTally(
+            done: model.tallyDone, total: model.tallyTotal,
+            label: Text(verbatim: copy("%@ of %@", String(model.tallyDone), String(model.tallyTotal)))
+          )
+          .overlay(alignment: .trailing) {
+            // Notes: "all sets done: the tally gets a DONE stamp".
+            if model.finished {
+              BBStamp(Text(verbatim: copy("DONE.")))
+                .background(BBColor.paper.opacity(0.85))
+                .rotationEffect(.degrees(-6))
+                .fixedSize().offset(x: 70, y: -10)
+                .transition(BBMotion.transition(reduceMotion: reduceMotion))
+            }
           }
+          .accessibilityElement(children: .ignore)
+          .accessibilityLabel(Text(verbatim: copy("%@ of %@", String(model.tallyDone), String(model.tallyTotal))))
+          // b34: a superset member's A1 / A2 tag rides on the picture by the tally (past the DONE stamp).
+          if let tag = model.pairTag { pairTag(tag).padding(.leading, model.finished ? 84 : 12) }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: copy("%@ of %@", String(model.tallyDone), String(model.tallyTotal))))
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
         .padding(.leading, 6).padding(.bottom, 6)
       }
@@ -325,6 +337,20 @@ struct LoggerSurface<Coach: View>: View {
       .textCase(.uppercase).foregroundStyle(BBColor.coral).offset(y: -2)
   }
 
+  /// b34: the ink "A1" tag (a risky pair adds the yellow "!"); a tap offers splitting the pair for today.
+  private func pairTag(_ tag: String) -> some View {
+    Button(action: actions.split) {
+      HStack(spacing: 3) {
+        BBPairTag(Text(verbatim: tag)).offset(y: -1)
+        if model.pairRisky { BBPairRiskMark().offset(y: 1.5) }
+      }
+      .bbHitArea(width: 40, height: 26)
+    }
+    .buttonStyle(BBPressStyle()).bbKeySound(.small)
+    .accessibilityLabel(Text(verbatim: tag)).accessibilityHint(Text(verbatim: copy("logger.superset.split")))
+    .accessibilityIdentifier("logger.superset.tag")
+  }
+
   // MARK: 6 · table.sets
 
   private var table: some View {
@@ -337,7 +363,11 @@ struct LoggerSurface<Coach: View>: View {
       .font(BBFont.face(.barlow(800), 12, relativeTo: .caption)).tracking(1.68).textCase(.uppercase)
       .foregroundStyle(BBColor.mute).lineLimit(1).minimumScaleFactor(0.8)
       .accessibilityHidden(true)
-      ForEach(model.rows) { row in setRow(row) }
+      ForEach(model.rows) { row in
+        setRow(row)
+        // b34: the set row is never touched; its drops hang under it on a thin strip (3 pt below the row).
+        if let strip = row.strip { dropStrip(row, strip).padding(.top, -2) }
+      }
     }
     .padding(.vertical, 5)
   }
@@ -407,6 +437,61 @@ struct LoggerSurface<Coach: View>: View {
     .modifier(LoggedPop(logged: row.state == .logged || row.state == .missed, kind: .row))
   }
 
+  @ScaledMetric(relativeTo: .body) private var stripHeight: CGFloat = 28
+  @State private var stripRefusals = 0
+
+  /// b34 (`.dstrip`): the drops under a set: from the second column to the table's end, joined to the row's badge.
+  private func dropStrip(_ row: LoggerModel.Row, _ strip: LoggerModel.DropStrip) -> some View {
+    GeometryReader { box in
+      let column = box.size.width * BBSetsColumns.fractions[0]
+      ZStack(alignment: .topLeading) {
+        // The badge's bottom is 8 pt above the strip (row 40, badge 30 centred, strip 3 pt below the row).
+        BBDropChainJoint(from: CGPoint(x: column / 2, y: -(rowHeight - 30 * rowHeight / 40) / 2 - 3),
+                         to: CGPoint(x: column, y: box.size.height / 2))
+          .stroke(Color(bbRGB: 0x4A4B58), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+          .accessibilityHidden(true)
+        BBDropChain(planned: strip.planned) {
+          ForEach(Array(strip.chips.enumerated()), id: \.offset) { _, chip in
+            switch chip.state {
+            case .active:
+              Button { actions.editDrop(row.id) } label: { BBDropChainChip(Text(verbatim: chip.text), state: .active) }
+                .buttonStyle(BBPressStyle()).bbKeySound(.small)
+                .accessibilityLabel(Text(verbatim: chip.label)).accessibilityIdentifier("logger.drop.edit")
+            case .done:
+              BBDropChainChip(Text(verbatim: chip.text), state: .done).accessibilityLabel(Text(verbatim: chip.label))
+            case .waiting:
+              BBDropChainChip(Text(verbatim: chip.text), state: .waiting).accessibilityLabel(Text(verbatim: chip.label))
+            }
+          }
+        } tail: {
+          switch strip.tail {
+          case .planned:
+            BBDropChainLabel(Text(verbatim: strip.label))
+          case .tick:
+            Button { actions.logDrop(row.id) } label: { BBDropChainTick(logged: false).bbHitArea(width: 42, height: 22) }
+              // The drop's clink is its sound, as a set's check.
+              .buttonStyle(BBPressStyle()).bbKeySound(.none)
+              .accessibilityLabel(Text(verbatim: copy("logger.drop.log.a11y"))).accessibilityIdentifier("logger.drop.log")
+          case .ticked:
+            Button {
+              if strip.undoable { actions.undo(row.id) } else { stripRefusals += 1 }
+            } label: {
+              BBDropChainTick(logged: true).bbShake(trigger: stripRefusals).bbHitArea(width: 42, height: 22)
+            }
+            .buttonStyle(BBPressStyle()).bbKeySound(strip.undoable ? .back : .small)
+            .accessibilityLabel(Text(verbatim: copy(strip.undoable ? "Undo this set" : "Set logged")))
+            .accessibilityRemoveTraits(strip.undoable ? [] : .isButton)
+            .accessibilityIdentifier(strip.undoable ? "logger.drop.undo" : "logger.drop.done")
+          }
+        }
+        .frame(width: max(0, box.size.width - column))
+        .offset(x: column)
+      }
+    }
+    .frame(height: stripHeight)
+    .accessibilityElement(children: .contain)
+  }
+
   // MARK: 7 · .rowlinks
 
   private var rowLinks: some View {
@@ -416,11 +501,21 @@ struct LoggerSurface<Coach: View>: View {
           .bbHitArea(width: 60, height: 17)
       }
       .buttonStyle(BBPressStyle()).accessibilityIdentifier("logger.addSet")
-      Button(action: actions.missed) {
-        Text(verbatim: copy("Missed a set")).textCase(.uppercase).foregroundStyle(BBColor.dim)
-          .bbHitArea(width: 60, height: 17)
+      // 2026-11-30 (founder, 15 Pro): once every set is ticked, "Missed a set" has nothing left to mark, so the quiet
+      // "Add a drop?" chip takes its place in this line instead of a line of its own under it (it was cut by the
+      // screen's edge). Only then; before that this slot stays "Missed a set".
+      if model.currentRow == nil, let offer = model.dropOffer {
+        Button { actions.addDrop(offer.rowID) } label: { BBDropOfferChip(Text(verbatim: offer.short), compact: true) }
+          .buttonStyle(BBPressStyle()).bbKeySound(.small)
+          .frame(height: 17).offset(y: -1)
+          .accessibilityIdentifier("logger.drop.offer")
+      } else {
+        Button(action: actions.missed) {
+          Text(verbatim: copy("Missed a set")).textCase(.uppercase).foregroundStyle(BBColor.dim)
+            .bbHitArea(width: 60, height: 17)
+        }
+        .buttonStyle(BBPressStyle()).disabled(model.currentRow == nil).accessibilityIdentifier("logger.fail")
       }
-      .buttonStyle(BBPressStyle()).disabled(model.currentRow == nil).accessibilityIdentifier("logger.fail")
     }
     let note = Button(action: actions.note) {
       BBNote(Text(verbatim: model.note.isEmpty ? copy("Pin a note") : model.note), empty: model.note.isEmpty)
@@ -513,7 +608,7 @@ struct LoggerSurface<Coach: View>: View {
       .buttonStyle(BBPressStyle()).bbKeySound(.smallFelt).padding(.horizontal, 12)
       .accessibilityLabel(Text(verbatim: copy("Paused") + ". " + copy("Tap to resume")))
       .accessibilityIdentifier("logger.paused")
-    } else if model.exerciseDone, let next = model.next {
+    } else if model.finished, let next = model.next {
       // Mock-up b21: the exercise is done and another one waits. While the rest runs this is the rest clock with a
       // line naming the next exercise, and a tap on either moves on (the rest ends, the next exercise is selected);
       // once the rest is over the slot is the NEXT UP key. The last exercise's end (nothing next) is below, as before.
@@ -547,21 +642,21 @@ struct LoggerSurface<Coach: View>: View {
       .padding(.horizontal, 12)
     } else if let end = model.restEnd {
       LoggerTick { now in
-        LoggerClockBar(model: model, end: end, now: now, actions: actions, copy: { copy($0) })
+        withPairLine(resting: now < end) { LoggerClockBar(model: model, end: end, now: now, actions: actions, copy: { copy($0) }) }
       }
       .padding(.horizontal, 12)
       .accessibilityElement(children: .contain).accessibilityIdentifier("logger.rest")
     } else if let from = model.firstSetFrom, model.setSeconds != nil {
       // TASK-030: before the first logged set, the first set's clock (white, forgiving) has the place.
       LoggerTick { now in
-        LoggerClockBar(model: model, end: from, now: now, actions: actions, copy: { copy($0) }, first: true)
+        withPairLine { LoggerClockBar(model: model, end: from, now: now, actions: actions, copy: { copy($0) }, first: true) }
       }
       .padding(.horizontal, 12)
       .accessibilityElement(children: .contain).accessibilityIdentifier("logger.firstSet")
     } else if let from = model.setFrom, model.setSeconds != nil {
       // After GO (this phone's key or the wrist's GO NOW): the set's window runs from the tap, white, yellow, red.
       LoggerTick { now in
-        LoggerClockBar(model: model, end: from, now: now, actions: actions, copy: { copy($0) })
+        withPairLine { LoggerClockBar(model: model, end: from, now: now, actions: actions, copy: { copy($0) }) }
       }
       .padding(.horizontal, 12)
       .accessibilityElement(children: .contain).accessibilityIdentifier("logger.set")
@@ -569,9 +664,11 @@ struct LoggerSurface<Coach: View>: View {
       // Between sets there is no clock: the rest bar's slot previews what comes after this exercise,
       // in the dashed "deck row" box of the same page (border 2 dashed #3D5200, fill #12160A).
       Button {
-        actions.next(next)
+        // b34 (P3): inside a superset the box names the partner that follows ("No rest, then  A2 …").
+        if let partner = model.pairLine?.partner { actions.goTo(partner) } else { actions.next(next) }
       } label: {
-        BBNextUp(label: Text(verbatim: copy("Next up")), name: Text(verbatim: nextName(next)))
+        BBNextUp(label: Text(verbatim: model.pairLine?.label ?? copy("Next up")),
+                 name: Text(verbatim: model.pairLine?.name ?? nextName(next)))
           .padding(.horizontal, 12)
           .frame(maxWidth: .infinity, minHeight: 68)
           .bbBox(18, fill: Color(bbRGB: 0x12160A), border: Color(bbRGB: 0x3D5200), width: 2, dash: [6, 4])
@@ -580,6 +677,26 @@ struct LoggerSurface<Coach: View>: View {
       .accessibilityIdentifier(nextIdentifier(next))
     }
   }
+  /// b34: the superset line ("No rest, then  A2 …", "Round 4  A2 alone · …") over the clock, 4 pt above it.
+  @ViewBuilder private func withPairLine<Clock: View>(resting: Bool = false, @ViewBuilder _ clock: () -> Clock) -> some View {
+    if let line = model.pairLine, !resting || line.duringRest {
+      VStack(spacing: 4) {
+        Button {
+          if let partner = line.partner { actions.goTo(partner) } else { actions.startNext() }
+        } label: {
+          BBNextUp(label: Text(verbatim: line.label), name: Text(verbatim: line.name))
+            .frame(maxWidth: .infinity, minHeight: 22).contentShape(Rectangle())
+        }
+        .buttonStyle(BBPressStyle()).bbKeySound(.small)
+        .accessibilityLabel(Text(verbatim: line.label + " " + line.name))
+        .accessibilityIdentifier("logger.superset.next")
+        clock()
+      }
+    } else {
+      clock()
+    }
+  }
+
   /// The clock at an exercise's end: its tap moves on to what is next.
   private func moving(on next: LoggerModel.Next) -> LoggerActions {
     var moving = actions
@@ -723,7 +840,7 @@ struct LoggerClockBar: View {
       : phase == .set && window > 0 ? BBClockStrip(left: remaining / window, spark: false) : nil
     let tag: String =
       switch phase {
-      case .rest: copy("Rest")
+      case .rest: model.restTag ?? copy("Rest")
       case .set: model.setTag
       case .runningLate: copy("Running late")
       case .late: copy("Late")

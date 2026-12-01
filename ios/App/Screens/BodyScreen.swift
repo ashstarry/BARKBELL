@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import BarkbellData
 import DesignSystem
+import OpenGymCore
 import SwiftData
 import SwiftUI
 
@@ -18,13 +19,51 @@ struct BodyScreen: View {
     @State private var weighing = false
     /// Bumped after a save or a delete, so the tile and the sheet read the store again at once.
     @State private var revision = 0
+    /// b29: the muscle map and the lifts' strength levels, worked out off the drawing path (the recovery engine runs
+    /// JavaScript) whenever the workouts or the body data change.
+    @State private var muscleStates: [String: MuscleState] = [:]
+    @State private var strength: (byLift: [StandardLift: StrengthAssessment], hasWeighIn: Bool, sex: String?) = ([:], false, nil)
 
     var body: some View {
         BodySurface(model: model, turned: $turned, actions: BodyActions(weight: { weighing = true }))
             .loggerPaperSheet(isPresented: weighing, onDismiss: { weighing = false }) {
                 BodyWeightSheet(unit: profile.weightUnit, entries: entries, trace: trend?.points.map { display($0.kg) } ?? [],
-                                save: save, delete: { try? store.deleteBodyWeight($0); revision += 1 })
+                                height: measure(try? store.height(), height: true),
+                                bodyFat: measure(try? store.bodyFat(), height: false),
+                                save: save, delete: { try? store.deleteBodyWeight($0); revision += 1 },
+                                saveMeasure: saveMeasure)
+                .task { await readHealth(ask: true) }
             }
+            .task { await readHealth(ask: false) }
+            .task(id: "\(sessions.count)-\(sessions.filter { $0.endedAt != nil }.count)-\(weights.count)-\(revision)-\(calibrations.first?.sex ?? "")") {
+                muscleStates = (try? store.muscleStates(now: AppClock.now())) ?? [:]
+                strength = (try? store.strengthAssessments()) ?? ([:], false, nil)
+            }
+    }
+
+    // MARK: b29 · Apple Health, height and body fat (kept on this device)
+
+    /// Reads body mass, height and body fat from Apple Health into the body store. `ask`: the weight sheet is open, so
+    /// Health's own sheet may come up once for these types (only for a user who already answered Health before).
+    private func readHealth(ask: Bool) async {
+        if ask { await HealthBodyReader.askIfNeeded() }
+        guard let read = await HealthBodyReader.read(now: AppClock.now()) else { return }
+        try? store.storeHealthReadings(read)
+        revision += 1
+    }
+
+    private func measure(_ value: BodyMeasureValue?, height: Bool) -> BodyWeightSheet.Measure? {
+        value.map {
+            BodyWeightSheet.Measure(text: height ? BodyStats.height($0.value, unit: profile.weightUnit)
+                                                 : TrainingNumber.format($0.value) + " %", fromHealth: $0.fromHealth)
+        }
+    }
+
+    private func saveMeasure(_ height: Bool, _ text: String) -> Bool {
+        let value = height ? BodyStats.parseHeight(text, unit: profile.weightUnit) : BodyStats.parseBodyFat(text)
+        guard let value else { return false }
+        defer { revision += 1 }
+        return (try? store.saveMeasurement(height ? BodyMeasurement.heightKind : BodyMeasurement.bodyFatKind, value: value)) != nil
     }
 
     // MARK: body weight (TASK-012 Part G)
@@ -39,7 +78,7 @@ struct BodyScreen: View {
         return rows.prefix(5).map { row in
             BodyWeightSheet.Entry(id: row.id,
                                   date: row.measuredAt.formatted(.dateTime.locale(locale).weekday(.abbreviated).month(.abbreviated).day()),
-                                  value: TrainingNumber.format(display(row.kg)))
+                                  value: TrainingNumber.format(display(row.kg)), fromHealth: row.fromHealth)
         }
     }
 
@@ -62,10 +101,13 @@ struct BodyScreen: View {
             female: calibrations.first?.sex == "female", mood: mood, days: days, coachID: profile.coachID,
             line: copy.text("body.line." + mood.rawValue),
             cardioMinutes: cardioMinutes, cardioGoal: cardioGoal,
-            records: [weightRecord,
-                      lift("squat", copy.text("BEST SQUAT"), ["3593", "0043"]),
-                      lift("bench", copy.text("BEST BENCH"), ["0025"]),
-                      lift("deadlift", copy.text("BEST DEADLIFT"), ["0032"])],
+            stats: BodyModel.stats(weight: trend, heightCm: (try? store.height())?.value,
+                                   fat: try? store.bodyFatTrend(), unit: profile.weightUnit, copy: copy),
+            records: [lift("squat", copy.text("BEST SQUAT"), BodyRecords.squat, .squat),
+                      lift("bench", copy.text("BEST BENCH"), BodyRecords.bench, .bench),
+                      lift("deadlift", copy.text("BEST DEADLIFT"), BodyRecords.deadlift, .deadlift),
+                      lift("press", copy.text("body.best.press"), BodyRecords.press, .press)],
+            muscles: BodyModel.muscles(muscleStates, copy: copy),
             picture: BodyArt.picture(mood, day: BodyArt.day(AppClock.now(), calendar: calendar)))
     }
 
@@ -87,25 +129,54 @@ struct BodyScreen: View {
         profile.weightUnit == "lb" ? Measurement(value: kg, unit: UnitMass.kilograms).converted(to: .pounds).value : kg
     }
 
-    private var weightRecord: BodyModel.Record {
-        let trend = trend
-        var change: String?
-        if let now = trend?.averageKg, let delta = trend?.changeKg {
-            let shown = (display(now) * 10).rounded() / 10 - (display(now - delta) * 10).rounded() / 10
-            change = shown == 0 ? "±0" : (shown > 0 ? "+" : "\u{2212}") + TrainingNumber.format(abs(shown))
-        }
-        let now = trend?.averageKg
-        return BodyModel.Record(id: "weight", label: copy.text("WEIGHT · 7-DAY AVG"),
-                                value: now.map { TrainingNumber.format(display($0)) } ?? "—",
-                                unit: now == nil ? "" : profile.weightUnit, change: change,
-                                trace: (trend?.points.count ?? 0) >= 3 ? trend!.points.map { display($0.kg) } : [])
-    }
-
-    private func lift(_ id: String, _ label: String, _ exercises: Set<String>) -> BodyModel.Record {
+    private func lift(_ id: String, _ label: String, _ exercises: Set<String>, _ standard: StandardLift) -> BodyModel.Record {
         // Imported workouts count; sets filled from the plan and open rows do not (FIXLIST-001 item 10).
         let best = BodyRecords.heaviest(exercises, in: sessions)
+        // b29: the level row only with a weigh-in and a sex (the founder's rule); no graded lift yet = empty ticks.
+        let line = StrengthLine.make(strength.byLift[standard], hasWeighIn: strength.hasWeighIn, sex: strength.sex)
         return BodyModel.Record(id: id, label: label, value: best.map { TrainingNumber.format(display($0)) } ?? "—",
-                                unit: best == nil ? "" : profile.weightUnit, gold: best != nil)
+                                unit: best == nil ? "" : profile.weightUnit, gold: best != nil,
+                                level: line.map { ($0.word, $0.level) })
+    }
+}
+
+extension BodyModel {
+    /// b29: the three columns of the body-numbers strip, in the user's unit. BMI from the 7-day average and the height
+    /// (nil height: "—"); body fat from its own 7-day rule. Plain numbers, no category words.
+    static func stats(weight: BodyWeightTrend?, heightCm: Double?, fat: BodyWeightTrend?, unit: String, copy: TrainingCopy) -> [Stat] {
+        func display(_ kg: Double) -> Double { unit == "lb" ? kg / 0.45359237 : kg }
+        var weightStat = Stat(id: "weight", label: copy.text("WEIGHT · 7-DAY AVG"), value: "—", unit: unit)
+        if let avg = weight?.averageKg {
+            weightStat = Stat(id: "weight", label: weightStat.label, value: TrainingNumber.format(display(avg)), unit: unit,
+                              change: BodyStats.change(display(avg), weight?.changeKg.map(display)),
+                              trace: (weight?.points.count ?? 0) >= 3 ? weight!.points.map { display($0.kg) } : [])
+        }
+        var bmiStat = Stat(id: "bmi", label: copy.text("body.stat.bmi"), value: "—")
+        if let weight, let bmi = BodyStats.bmiTrend(weight, heightCm: heightCm) {
+            bmiStat = Stat(id: "bmi", label: bmiStat.label, value: TrainingNumber.format(bmi.value),
+                           change: BodyStats.change(bmi.value, bmi.change),
+                           trace: bmi.points.count >= 3 ? bmi.points : [], minPad: 0.05)
+        }
+        var fatStat = Stat(id: "fat", label: copy.text("body.stat.fat"), value: "—", unit: "%")
+        if let avg = fat?.averageKg {
+            fatStat = Stat(id: "fat", label: fatStat.label, value: TrainingNumber.format(avg), unit: "%",
+                           change: BodyStats.change(avg, fat?.changeKg),
+                           trace: (fat?.points.count ?? 0) >= 3 ? fat!.points.map(\.kg) : [])
+        }
+        return [weightStat, bmiStat, fatStat]
+    }
+
+    /// b29: the muscle map from the engine's states: up to three legend keys (recovering, ready, dusty, then never),
+    /// each naming up to four muscle groups. Nothing trained: every muscle blank, no keys.
+    static func muscles(_ states: [String: MuscleState], copy: TrainingCopy) -> Muscles {
+        guard states.values.contains(where: { $0 != .never }) else {
+            return Muscles(states: Dictionary(uniqueKeysWithValues: MuscleMap.muscles.map { ($0, .never) }), keys: [])
+        }
+        let keys: [(MuscleState, String)] = [MuscleState.recovering, .ready, .dusty, .never].compactMap { state in
+            let names = MuscleMap.legend(states, state).map { copy.text($0) }
+            return names.isEmpty ? nil : (state, names.joined(separator: "\u{00A0}· "))
+        }
+        return Muscles(states: states, keys: Array(keys.prefix(3)))
     }
 }
 

@@ -46,6 +46,11 @@ struct WorkoutDraft: Equatable, Identifiable {
         var isPR: Bool
         /// Seconds held, for a timed movement (plank); nil otherwise.
         var hold: Int?
+        /// b29: the stored load direction of a body-weight set (`SetEntry.assistLoad`; nil = the exercise's default).
+        var assist: Bool? = nil
+        /// b34: the set's drops as stored (`SetEntry.drops`, logged and still-planned ones), oldest first. The page
+        /// shows the logged ones; an edit keeps the array whole unless a drop is changed, removed or added.
+        var drops: [SetDrop] = []
     }
     struct Move: Equatable, Identifiable {
         var id: UUID
@@ -53,6 +58,15 @@ struct WorkoutDraft: Equatable, Identifiable {
         var note: String
         var rows: [Row]
         var timed: Bool
+        /// b29: a body-weight move (cells say BW, BW+10, BW−20), its default direction, and the weigh-in nearest the
+        /// workout (kg; the card's "body weight that day" line), nil without one.
+        var bodyweight = false
+        var assistsByDefault = false
+        var bodyKg: Double? = nil
+        /// Its body weight counts in its records (openGym gives the move a share).
+        var countsBodyweight = false
+        /// b34: the superset this move belonged to (`ExerciseEntry.supersetGroup`); shown, never edited here.
+        var supersetGroup: String? = nil
     }
     struct Cardio: Equatable, Identifiable {
         var id: UUID
@@ -82,6 +96,7 @@ struct WorkoutDraft: Equatable, Identifiable {
         row.isPR = false
         row.isFilledFromPlan = false
         row.isFailed = false
+        row.drops = []
         row.completedAt = last.completedAt.map { $0.addingTimeInterval(1) } ?? startedAt.addingTimeInterval(length ?? 0)
         moves[index].rows.append(row)
     }
@@ -92,7 +107,8 @@ struct WorkoutDraft: Equatable, Identifiable {
 
     mutating func removeMove(_ move: UUID) { moves.removeAll { $0.id == move } }
 
-    mutating func setRow(_ id: UUID, kg: Double, reps: Int, rpe: Double?) {
+    /// `assist` (body-weight moves): the direction chosen on the sheet; nil leaves it.
+    mutating func setRow(_ id: UUID, kg: Double, reps: Int, rpe: Double?, assist: Bool? = nil) {
         for m in moves.indices {
             guard let r = moves[m].rows.firstIndex(where: { $0.id == id }) else { continue }
             if moves[m].timed {
@@ -100,9 +116,49 @@ struct WorkoutDraft: Equatable, Identifiable {
             } else {
                 moves[m].rows[r].kg = kg
                 moves[m].rows[r].reps = reps
+                if moves[m].bodyweight, let assist,
+                   assist != (moves[m].rows[r].assist ?? moves[m].assistsByDefault) {
+                    moves[m].rows[r].assist = assist
+                }
             }
             moves[m].rows[r].rpe = rpe
         }
+    }
+
+    // MARK: b34 drops (the page shows and edits the logged ones; `index` is the place in the row's whole array)
+
+    /// Correct one drop of a set.
+    mutating func setDrop(row id: UUID, index: Int, kg: Double, reps: Int) {
+        for m in moves.indices {
+            guard let r = moves[m].rows.firstIndex(where: { $0.id == id }),
+                  moves[m].rows[r].drops.indices.contains(index) else { continue }
+            moves[m].rows[r].drops[index].kg = kg
+            moves[m].rows[r].drops[index].reps = reps
+        }
+    }
+
+    /// Take one drop off a set.
+    mutating func removeDrop(row id: UUID, index: Int) {
+        for m in moves.indices {
+            guard let r = moves[m].rows.firstIndex(where: { $0.id == id }),
+                  moves[m].rows[r].drops.indices.contains(index) else { continue }
+            moves[m].rows[r].drops.remove(at: index)
+        }
+    }
+
+    /// The set a new drop hangs on: the move's last logged working set (a drop set follows the last set), nil for a
+    /// timed move or when none is logged.
+    func dropRow(of move: UUID) -> Row? {
+        guard let m = moves.first(where: { $0.id == move }), !m.timed else { return nil }
+        return m.rows.last { !$0.isWarmup && !$0.isFailed && $0.completedAt != nil }
+    }
+
+    /// Hang one logged drop of `kg` on the move's last logged working set (its reps); nothing past `limit` drops.
+    mutating func addDrop(to move: UUID, kg: Double, limit: Int) {
+        guard let row = dropRow(of: move), row.drops.count < limit,
+              let m = moves.firstIndex(where: { $0.id == move }),
+              let r = moves[m].rows.firstIndex(where: { $0.id == row.id }) else { return }
+        moves[m].rows[r].drops.append(SetDrop(kg: kg, reps: row.drops.last(where: \.done)?.reps ?? row.reps, done: true))
     }
 
     mutating func setCardio(_ id: UUID, seconds: Int, distanceMeters: Double?, speedKPH: Double?, incline: Double?,
@@ -130,17 +186,24 @@ extension TrainingStore {
               s.endedAt != nil else { return nil }
         let rt = try runtime(ctx, s).1
         let holds = s.isImported ? try ImportLedger.holdSeconds(in: ctx) : (rt.holdSeconds ?? [:])
+        let body = Self.bodyKg(try bodyweightTimeline(ctx), at: s.startedAt)
         let moves = ordered(s).map { entry -> WorkoutDraft.Move in
             let rows = (entry.sets ?? []).sorted { $0.position < $1.position }
             let work = rows.filter { !$0.isWarmup }
             let timed = rt.targets[entry.id]?.timed ?? (!work.isEmpty && work.allSatisfy { holds[$0.id] != nil })
+            let movement = catalogue[entry.exerciseID]?.movement
+            let bodyweight = !timed && BodyweightLift.applies(to: movement)
+            let byDefault = BodyweightLift.assistsByDefault(movement)
             return WorkoutDraft.Move(
                 id: entry.id, exerciseID: entry.exerciseID, note: entry.note,
                 rows: rows.map {
                     WorkoutDraft.Row(id: $0.id, kg: $0.kg, reps: $0.reps, rpe: $0.rpe, isWarmup: $0.isWarmup,
                                      isFailed: $0.isFailed, isFilledFromPlan: $0.isFilledFromPlan,
-                                     completedAt: $0.completedAt, isPR: $0.isPR, hold: timed ? holds[$0.id] : nil)
-                }, timed: timed)
+                                     completedAt: $0.completedAt, isPR: $0.isPR, hold: timed ? holds[$0.id] : nil,
+                                     assist: $0.assistLoad, drops: $0.drops)
+                }, timed: timed, bodyweight: bodyweight, assistsByDefault: byDefault, bodyKg: bodyweight ? body : nil,
+                countsBodyweight: bodyweight && BodyweightLift.countsBodyweight(movement, assist: byDefault),
+                supersetGroup: entry.supersetGroup)
         }
         let cardio = (s.segments ?? []).sorted { $0.position < $1.position }.map {
             WorkoutDraft.Cardio(id: $0.id, kind: $0.kind, exerciseID: $0.exerciseID, durationSeconds: $0.durationSeconds,
@@ -206,11 +269,21 @@ extension TrainingStore {
                 if !move.timed {
                     if row.kg != value.kg { row.kg = value.kg }
                     if row.reps != value.reps { row.reps = value.reps }
+                    if row.assistLoad != value.assist { row.assistLoad = value.assist }
                 }
                 if row.rpe != value.rpe { row.rpe = value.rpe }
+                // b34: drops ride along with their set (never dropped by an edit); only a changed array is written.
+                if !move.timed, row.drops != value.drops { row.drops = value.drops }
                 // DECISION: holds of an imported workout live in its import batch and are shown, not edited.
                 if move.timed, !s.isImported, let hold = value.hold { holds[value.id] = hold }
             }
+        }
+        // b34: a removed move leaves its superset partner alone; ids without an adjacent partner go (openGym
+        // `cleanupSg`). Pairs the edit did not touch keep their group, rest and reset as they were.
+        if (s.entries ?? []).contains(where: { keepMoves[$0.id] == nil }) {
+            let kept = ordered(s).filter { keepMoves[$0.id] != nil }
+            let clean = SupersetGroups.cleanup(kept.map { SupersetGroups.Item(group: $0.supersetGroup) })
+            for (entry, item) in zip(kept, clean) where entry.supersetGroup != item.group { entry.supersetGroup = item.group }
         }
         let keepCardio = Dictionary(draft.cardio.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         for segment in s.segments ?? [] {
@@ -298,15 +371,22 @@ extension TrainingStore {
         let ctx = ModelContext(container)
         ctx.autosaveEnabled = false
         let sessions = try ctx.fetch(FetchDescriptor<WorkoutSession>())
-        Self.restampRecords(sessions, exercises: exercises, from: from) { [lowSleep] in
+        let timeline = try bodyweightTimeline(ctx)
+        Self.restampRecords(sessions, exercises: exercises, from: from, lighter: { [lowSleep] in
             lowSleep.choice(on: $0) == .trainLighter
-        }
+        }, load: { row, exerciseID, start in
+            // b29: a body-weight move's record is its effective load (the day's body weight ± the added load).
+            guard BodyweightLift.applies(to: self.catalogue[exerciseID]?.movement) else { return nil }
+            return self.effectiveKg(row, exerciseID: exerciseID, bodyKg: Self.bodyKg(timeline, at: start))
+        })
         if ctx.hasChanges { try ctx.save() }
     }
 
     /// The pure rule of `restampRecords(exercises:from:)` on fetched rows.
+    /// `load`: a set's effective load (b29, body-weight moves), nil = its logged kg.
     static func restampRecords(
-        _ sessions: [WorkoutSession], exercises: Set<String>, from: Date, lighter: (Date) -> Bool
+        _ sessions: [WorkoutSession], exercises: Set<String>, from: Date, lighter: (Date) -> Bool,
+        load: (SetEntry, String, Date) -> Double? = { _, _, _ in nil }
     ) {
         let finished = sessions.filter { $0.endedAt != nil }.sorted {
             $0.startedAt == $1.startedAt ? $0.id.uuidString < $1.id.uuidString : $0.startedAt < $1.startedAt
@@ -323,13 +403,15 @@ extension TrainingStore {
                     return a == b ? $0.position < $1.position : a < b
                 }
                 for row in rows {
-                    let counted = BodyRecords.counts(row) && !light
+                    let effective = load(row, entry.exerciseID, session.startedAt)
+                    let value = effective ?? row.kg
+                    let counted = (effective == nil ? BodyRecords.counts(row) : BodyRecords.lifted(row) && value > 0) && !light
                     let previous = best[entry.exerciseID] ?? 0
                     if recompute {
-                        let record = counted && previous > 0 && row.kg > previous
+                        let record = counted && previous > 0 && value > previous
                         if row.isPR != record { row.isPR = record }
                     }
-                    if counted { best[entry.exerciseID] = max(previous, row.kg) }
+                    if counted { best[entry.exerciseID] = max(previous, value) }
                 }
             }
         }

@@ -1403,19 +1403,19 @@
         }
       }
     },
-    "A quarter of the plan earns the first pack." : {
+    "20% of the plan earns the first pack." : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A quarter of the plan earns the pack."
+            "value" : "20% of the plan earns the pack."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un cuarto del plan gana el sobre."
+            "value" : "El 20% del plan gana el sobre."
           }
         }
       }
@@ -2018,6 +2018,366 @@
         }
       }
     },
+    "body.best.press" : {
+      "comment" : "b29: the fourth lift tile (barbell overhead press)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BEST PRESS"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MEJOR PRESS MILITAR"
+          }
+        }
+      }
+    },
+    "body.measure.fat" : {
+      "comment" : "b29: weight sheet row",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Body fat"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grasa corporal"
+          }
+        }
+      }
+    },
+    "body.measure.fat.prompt" : {
+      "comment" : "b29: placeholder of the body-fat field",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%"
+          }
+        }
+      }
+    },
+    "body.measure.health" : {
+      "comment" : "b29: tag on a value read from Apple Health (the Health app is called Salud in Spanish iOS)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Health"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salud"
+          }
+        }
+      }
+    },
+    "body.measure.height" : {
+      "comment" : "b29: weight sheet row",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Height"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estatura"
+          }
+        }
+      }
+    },
+    "body.measure.height.prompt.kg" : {
+      "comment" : "b29: placeholder of the height field for kilogram users",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cm"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cm"
+          }
+        }
+      }
+    },
+    "body.measure.height.prompt.lb" : {
+      "comment" : "b29: placeholder of the height field for pound users: 5.10 = 5 ft 10 in",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ft.in"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pies.pulg"
+          }
+        }
+      }
+    },
+    "body.measure.invalid" : {
+      "comment" : "b29: weight sheet, a height or body fat that cannot be right",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That number doesn't look right. Check it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ese número no parece correcto. Revísalo."
+          }
+        }
+      }
+    },
+    "body.measure.title" : {
+      "comment" : "b29: weight sheet, caption over the two rows (upper-cased on screen)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Height & body fat"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estatura y grasa corporal"
+          }
+        }
+      }
+    },
+    "body.muscles.back" : {
+      "comment" : "b29: caption under the back figure",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espalda"
+          }
+        }
+      }
+    },
+    "body.muscles.empty" : {
+      "comment" : "b29: muscle map, new user",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing trained yet."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nada entrenado todavía."
+          }
+        }
+      }
+    },
+    "body.muscles.empty.hint" : {
+      "comment" : "b29: muscle map, new user, the hint",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Log a workout and the muscles you hit light up here."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Registra un entrenamiento y aquí se encienden los músculos que trabajaste."
+          }
+        }
+      }
+    },
+    "body.muscles.front" : {
+      "comment" : "b29: caption under the front figure",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Front"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frente"
+          }
+        }
+      }
+    },
+    "body.muscles.key.dusty" : {
+      "comment" : "b29: legend, grey: not trained for 14 days or more",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dusty · 14+ days"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oxidados · 14+ días"
+          }
+        }
+      }
+    },
+    "body.muscles.key.never" : {
+      "comment" : "b29: legend, beige: never trained",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not trained yet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin estrenar"
+          }
+        }
+      }
+    },
+    "body.muscles.key.ready" : {
+      "comment" : "b29: legend, lime: trained and recovered",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ready"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listos"
+          }
+        }
+      }
+    },
+    "body.muscles.key.recovering" : {
+      "comment" : "b29: legend, light red: still recovering from recent sets",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recovering"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recuperándose"
+          }
+        }
+      }
+    },
+    "body.muscles.title" : {
+      "comment" : "b29: muscle map card title",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muscles"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Músculos"
+          }
+        }
+      }
+    },
+    "body.stat.bmi" : {
+      "comment" : "b29: the body-numbers strip, BMI column label (a plain number, never a category)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BMI"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IMC"
+          }
+        }
+      }
+    },
+    "body.stat.fat" : {
+      "comment" : "b29: the body-numbers strip, body-fat column label",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BODY FAT"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GRASA CORPORAL"
+          }
+        }
+      }
+    },
     "BODYWEIGHT" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2253,6 +2613,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bandas"
+          }
+        }
+      }
+    },
+    "Bar + each side" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bar + each side"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barra + por lado"
           }
         }
       }
@@ -6916,6 +7293,150 @@
         }
       }
     },
+    "log.workout.bodyweightCounts" : {
+      "comment" : "b29: history card, after the day's body weight: records use it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "counted in records"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cuenta para los récords"
+          }
+        }
+      }
+    },
+    "log.workout.bodyweightDay" : {
+      "comment" : "b29: history card of a body-weight move, the weigh-in nearest the workout (upper-cased on screen)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Body weight that day %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peso corporal ese día: %@"
+          }
+        }
+      }
+    },
+    "logger.bw" : {
+      "comment" : "b29: body weight in a weight cell (BW, BW+10, BW−20); PC = peso corporal, as the lock screen and the watch write it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BW"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PC"
+          }
+        }
+      }
+    },
+    "logger.load.added" : {
+      "comment" : "b29: number sheet, weight row label of a body-weight move with load on top: \"ADDED (LB)\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añadido"
+          }
+        }
+      }
+    },
+    "logger.load.added.a11y" : {
+      "comment" : "b29: VoiceOver label of the +/− key, plus state",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adding weight"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sumando peso"
+          }
+        }
+      }
+    },
+    "logger.load.assist" : {
+      "comment" : "b29: number sheet, weight row label of an assisted set: \"ASSIST (LB)\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assist"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asistencia"
+          }
+        }
+      }
+    },
+    "logger.load.assist.a11y" : {
+      "comment" : "b29: VoiceOver label of the +/− key, minus state (assistance)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taking weight off"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restando peso"
+          }
+        }
+      }
+    },
+    "logger.load.sign.hint" : {
+      "comment" : "b29: VoiceOver hint of the +/− key",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switches between added weight and assistance."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambia entre peso añadido y asistencia."
+          }
+        }
+      }
+    },
     "Logs the sets left as planned" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7086,6 +7607,312 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "MI/H"
+          }
+        }
+      }
+    },
+    "muscle.abs" : {
+      "comment" : "b29: muscle group",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abs"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abdomen"
+          }
+        }
+      }
+    },
+    "muscle.adductors" : {
+      "comment" : "b29: muscle group",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adductors"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aductores"
+          }
+        }
+      }
+    },
+    "muscle.back" : {
+      "comment" : "b29: muscle group (lats + upper back)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espalda"
+          }
+        }
+      }
+    },
+    "muscle.biceps" : {
+      "comment" : "b29: muscle group",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Biceps"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bíceps"
+          }
+        }
+      }
+    },
+    "muscle.calves" : {
+      "comment" : "b29: muscle group (calves + shins)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calves"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pantorrillas"
+          }
+        }
+      }
+    },
+    "muscle.chest" : {
+      "comment" : "b29: muscle group in the legend",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chest"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pecho"
+          }
+        }
+      }
+    },
+    "muscle.forearms" : {
+      "comment" : "b29: muscle group",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forearms"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antebrazos"
+          }
+        }
+      }
+    },
+    "muscle.frontDelts" : {
+      "comment" : "b29: muscle group",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Front delts"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deltoides frontales"
+          }
+        }
+      }
+    },
+    "muscle.glutes" : {
+      "comment" : "b29: muscle group",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glutes"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glúteos"
+          }
+        }
+      }
+    },
+    "muscle.hamstrings" : {
+      "comment" : "b29: muscle group",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hamstrings"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Isquios"
+          }
+        }
+      }
+    },
+    "muscle.hipFlexors" : {
+      "comment" : "b29: muscle group",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hip flexors"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flexores de cadera"
+          }
+        }
+      }
+    },
+    "muscle.lowerBack" : {
+      "comment" : "b29: muscle group",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lower back"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zona lumbar"
+          }
+        }
+      }
+    },
+    "muscle.obliques" : {
+      "comment" : "b29: muscle group (obliques + serratus)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obliques"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oblicuos"
+          }
+        }
+      }
+    },
+    "muscle.quads" : {
+      "comment" : "b29: muscle group",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quads"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuádriceps"
+          }
+        }
+      }
+    },
+    "muscle.shoulders" : {
+      "comment" : "b29: muscle group (side + rear delts)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shoulders"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hombros"
+          }
+        }
+      }
+    },
+    "muscle.traps" : {
+      "comment" : "b29: muscle group",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Traps"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trapecios"
+          }
+        }
+      }
+    },
+    "muscle.triceps" : {
+      "comment" : "b29: muscle group",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Triceps"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tríceps"
           }
         }
       }
@@ -10395,6 +11222,114 @@
         }
       }
     },
+    "strength.level.advanced" : {
+      "comment" : "b29: strength level 4 of 5",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Advanced"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avanzado"
+          }
+        }
+      }
+    },
+    "strength.level.beginner" : {
+      "comment" : "b29: strength level 1 of 5 (openGym standards); a level name, not a judgement",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beginner"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Principiante"
+          }
+        }
+      }
+    },
+    "strength.level.elite" : {
+      "comment" : "b29: strength level 5 of 5",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elite"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Élite"
+          }
+        }
+      }
+    },
+    "strength.level.intermediate" : {
+      "comment" : "b29: strength level 3 of 5",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intermediate"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intermedio"
+          }
+        }
+      }
+    },
+    "strength.level.novice" : {
+      "comment" : "b29: strength level 2 of 5",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Novice"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Básico"
+          }
+        }
+      }
+    },
+    "strength.next" : {
+      "comment" : "b29: exercise detail, distance to the next level: level name, then the estimated 1-rep max it needs (\"Advanced at 253 lb\")",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ at %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ desde %2$@"
+          }
+        }
+      }
+    },
     "Swap exercise" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -12467,13 +13402,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fired-up arms; the legs are still in pajamas and bunny slippers."
+            "value" : "Fired-up arms; the legs are still asleep."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Brazos encendidos; las piernas siguen en pijama y pantuflas de conejo."
+            "value" : "Brazos encendidos; las piernas siguen dormidas."
           }
         }
       }
@@ -12484,13 +13419,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sprinting on the spot, soles smoking."
+            "value" : "Moving fast, soles smoking."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Corriendo en el sitio, con las suelas echando humo."
+            "value" : "A toda velocidad, con las suelas echando humo."
           }
         }
       }
@@ -12501,13 +13436,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Leaning on a treadmill that has become a coat rack."
+            "value" : "Leaning on a cardio machine buried under laundry."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recargado en una caminadora convertida en perchero."
+            "value" : "Recargado en una máquina de cardio enterrada en ropa."
           }
         }
       }
@@ -12518,13 +13453,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bouncing at the start line, ready to go."
+            "value" : "At the start line, warming up."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dando saltitos en la línea de salida, listo para empezar."
+            "value" : "En la línea de salida, calentando."
           }
         }
       }
@@ -12535,13 +13470,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pumped-up legs, standing in two footprints stomped into the floor."
+            "value" : "Pumped-up legs, grinning after leg day."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Piernas a reventar, de pie sobre dos huellas hundidas en el piso."
+            "value" : "Piernas a reventar, sonriendo después del día de pierna."
           }
         }
       }
@@ -12552,13 +13487,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Juggling three kettlebells with one hand, whistling."
+            "value" : "Juggling gym gear like it weighs nothing, whistling."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Haciendo malabares con tres pesas rusas en una mano, silbando."
+            "value" : "Haciendo malabares con el equipo como si no pesara, silbando."
           }
         }
       }
@@ -12569,13 +13504,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crowned and flexing under confetti."
+            "value" : "Pumped all over and flexing for the crowd."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Con corona, sacando músculo bajo el confeti."
+            "value" : "Todo bombeado y sacando músculo para el público."
           }
         }
       }
@@ -12586,13 +13521,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "An overloaded, bending barbell held up in one hand, with a fake yawn."
+            "value" : "Showing off a new record like it was nothing."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Una barra cargadísima en una sola mano, y un bostezo fingido."
+            "value" : "Presumiendo un nuevo récord como si nada."
           }
         }
       }
@@ -12620,13 +13555,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A barbell bent into a horseshoe and worn like a scarf."
+            "value" : "Pumped arms and shoulders, showing off after upper-body day."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Una barra doblada como herradura, puesta de bufanda."
+            "value" : "Brazos y hombros a reventar, presumiendo tras el día de tren superior."
           }
         }
       }
@@ -12637,13 +13572,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Legs stomping forward; the upper body is off duty in a bathrobe with a coffee."
+            "value" : "Legs stomping forward; the upper body is off duty in a bathrobe."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Piernas a todo; el torso anda libre, en bata y con un café."
+            "value" : "Piernas a todo; el torso anda libre, en bata."
           }
         }
       }
@@ -12654,13 +13589,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lounging in a deck chair beside a cobwebbed dumbbell."
+            "value" : "Lounging beside forgotten, cobwebbed gym gear."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tumbado en una silla de playa junto a una mancuerna con telarañas."
+            "value" : "Echado a sus anchas junto a equipo olvidado y con telarañas."
           }
         }
       }
@@ -12705,13 +13640,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Look who found the cardio corner. The treadmill is in shock."
+            "value" : "Look who found the cardio corner. The machines are in shock."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Miren quién encontró la zona de cardio. La caminadora sigue en shock."
+            "value" : "Miren quién encontró la zona de cardio. Las máquinas siguen en shock."
           }
         }
       }
@@ -12722,13 +13657,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "That treadmill isn't a coat rack. Okay, right now it is."
+            "value" : "That cardio machine isn't a coat rack. Okay, right now it is."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esa caminadora no es un perchero. Bueno, ahora mismo sí."
+            "value" : "Esa máquina de cardio no es un perchero. Bueno, ahora mismo sí."
           }
         }
       }
@@ -12841,13 +13776,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You bent the bar. I'm billing you for it."
+            "value" : "Arms and shoulders paid in full today. Doorframes, watch out."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Doblaste la barra. Te la voy a cobrar."
+            "value" : "Brazos y hombros pagaron completo hoy. Marcos de puerta, cuídense."
           }
         }
       }
@@ -12875,13 +13810,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deck chair: occupied. Dumbbells: dusty."
+            "value" : "Vacation mode: on. Dumbbells: dusty."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tumbona: ocupada. Mancuernas: empolvadas."
+            "value" : "Modo vacaciones: activado. Mancuernas: empolvadas."
           }
         }
       }
@@ -13266,13 +14201,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "UPPER BODY · Done. The bar lost."
+            "value" : "UPPER BODY · Done. Sleeves are nervous."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TREN SUPERIOR · Hecho. La barra perdió."
+            "value" : "TREN SUPERIOR · Hecho. Las mangas están nerviosas."
           }
         }
       }
@@ -18481,13 +19416,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "What BARKBELL reads from Apple Health stays on this iPhone and is used only for features inside the app."
+            "value" : "What BARKBELL reads from Apple Health (sleep, heart rate, body weight, height and body fat) stays on this iPhone and is used only for features inside the app."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lo que BARKBELL lee de Salud de Apple se queda en este iPhone y solo se usa para funciones dentro de la app."
+            "value" : "Lo que BARKBELL lee de Salud de Apple (sueño, pulso, peso corporal, estatura y grasa corporal) se queda en este iPhone y solo se usa para funciones dentro de la app."
           }
         }
       }
@@ -18515,13 +19450,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Body weight, sleep and heart rate never go to iCloud: they stay on this iPhone."
+            "value" : "Body weight, height, body fat, sleep and heart rate never go to iCloud: they stay on this iPhone."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El peso corporal, el sueño y el pulso nunca van a iCloud: se quedan en este iPhone."
+            "value" : "El peso corporal, la estatura, la grasa corporal, el sueño y el pulso nunca van a iCloud: se quedan en este iPhone."
           }
         }
       }
@@ -27013,6 +27948,1152 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A las %@ en tus días de entreno. Tú eliges."
+          }
+        }
+      }
+    },
+    "plan.tune.title" : {
+      "comment" : "Title of a plan move's settings sheet",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tune it"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajústalo"
+          }
+        }
+      }
+    },
+    "plan.tune.finisher" : {
+      "comment" : "Section caption above the drop-set switch",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finisher"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remate"
+          }
+        }
+      }
+    },
+    "plan.tune.dropSet" : {
+      "comment" : "Finisher switch",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drop set on the last set"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serie descendente en la última serie"
+          }
+        }
+      }
+    },
+    "plan.tune.drops" : {
+      "comment" : "Stepper: how many drops",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drops"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bajadas"
+          }
+        }
+      }
+    },
+    "plan.tune.lighter" : {
+      "comment" : "Stepper: percent lighter per drop",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each lighter"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada una, más ligera"
+          }
+        }
+      }
+    },
+    "plan.tune.dropLine.one" : {
+      "comment" : "%1$@ = \"20%\", %2$@ = \"100 → 80 lb\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After your last set: 1 drop, no rest, about %1$@ lighter — %2$@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tras tu última serie: 1 bajada sin descanso, un %1$@ más ligera: %2$@."
+          }
+        }
+      }
+    },
+    "plan.tune.dropLine.other" : {
+      "comment" : "%1$@ = 2, %2$@ = \"20%\", %3$@ = \"100 → 80 → 65 lb\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After your last set: %1$@ drops, no rest, each about %2$@ lighter — %3$@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tras tu última serie: %1$@ bajadas sin descanso, cada una un %2$@ más ligera: %3$@."
+          }
+        }
+      }
+    },
+    "plan.tune.pair" : {
+      "comment" : "Section caption above the superset switch",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pair"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pareja"
+          }
+        }
+      }
+    },
+    "plan.tune.superset" : {
+      "comment" : "Superset switch; the next move's name is shown under it",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Superset with the next move"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Superserie con el siguiente ejercicio"
+          }
+        }
+      }
+    },
+    "plan.tune.pairLine" : {
+      "comment" : "Under the switch when linked; %3$@ = \"1:30\" (tap to change)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, then %2$@, no rest. Rest %3$@ after each round."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ y luego %2$@, sin descanso. Descansa %3$@ después de cada ronda."
+          }
+        }
+      }
+    },
+    "plan.tune.what" : {
+      "comment" : "Explainer caption (first link, then the (i))",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What a superset is"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qué es una superserie"
+          }
+        }
+      }
+    },
+    "plan.tune.whatBody" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Two moves back to back with no rest between, then one rest. Saves time, and it burns."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dos ejercicios seguidos, sin descanso entre ellos, y luego un solo descanso. Ahorra tiempo, y quema."
+          }
+        }
+      }
+    },
+    "plan.tune.catch" : {
+      "comment" : "Explainer caption",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The catch"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ojo con esto"
+          }
+        }
+      }
+    },
+    "plan.tune.catchBody" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You tire faster, and tired form is where injuries start. Don’t pair two heavy barbell lifts, two moves for the same muscle, or two that load the lower back. Pair opposites: push with pull, front with back, upper with lower. At a busy gym you hold two stations — keep it quick."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Te cansas antes, y la técnica cansada es donde empiezan las lesiones. No juntes dos levantamientos pesados con barra, dos ejercicios para el mismo músculo ni dos que carguen la zona lumbar. Junta opuestos: empuje con tirón, delante con detrás, arriba con abajo. En un gimnasio lleno ocupas dos estaciones: hazlo rápido."
+          }
+        }
+      }
+    },
+    "plan.tune.info" : {
+      "comment" : "Accessibility label of the (i)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About supersets"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sobre las superseries"
+          }
+        }
+      }
+    },
+    "plan.tune.restA11y" : {
+      "comment" : "Accessibility",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rest after each round: %@. Tap to change."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descanso tras cada ronda: %@. Toca para cambiarlo."
+          }
+        }
+      }
+    },
+    "plan.tune.gapA11y" : {
+      "comment" : "Accessibility",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset between the two: %@. Tap to change."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausa entre los dos: %@. Toca para cambiarla."
+          }
+        }
+      }
+    },
+    "superset.tag" : {
+      "comment" : "Paper tag under a linked pair",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SUPERSET"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SUPERSERIE"
+          }
+        }
+      }
+    },
+    "superset.rounds.one" : {
+      "comment" : "Before the rest time",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 round · rest"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 ronda · descanso"
+          }
+        }
+      }
+    },
+    "superset.rounds.other" : {
+      "comment" : "Before the rest time",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ rounds · rest"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ rondas · descanso"
+          }
+        }
+      }
+    },
+    "superset.afterEach" : {
+      "comment" : "After the rest time",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "after each"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tras cada una"
+          }
+        }
+      }
+    },
+    "superset.link.a11y" : {
+      "comment" : "Accessibility of the chain joint",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Superset: %1$@ and %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Superserie: %1$@ y %2$@"
+          }
+        }
+      }
+    },
+    "superset.heavy" : {
+      "comment" : "Yellow tag of a risky pair",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HEAVY PAIR"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PAREJA PESADA"
+          }
+        }
+      }
+    },
+    "superset.risk.heavy" : {
+      "comment" : "Risk reason, first piece",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Two heavy barbell lifts"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dos levantamientos pesados con barra"
+          }
+        }
+      }
+    },
+    "superset.risk.same" : {
+      "comment" : "Risk reason piece (capitalized when first)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "same muscle"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "el mismo músculo"
+          }
+        }
+      }
+    },
+    "superset.risk.back" : {
+      "comment" : "Risk reason piece (capitalized when first)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "both on the lower back"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "los dos cargan la zona lumbar"
+          }
+        }
+      }
+    },
+    "superset.safer" : {
+      "comment" : "Caption over the suggested swap",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Safer partner"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compañero más seguro"
+          }
+        }
+      }
+    },
+    "superset.swapIn" : {
+      "comment" : "Key: the safer partner replaces the second move",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SWAP IN"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CAMBIAR"
+          }
+        }
+      }
+    },
+    "superset.keepGap" : {
+      "comment" : "%@ = \"0:30\" (tap to change, 0:00 allowed)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keeping it? Then %@ between them to reset — form first."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Te la quedas? Entonces %@ entre los dos para recomponerte: primero la técnica."
+          }
+        }
+      }
+    },
+    "superset.keepNoGap" : {
+      "comment" : "When the user set the reset to 0",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keeping it with no reset between them — form first."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Te la quedas sin pausa entre los dos: primero la técnica."
+          }
+        }
+      }
+    },
+    "superset.history.one" : {
+      "comment" : "History tag",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SUPERSET · 1 ROUND"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SUPERSERIE · 1 RONDA"
+          }
+        }
+      }
+    },
+    "superset.history.other" : {
+      "comment" : "History tag",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SUPERSET · %@ ROUNDS"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SUPERSERIE · %@ RONDAS"
+          }
+        }
+      }
+    },
+    "logger.superset.noRestThen" : {
+      "comment" : "Next line inside a superset",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No rest, then"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin descanso, luego"
+          }
+        }
+      }
+    },
+    "logger.superset.resetThen" : {
+      "comment" : "Next line of a risky pair, %@ = \"0:30\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ reset, then"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ de pausa, luego"
+          }
+        }
+      }
+    },
+    "logger.superset.round" : {
+      "comment" : "Next line label, uneven rounds",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Round %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ronda %@"
+          }
+        }
+      }
+    },
+    "logger.superset.alone" : {
+      "comment" : "\"A2 alone · squat is done\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ alone · %2$@ is done"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ en solitario · %2$@ ya está"
+          }
+        }
+      }
+    },
+    "logger.superset.split" : {
+      "comment" : "Tapping the A1/A2 tag",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do these two separately today?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Los haces por separado hoy?"
+          }
+        }
+      }
+    },
+    "logger.superset.splitYes" : {
+      "comment" : "Confirmation",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Split for today"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Separarlos hoy"
+          }
+        }
+      }
+    },
+    "logger.superset.splitNo" : {
+      "comment" : "Cancel",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep the pair"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantener la pareja"
+          }
+        }
+      }
+    },
+    "logger.clock.memberSet" : {
+      "comment" : "Clock tag, \"A1 · SET 2 OF 3\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · SET %2$@ OF %3$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · SERIE %2$@ DE %3$@"
+          }
+        }
+      }
+    },
+    "logger.clock.noRest" : {
+      "comment" : "Clock tag right after the partner, \"A2 · NO REST\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · NO REST"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · SIN DESCANSO"
+          }
+        }
+      }
+    },
+    "logger.clock.roundRest" : {
+      "comment" : "Rest tag after a superset round",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ROUND %@ DONE · REST"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RONDA %@ HECHA · DESCANSO"
+          }
+        }
+      }
+    },
+    "logger.clock.reset" : {
+      "comment" : "Rest tag between the moves of a risky pair",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HEAVY PAIR · RESET"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PAREJA PESADA · PAUSA"
+          }
+        }
+      }
+    },
+    "logger.clock.dropOf" : {
+      "comment" : "Planned drops",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DROP %1$@ OF %2$@ · NO REST"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BAJADA %1$@ DE %2$@ · SIN DESCANSO"
+          }
+        }
+      }
+    },
+    "logger.clock.drop" : {
+      "comment" : "A drop added on the spot",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DROP %@ · NO REST"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BAJADA %@ · SIN DESCANSO"
+          }
+        }
+      }
+    },
+    "logger.sfx.switch" : {
+      "comment" : "Comic word when the page flips to the partner",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SWITCH!"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¡CAMBIO!"
+          }
+        }
+      }
+    },
+    "logger.sfx.burn" : {
+      "comment" : "Comic word after the last drop",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BURN!"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¡QUEMA!"
+          }
+        }
+      }
+    },
+    "logger.drop.offer" : {
+      "comment" : "Quiet grey chip after the last set, %@ = the drop weight",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a drop? · %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Una bajada? · %@"
+          }
+        }
+      }
+    },
+    "logger.drop.offer.short" : {
+      "comment" : "The drop chip in the \"Missed a set\" slot after the last set (short), %@ = the drop weight",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drop? · %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Bajada? · %@"
+          }
+        }
+      }
+    },
+    "logger.drop.title" : {
+      "comment" : "Number sheet title for a drop",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LOG THE DROP"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ANOTA LA BAJADA"
+          }
+        }
+      }
+    },
+    "logger.drop.after" : {
+      "comment" : "Number sheet, %@ = \"100 × 8\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AFTER %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TRAS %@"
+          }
+        }
+      }
+    },
+    "logger.drop.planned.one" : {
+      "comment" : "Dashed strip before the last set",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 drop · no rest"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 bajada · sin descanso"
+          }
+        }
+      }
+    },
+    "logger.drop.planned.other" : {
+      "comment" : "Dashed strip before the last set",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ drops · no rest"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ bajadas · sin descanso"
+          }
+        }
+      }
+    },
+    "logger.drop.noRest" : {
+      "comment" : "History strip",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no rest"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sin descanso"
+          }
+        }
+      }
+    },
+    "logger.drop.a11y" : {
+      "comment" : "Accessibility",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drop %1$@: %2$@ × %3$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bajada %1$@: %2$@ × %3$@"
+          }
+        }
+      }
+    },
+    "logger.drop.log.a11y" : {
+      "comment" : "Accessibility of the strip's tick",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Log the drop"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anotar la bajada"
+          }
+        }
+      }
+    },
+    "coach.drop.invite.chill" : {
+      "comment" : "At most once a week, only for users who have done a drop set",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hey — fancy a drop set? Burn off whatever’s left."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oye, ¿te animas con una serie descendente? Quema lo que te quede."
+          }
+        }
+      }
+    },
+    "coach.drop.invite.drill" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anything left in the tank? Fancy a drop set to empty it?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Te queda gasolina? ¿Una serie descendente para vaciar el tanque?"
+          }
+        }
+      }
+    },
+    "coach.drop.invite.savage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Still standing? Cute. Fancy stripping a plate and finishing the job?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Sigues de pie? Qué tierno. ¿Quitamos un disco y rematamos?"
+          }
+        }
+      }
+    },
+    "coach.drop.planned" : {
+      "comment" : "When planned drops start",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planned drops. Here we go — burn it out."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bajadas planeadas. Vamos: quémalo todo."
+          }
+        }
+      }
+    },
+    "coach.superset.quick" : {
+      "comment" : "Quick build paired two moves (only for superset users)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ minutes. %2$@ and %3$@ go back to back."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ minutos. %2$@ y %3$@, uno tras otro."
+          }
+        }
+      }
+    },
+    "coach.superset.heavy" : {
+      "comment" : "First set of a risky pair the user kept",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heavy pair? Brave. Back rounds, we split them."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Pareja pesada? Valiente. Si la espalda se curva, los separamos."
+          }
+        }
+      }
+    },
+    "log.workout.addDrop" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a drop"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agregar bajada"
+          }
+        }
+      }
+    },
+    "log.workout.removeDrop" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove drop"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitar bajada"
           }
         }
       }

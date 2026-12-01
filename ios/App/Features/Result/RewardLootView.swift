@@ -135,7 +135,7 @@ struct RewardLootView: View {
         guard packs.isEmpty, let noPack else { return nil }
         let key: String = switch noPack {
         case .notEligible: "A pack takes 6 sets or 10 minutes."
-        case .underQuarter: "A quarter of the plan earns the first pack."
+        case .underQuarter: "20% of the plan earns the first pack."
         case .dailyLimit: "Two pack workouts a day. Back tomorrow."
         case .rapidSets: "Sets logged seconds apart don't count."
         // DECISION: a fifth rule the task's list leaves out (ending by hand under 60 % voids the pack); its line

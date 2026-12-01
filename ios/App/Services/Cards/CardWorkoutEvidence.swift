@@ -56,7 +56,10 @@ extension CardStore {
         let entries = (session.entries ?? []).sorted { $0.position < $1.position }
         result.planContainsNote = entries.contains { !$0.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
         var timed: [(Date, Int, Int, WorkoutSet)] = []
-        for entry in entries {
+        // b34 (card #026): a member of a superset of two or more moves today; its sets are superset sets.
+        let groups = entries.map(\.supersetGroup)
+        let paired = Set(SupersetGroups.units(groups).filter { $0.count > 1 }.flatMap { $0 })
+        for (entryIndex, entry) in entries.enumerated() {
             let target = plan.first { $0.exerciseID == entry.exerciseID }
             let previous = history.lazy.compactMap { workout in
                 workout.entries?.first { $0.exerciseID == entry.exerciseID }
@@ -75,6 +78,12 @@ extension CardStore {
                 set.planned = target != nil
                 set.metPlannedTarget = target.map { !row.isFailed && row.reps >= $0.targetReps && row.kg >= ($0.targetKg ?? 0) } ?? false
                 set.matchedPrevious = !row.isFailed && (bestPrevious.map { row.kg >= $0.kg && row.reps >= $0.reps } ?? false)
+                // b34: card #026 counts superset sets (a round = 2 sets); card #036 counts a set with a logged drop,
+                // planned or added on the spot. Drops add volume only.
+                set.superset = paired.contains(entryIndex) && !row.isWarmup
+                let drops = row.drops.filter(\.done)
+                set.dropSet = !drops.isEmpty && !row.isWarmup
+                if !drops.isEmpty { set.extraVolumeKg = row.dropVolumeKg }
                 timed.append((timestamp, entry.position, row.position, set))
             }
         }
@@ -103,7 +112,7 @@ extension CardStore {
                 var total = 0.0, upper = 0.0
                 for entry in workout.entries ?? [] {
                     let amount = (entry.sets ?? []).filter { !$0.isWarmup && $0.completedAt != nil }
-                        .reduce(0.0) { $0 + $1.kg * Double($1.reps) }
+                        .reduce(0.0) { $0 + $1.kg * Double($1.reps) + $1.dropVolumeKg }
                     total += amount
                     if taggedSet(entry.exerciseID).region == .upper { upper += amount }
                 }

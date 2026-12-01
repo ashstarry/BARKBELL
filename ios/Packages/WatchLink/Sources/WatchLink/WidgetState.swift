@@ -16,12 +16,15 @@ public struct WidgetState: Codable, Equatable, Sendable {
   public var nextMove = "", nextWeight: Double?, nextUnit: LoadUnit = .kg
   public var nextAmount = 0, nextAmountUnit: AmountUnit = .reps, restLength = 0
   public var elapsedStart: Date?, cardsRevealed = 0
+  /// b34: what the next set is besides its numbers: its superset tag ("A1") or its drop ("DROP 1" is 1); nil and 0
+  /// for an ordinary set.
+  public var nextTag: String?, nextDrop = 0
   private enum CodingKeys: String, CodingKey {
     case sessionID, mode, name, moves, minutes, setsDone, planned, nextWorkout, nextTrainingDay,
       restDeadline, nextSet, streak, packsWaiting, coach, pose, language, updated, expectedTraining,
       lateAt
     case nextMove, nextWeight, nextUnit, nextAmount, nextAmountUnit, restLength, elapsedStart,
-      cardsRevealed
+      cardsRevealed, nextTag, nextDrop
   }
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -53,6 +56,8 @@ public struct WidgetState: Codable, Equatable, Sendable {
     nextAmountUnit =
       try c.decodeIfPresent(AmountUnit.self, forKey: .nextAmountUnit) ?? nextAmountUnit
     nextWeight = try c.decodeIfPresent(Double.self, forKey: .nextWeight)
+    nextTag = try c.decodeIfPresent(String.self, forKey: .nextTag)
+    nextDrop = try c.decodeIfPresent(Int.self, forKey: .nextDrop) ?? nextDrop
   }
   /// An old finished workout must not overwrite tomorrow's plan when the engine wakes.
   public static func showsTraining(_ state: WorkoutState, at now: Date, calendar: Calendar) -> Bool
@@ -71,13 +76,27 @@ public struct WidgetState: Codable, Equatable, Sendable {
     restLength = 0
     elapsedStart = nil
     nextSet = ""
+    nextTag = nil
+    nextDrop = 0
     cardsRevealed = max(0, min(3, state.summary?.cards ?? state.packProgress?.revealed ?? 0))
     guard state.running else { return }
     elapsedStart = state.started
     if let end = state.restEnd, end > now { restLength = state.restLength }
-    if let m = state.move, let r = state.row {
+    if let target = state.dropTarget, let open = target.row.drops?[target.drop] {
+      // b34: a drop is next (no rest): its load and amount, "DROP 1".
+      let m = target.move
       nextMove = m.name
-      nextWeight = m.unit == .bodyweight ? nil : r.weight
+      nextWeight = m.unit == .bodyweight ? (open.weight == 0 ? nil : open.weight) : open.weight
+      nextUnit = m.unit
+      nextAmount = open.amount
+      nextAmountUnit = m.amountUnit
+      nextDrop = target.drop + 1
+      nextSet = "\(m.name) · \(open.weight) × \(open.amount)"
+    } else if let m = state.move, let r = state.row {
+      nextTag = r.warmup ? nil : m.superset?.tag
+      nextMove = m.name
+      // b29: a body-weight row carries its signed added load (+10 = "BW+10"); plain BW stays nil.
+      nextWeight = m.unit == .bodyweight ? (r.weight == 0 || m.amountUnit == .seconds ? nil : r.weight) : r.weight
       nextUnit = m.unit
       nextAmount = r.amount
       nextAmountUnit = m.amountUnit
@@ -108,6 +127,8 @@ public struct WidgetState: Codable, Equatable, Sendable {
       result.restLength = 0
       result.elapsedStart = nil
       result.cardsRevealed = 0
+      result.nextTag = nil
+      result.nextDrop = 0
       result.setsDone = 0
       result.planned = 0
     } else if mode == .today, let lateAt, date > lateAt {

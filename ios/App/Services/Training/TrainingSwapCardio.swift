@@ -89,6 +89,9 @@ extension TrainingStore {
             }
             let insertIndex: Int
             let remaining: Int
+            let old = entries[idx]
+            let carried = (group: old.supersetGroup, name: old.supersetName, rest: old.supersetRestSeconds,
+                           gap: old.supersetGapSeconds, drops: old.finisherDrops, percent: old.finisherDropPercent)
             switch verdict {
             case .replaced(let index):
                 insertIndex = index
@@ -107,9 +110,16 @@ extension TrainingStore {
             case .needsConfirmation: return false
             }
             let (prior, hist) = try history(tx.context)
-            let move = TrainingMove(
+            var move = TrainingMove(
                 id: exerciseID, sets: remaining, reps: target.reps, kg: try firstLoad(next, setup: setup),
                 timed: target.timed)
+            // b34: the replacement takes the swapped move's place in its superset and its finisher.
+            move.superset = carried.group
+            move.supersetName = carried.name
+            move.supersetRest = carried.rest
+            move.supersetGap = carried.gap
+            move.finisherDrops = carried.drops
+            move.finisherPercent = carried.percent
             let entry = try addEntry(
                 move, index: insertIndex, session: s, rt: &rt, ctx: tx.context, user: p, program: pr,
                 history: hist, prior: prior)

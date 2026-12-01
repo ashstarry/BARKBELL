@@ -8,7 +8,7 @@ if (process.versions.node.split('.')[0] !== '21') throw Error('Use Node v21 (ref
 const directory = fileURLToPath(new URL('.', import.meta.url))
 const tranches = [
   ['plates','bar','bw-load','warmup-ramp','warmup-snap','strength-level','progression','typo-check','incline','speed'],
-  ['workout-model','equipment','machine-kinds','exercise-substitutes','active-exercise-swap','starter'],
+  ['workout-model','equipment','machine-kinds','exercise-substitutes','active-exercise-swap','starter','superset'],
   ['cardio-kind','circuit','cardio-goals','recovery','forgotten-workout','vitals','activities','heart-rate'],
   ['exercise-catalogue']
 ]

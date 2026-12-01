@@ -37,6 +37,9 @@ import SwiftUI
         if name.hasPrefix("logger."), let state = LoggerFixture.State(rawValue: String(name.dropFirst("logger.".count))) {
             return AnyView(LoggerFixture(state: state).environment(training).environment(\.locale, locale))
         }
+        if name.hasPrefix("logger."), let state = LoggerPairFixture.State(rawValue: String(name.dropFirst("logger.".count))) {
+            return AnyView(LoggerPairFixture(state: state).environment(training).environment(\.locale, locale))  // b34
+        }
         if let fixture = HomeFixture.view(arguments: arguments) {
             return AnyView(fixture.environment(training).environment(\.locale, locale))
         }

@@ -32,16 +32,15 @@ final class NoPackReasonTests: XCTestCase {
         cardio.completionFraction = 1
         var fresh = RewardLedger()
         try check(cardio, .finished, ledger: &fresh, expect: nil)
-        // Under a quarter of the plan.
+        // Under 20 % of the plan.
         var little = session(6)
-        little.completionFraction = 0.2
+        little.completionFraction = 0.19
         fresh = RewardLedger()
         try check(little, .finished, ledger: &fresh, expect: .underQuarter)
-        // Rapid sets: 70 % logged, two of eight planned sets under 20 s apart take it to 50 %, under the 60 % that a
-        // workout ended by hand needs.
+        // Rapid sets: 25 % logged, two of eight planned sets under 20 s apart take it to 15 %, under the first card.
         var rapid = session(8)
-        rapid.completionFraction = 0.7
-        rapid.plannedSetFraction = 0.1
+        rapid.completionFraction = 0.25
+        rapid.plannedSetFraction = 0.05
         rapid.sets[1].secondsSincePreviousLog = 5
         rapid.sets[2].secondsSincePreviousLog = 19.9
         fresh = RewardLedger()
@@ -50,27 +49,27 @@ final class NoPackReasonTests: XCTestCase {
         rapid.sets[2].secondsSincePreviousLog = 20
         fresh = RewardLedger()
         try check(rapid, .finished, ledger: &fresh, expect: nil)
-        // Left (the forgotten-workout save) at 30 %, filtered to 20 %: under the first card only because of them.
+        // Left (the forgotten-workout save) at 30 %, filtered to 18 %: under the first card only because of them.
         var left = session(8)
         left.completionFraction = 0.3
-        left.plannedSetFraction = 0.05
+        left.plannedSetFraction = 0.06
         left.sets[1].secondsSincePreviousLog = 5
         left.sets[2].secondsSincePreviousLog = 5
         fresh = RewardLedger()
         try check(left, .automatic, ledger: &fresh, expect: .rapidSets)
-        // The same workout ended by hand would not have paid anyway (under 60 %): its own reason is named.
+        // Ended by hand: the same rule (no 60 % void since 2026-11-30).
         fresh = RewardLedger()
-        try check(left, .finished, ledger: &fresh, expect: .underQuarter)
+        try check(left, .finished, ledger: &fresh, expect: .rapidSets)
     }
 
-    func testEndedEarlyAndWhereRapidSetsCostTheLock() throws {
+    func testEndingByHandKeepsTheCardsAndRapidSetsCanCostTheFirst() throws {
         var w = session(8)
         w.completionFraction = 0.4
         var ledger = RewardLedger()
-        // Ended by hand under 60 % (FINISH or END) voids the pack.
+        // Founder 2026-11-30: ended by hand under 60 % (FINISH or END) keeps the cards earned.
         for exit in [WorkoutExit.abandoned, .finished] {
             ledger = RewardLedger()
-            try check(w, exit, ledger: &ledger, expect: .endedEarly)
+            try check(w, exit, ledger: &ledger, expect: nil)
         }
         // Left (the forgotten-workout save) or ended unwell keeps it.
         ledger = RewardLedger()
@@ -78,9 +77,9 @@ final class NoPackReasonTests: XCTestCase {
         w.unwellExit = true
         ledger = RewardLedger()
         try check(w, .abandoned, ledger: &ledger, expect: nil)
-        // Abandoned at 65 % with rapid sets filtered down to 55 %: the rapid sets cost the lock.
+        // Abandoned at 25 % with rapid sets filtered down to 15 %: the rapid sets cost the first card.
         w.unwellExit = false
-        w.completionFraction = 0.65
+        w.completionFraction = 0.25
         w.plannedSetFraction = 0.05
         w.sets[3].secondsSincePreviousLog = 2
         w.sets[4].secondsSincePreviousLog = 2

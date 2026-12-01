@@ -155,7 +155,7 @@ struct AdminPanel: View {
         switch how {
         case .complete: "Finish: complete"
         case .record: "Finish: with a personal record"
-        case .abandoned: "Finish: abandon (under 60 % loses the pack)"
+        case .abandoned: "Finish: abandon (keeps the cards earned)"
         case .unwell: "Finish: unwell"
         }
     }

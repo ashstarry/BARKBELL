@@ -124,7 +124,7 @@ import WidgetKit
     enum Finish: String, CaseIterable { case complete, record, abandoned, unwell }
 
     /// End the running workout. `complete` logs every open set first; `record` logs one set heavier than ever, then
-    /// completes; `abandoned` ends it as it stands (under 60 % the training pack is lost); `unwell` is the unwell exit.
+    /// completes; `abandoned` ends it as it stands (the cards earned are kept); `unwell` is the unwell exit.
     func finish(_ how: Finish) throws -> (UUID, String) {
         guard let session = training.active else { throw Failure.noWorkout }
         switch how {
@@ -148,8 +148,7 @@ import WidgetKit
         case .abandoned:
             let progress = session.progress
             let id = try training.finish(.abandoned)
-            return (id, progress < 0.6 ? "Abandoned at \(Int(progress * 100)) % (under 60 %)."
-                : "Abandoned at \(Int(progress * 100)) % — already past 60 %, the pack is kept.")
+            return (id, "Abandoned at \(Int(progress * 100)) %.")
         case .unwell:
             return (try training.finish(.unwell), "Finished as unwell.")
         }

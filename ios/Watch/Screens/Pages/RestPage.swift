@@ -14,6 +14,20 @@ struct RestPage: View {
   var dimmed = false
   /// The wrist's own fresh reading; nil shows nothing.
   var bpm: Double? = nil
+  /// b34: a superset's round rest ("ROUND REST") or a risky pair's reset ("RESET"); nil for the ordinary rest.
+  var kind: RestKind? = nil
+  /// b34: the quiet "↘ DROP 37.5?" key after a move's last set (in place of the next set); nil shows the next set.
+  var offer: DropOffer? = nil
+  /// The load unit of the offered drop's move (body-weight moves say BW).
+  var offerUnit: LoadUnit = .kg
+
+  private var title: String {
+    switch kind {
+    case .round?: Lex.roundRest.text(language)
+    case .gap?: Lex.reset.text(language)
+    default: WristWord.rest.text(language)
+    }
+  }
 
   var body: some View {
     // `unit` is read inside the Face, where it is set.
@@ -22,7 +36,7 @@ struct RestPage: View {
 
   @ViewBuilder private func awake(_ unit: CGFloat) -> some View {
       HStack(spacing: 9 * unit) {
-        Sticker(WristWord.rest.text(language))
+        Sticker(title)
         if let bpm { Pulse(bpm: bpm) }
       }
       .at(14, 9)
@@ -38,7 +52,12 @@ struct RestPage: View {
       .overlay(Capsule().inset(by: -1 * unit).stroke(Ink.black, lineWidth: 2 * unit))
       .box(98, 7).at(13, 118)
       .animation(.linear(duration: 1), value: remaining)
-      nextBlock(unit, top: 133, small: Ink.dim, big: Ink.text, outlined: true)
+      if let offer {
+        DropKey(offer: offer, loadUnit: offerUnit, language: language)
+          .at(12, 133)
+      } else {
+        nextBlock(unit, top: 133, small: Ink.dim, big: Ink.text, outlined: true)
+      }
       Pressable(action: wrist.primary, primary: true) { pressed in
         Slab(WristWord.goNow.text(language), tone: .ghost, pressed: pressed)
       }
@@ -47,19 +66,89 @@ struct RestPage: View {
 
   /// Wrist down: outlined numerals and the next set only — no coach, no key, no bright area.
   @ViewBuilder private func asleep(_ unit: CGFloat) -> some View {
-      Sticker(WristWord.rest.text(language), tone: .mute).at(14, 9).opacity(0.75)
+      Sticker(title, tone: .mute).at(14, 9).opacity(0.75)
       T(Fmt.clock(remaining), .anton, 78).colour(.clear).outline(Color(hex: 0x8E9F4F), 1.6).at(11, 32)
       nextBlock(unit, top: 128, small: Color(hex: 0x62636F), big: Color(hex: 0x8A8B96), outlined: false)
   }
 
   private func nextBlock(_ unit: CGFloat, top: CGFloat, small: Color, big: Color, outlined: Bool) -> some View {
-    VStack(alignment: .leading, spacing: 2 * unit) {
-      T(WristWord.next.text(language), .barlow(800), 11, tracking: 0.16).colour(small)
-      let line = T(Fmt.prescription(next, language), .anton, 22, tracking: 0.02).colour(big)
-        .limited(to: 120)
-      if outlined { line.outline(Ink.black, 5) } else { line }
+    VStack(alignment: .leading, spacing: (next.superset == nil ? 2 : 0) * unit) {
+      if let tag = next.superset {
+        // b34: the partner comes next: "NEXT · A1", then its name and numbers ("SQUAT 60 × 8").
+        T("\(WristWord.next.text(language)) · \(tag)", .barlow(700), 10, tracking: 0.16).colour(small)
+        let line = T(
+          "\(next.name.uppercased()) "
+            + Fmt.bare(weight: next.weight, amount: next.amount, unit: next.unit, amountUnit: next.amountUnit, language),
+          .anton, 18, tracking: 0.02
+        ).colour(big)
+        .limited(to: 150)
+        line
+      } else {
+        T(WristWord.next.text(language), .barlow(800), 11, tracking: 0.16).colour(small)
+        let line = T(Fmt.prescription(next, language), .anton, 22, tracking: 0.02).colour(big)
+          .limited(to: 120)
+        if outlined { line.outline(Ink.black, 5) } else { line }
+      }
     }
-    .at(13, top)
+    // b34 W2: the longer partner line sits on a black card over the coach (the mock-up's cover), not outlined.
+    .padding(.horizontal, next.superset == nil || !outlined ? 0 : 3 * unit)
+    .padding(.vertical, next.superset == nil || !outlined ? 0 : 1 * unit)
+    .background(next.superset == nil || !outlined ? Color.clear : Ink.black)
+    .at(next.superset == nil || !outlined ? 13 : 10, next.superset == nil || !outlined ? top : top - 1)
+  }
+}
+
+/// b34 W3 — the quiet "↘ DROP 37.5?" key after a move's last set while its rest runs: grey, dashed, never red. A tap
+/// hangs one drop under that set; the rest ends and the drop is next, no rest.
+private struct DropKey: View {
+  @Environment(\.unit) private var unit
+  @Environment(\.wrist) private var wrist
+  let offer: DropOffer
+  let loadUnit: LoadUnit
+  let language: Language
+  var body: some View {
+    let load = loadUnit == .bodyweight ? Fmt.bodyLoad(offer.weight, language) : Fmt.load(offer.weight, language)
+    let shape = RoundedRectangle(cornerRadius: 16 * unit, style: .continuous)
+    Button {
+      wrist.submit(.addDrop, offer.row)
+    } label: {
+      HStack(spacing: 3 * unit) {
+        DropGlyph(colour: Color(hex: 0xCFD0D8)).frame(width: 13 * unit, height: 13 * unit)
+        // "DROP 37.5?" / "¿BAJADA 37,5?" (COPY-008).
+        T(
+          (language == .spanish ? "¿" : "") + "\(Lex.drop.text(language)) \(load)?", .anton, 15, tracking: 0.04
+        ).colour(Color(hex: 0xCFD0D8))
+        .limited(to: 104)
+      }
+      .padding(.horizontal, 8 * unit)
+      .frame(minWidth: 100 * unit, minHeight: 32 * unit, maxHeight: 32 * unit)
+      .background(shape.fill(Color(hex: 0x1C1C24)))
+      .overlay(
+        shape.inset(by: 1 * unit)
+          .stroke(Color(hex: 0x55566A), style: StrokeStyle(lineWidth: 2 * unit, dash: [4 * unit, 3 * unit])))
+      .contentShape(shape)
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(Text("\(Lex.drop.text(language)) \(load)"))
+  }
+}
+
+/// b34: the drop arrow (down and to the right: lighter, no rest) — the mock-up's 24-unit path.
+struct DropGlyph: View {
+  var colour: Color
+  var body: some View {
+    GeometryReader { proxy in
+      let s = proxy.size.width / 24
+      Path { path in
+        path.move(to: CGPoint(x: 6 * s, y: 7 * s))
+        path.addLine(to: CGPoint(x: 17 * s, y: 18 * s))
+        path.move(to: CGPoint(x: 17 * s, y: 9.5 * s))
+        path.addLine(to: CGPoint(x: 17 * s, y: 18 * s))
+        path.addLine(to: CGPoint(x: 8.5 * s, y: 18 * s))
+      }
+      .stroke(colour, style: StrokeStyle(lineWidth: 3.2 * s, lineCap: .round, lineJoin: .round))
+    }
+    .accessibilityHidden(true)
   }
 }
 

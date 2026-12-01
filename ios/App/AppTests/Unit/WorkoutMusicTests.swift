@@ -268,6 +268,40 @@ import XCTest
         XCTAssertEqual(music.verdict, .call)
     }
 
+    func testCardioComesBackAsSoonAsTheOtherAudioStops() async {
+        let (music, system, playback, facts) = makeMusic()
+        music.screen("cardio", shown: true)
+        facts.live = UUID()
+        music.reconcile(.check)
+        await music.settle()
+        XCTAssertEqual(playback.calls, [.start(MusicMix.level(voice: false), 1.5)])
+        // The user's own audio mid-run: ours fades out.
+        system.other = true
+        music.reconcile(.check)
+        await music.settle()
+        XCTAssertEqual(playback.calls.last, .stop(2.0, rewind: false))
+        XCTAssertEqual(music.verdict, .otherAudio)
+        // It stops: no set to wait for on a treadmill, so back in at once, fading in.
+        system.other = false
+        music.reconcile(.check)
+        await music.settle()
+        XCTAssertEqual(playback.calls.last, .start(MusicMix.level(voice: false), 1.5))
+        XCTAssertEqual(music.verdict, .play)
+        // Headphones pulled out: silent, and it stays silent on the speaker.
+        system.phoneSpeaker = true
+        music.reconcile(.check, routeLost: true)
+        music.reconcile(.check)
+        await music.settle()
+        XCTAssertEqual(playback.calls.last, .stop(MusicMix.ramp(.routeLost, voice: false).seconds, rewind: false))
+        XCTAssertEqual(playback.calls.count, 4)
+        // Headphones back: in it comes.
+        system.phoneSpeaker = false
+        music.reconcile(.check)
+        await music.settle()
+        XCTAssertEqual(playback.calls.count, 5)
+        XCTAssertEqual(music.verdict, .play)
+    }
+
     func testSettingAndThisWorkoutsChoice() async {
         var setting = true
         let (music, _, playback, facts) = makeMusic(setting: { setting })

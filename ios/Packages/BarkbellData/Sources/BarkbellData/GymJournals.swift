@@ -291,6 +291,14 @@ enum ProgramJournalMerge {
             let days = Set(excused.flatMap { $0.compactMap(\.double) })
             result["excusedDays"] = .array(days.sorted().map(JSONValue.number))
         }
+        // b34: "has used supersets / drop sets" and "saw the superset explainer" are true once either copy says so, and
+        // the coach's last drop-set invitation is the later of the two (so two devices never invite twice in a week).
+        for key in ["usedSupersets", "usedDropSets", "supersetExplained"]
+        where ([base] + others).contains(where: { $0[key] == .bool(true) }) {
+            result[key] = .bool(true)
+        }
+        let invites = ([base] + others).compactMap { $0["dropInviteAt"]?.double }
+        if let latest = invites.max() { result["dropInviteAt"] = .number(latest) }
         // TASK-022: a workout deleted in either copy stays deleted (a union of tombstones), and of two edits of the
         // same workout the later one is the one the history keeps.
         let tombstones = ([base] + others).compactMap { $0[deletedWorkoutsKey]?.arrayValue }

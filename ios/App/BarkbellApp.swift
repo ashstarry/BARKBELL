@@ -39,6 +39,18 @@ struct BarkbellApp: App {
         let cloud = CloudSync.launch()
         #endif
         self.cloud = cloud
+        #if DEBUG
+        // One-time CloudKit setup (2026-11-30): `-init-cloudkit-schema` writes every synced record type to the
+        // development environment, then the schema is deployed to production in the CloudKit console.
+        if ProcessInfo.processInfo.arguments.contains("-init-cloudkit-schema"), let id = cloud.storeContainerIdentifier {
+            do {
+                try BarkbellStore.initializeCloudKitSchema(containerIdentifier: id)
+                print("CLOUDKIT_SCHEMA: done for \(id)")
+            } catch {
+                print("CLOUDKIT_SCHEMA: failed \(error)")
+            }
+        }
+        #endif
         store = Result {
             let container = try BarkbellStore.makeContainer(
                 inMemory: ephemeral, cloudContainerIdentifier: ephemeral ? nil : cloud.storeContainerIdentifier)

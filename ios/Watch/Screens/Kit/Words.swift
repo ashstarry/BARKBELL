@@ -7,6 +7,8 @@ import WatchLink
 enum Lex {
   case set, warmup, reps, tapAnywhere, tapGo, outOfReach, overRest, streak, nextUp, of
   case nope, usePhone, openPhone, heartRate
+  /// b34 (COPY-008): supersets and drop sets.
+  case noRest, roundRest, reset, drop, after
   func text(_ language: Language) -> String {
     let pair: (String, String) =
       switch self {
@@ -24,6 +26,11 @@ enum Lex {
       case .usePhone: ("USE IPHONE", "USA EL IPHONE")
       case .openPhone: ("OPEN ON IPHONE", "ABRIR EN IPHONE")
       case .heartRate: ("HEART RATE", "PULSO")
+      case .noRest: ("NO REST", "SIN DESCANSO")
+      case .roundRest: ("ROUND REST", "DESCANSO DE RONDA")
+      case .reset: ("RESET", "PAUSA")
+      case .drop: ("DROP", "BAJADA")
+      case .after: ("AFTER", "TRAS")
       }
     return language == .english ? pair.0 : pair.1
   }
@@ -51,20 +58,33 @@ enum Fmt {
     case .bodyweight: WristWord.load.text(language)
     }
   }
-  /// "60 KG × 8", "BW × 12", "BW × 45 S".
+  /// b29: "BW", "BW+10", "BW−20" ("PC…" in Spanish): a body-weight row's signed added load.
+  static func bodyLoad(_ weight: Double, _ language: Language) -> String {
+    let word = WristWord.bodyweight.text(language)
+    guard weight != 0, weight.isFinite else { return word }
+    return word + (weight < 0 ? "\u{2212}" : "+") + Fmt.load(abs(weight), language)
+  }
+  /// "60 KG × 8", "BW × 12", "BW+10 × 8", "BW × 45 S".
   static func prescription(_ set: SetScreen, _ language: Language) -> String {
     let load =
       set.unit == .bodyweight
-      ? WristWord.bodyweight.text(language)
+      ? Fmt.bodyLoad(set.amountUnit == .seconds ? 0 : set.weight, language)
       : "\(Fmt.load(set.weight, language)) \(Fmt.unit(set.unit, language))"
     let amount = set.amountUnit == .seconds ? "\(set.amount) S" : "\(set.amount)"
     return "\(load) × \(amount)"
+  }
+  /// b34: "60 × 8", "BW+10 × 8", "45 S" — a load and amount without the unit (the superset next line, "AFTER").
+  static func bare(weight: Double, amount: Int, unit: LoadUnit, amountUnit: AmountUnit, _ language: Language) -> String {
+    let tail = amountUnit == .seconds ? "\(amount) S" : "\(amount)"
+    if unit == .bodyweight { return "\(Fmt.bodyLoad(amountUnit == .seconds ? 0 : weight, language)) × \(tail)" }
+    return "\(Fmt.load(weight, language)) × \(tail)"
   }
   /// "57.5 × 8", "40 S" — what was done last time, for the chip on the set page.
   static func previous(_ set: SetScreen, _ language: Language) -> String? {
     guard let amount = set.previousAmount else { return nil }
     let tail = set.amountUnit == .seconds ? "\(amount) S" : "\(amount)"
-    guard set.unit != .bodyweight, let weight = set.previousWeight else { return tail }
+    guard let weight = set.previousWeight else { return tail }
+    if set.unit == .bodyweight { return "\(Fmt.bodyLoad(weight, language)) × \(tail)" }
     return "\(Fmt.load(weight, language)) × \(tail)"
   }
 }

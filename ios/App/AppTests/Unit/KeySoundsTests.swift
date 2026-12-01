@@ -134,6 +134,7 @@ import XCTest
             "Features/Onboarding/SetupPact.swift": 2,          // the paper's tap; the terms line's text links
             "Features/Cardio/CardioWorkbenchView.swift": 1,    // "Done with cardio": finish or confirm, known at the tap
             "Features/Plan/PlanEditing.swift": 2,              // the List row's borderless ✕; the drag reorder (felt)
+            "Features/Plan/PlanTuneList.swift": 3,             // b34 List rows: the card's tap, SWAP IN and a time step
             "Features/Plan/PlanSurface.swift": 1,              // the session card's tap
             "Features/Log/LogSurface.swift": 1,                // the day card's tap
             "Screens/CardsScreen.swift": 1,                    // the preset Menu's primary action

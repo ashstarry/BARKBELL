@@ -13,13 +13,15 @@ struct TrainingExerciseDetail: View {
     @Environment(\.openURL) private var openURL
     @Query private var profiles: [UserProfile]
     @State private var trend: [TrainingTrendPoint] = []
+    /// b29: the strength-level line (nil: no standard, no weigh-in, no sex given, or nothing graded yet).
+    @State private var strength: StrengthLine?
     @State private var failed = false
     /// The "Add to plan" sheet (TASK-026 item 4: the same sheet the library's "+" opens).
     @State private var adding = false
     private var model: DetailModel? {
         store.catalogue[exerciseID].map {
             DetailModel.make(exerciseID: exerciseID, entry: $0, trend: trend, unit: store.unit,
-                             coach: profiles.first?.coachID ?? "mack", now: AppClock.now(), locale: locale)
+                             coach: profiles.first?.coachID ?? "mack", now: AppClock.now(), locale: locale, strength: strength)
         }
     }
     var body: some View {
@@ -46,7 +48,10 @@ struct TrainingExerciseDetail: View {
             }
         }
         .foregroundStyle(BBColor.text)
-        .task(id: exerciseID) { do { trend = try store.trend(exerciseID: exerciseID) } catch { failed = true } }
+        .task(id: exerciseID) {
+            do { trend = try store.trend(exerciseID: exerciseID) } catch { failed = true }
+            strength = try? store.strengthLine(exerciseID: exerciseID)
+        }
         .alert("Couldn’t read workout history", isPresented: $failed) { Button("Close") {} }
     }
 }
@@ -68,10 +73,12 @@ struct DetailModel {
     var unit: String
     var scrawl: String?
     var demo: URL?
+    /// b29: the strength line under the 1-rep max — lit ticks, the level, how far the next level is. Nil: hidden.
+    var strength: (lit: Int?, word: String, next: String?)? = nil
 
     @MainActor static func make(
         exerciseID: String, entry: CatalogueExercise, trend: [TrainingTrendPoint], unit: MassUnit, coach: String,
-        now: Date, locale: Locale
+        now: Date, locale: Locale, strength line: StrengthLine? = nil
     ) -> DetailModel {
         let spanish = locale.language.languageCode?.identifier == "es"
         let info = entry.text(spanish ? .spanish : .english)
@@ -96,7 +103,19 @@ struct DetailModel {
                 return Cue(id: i, head: parts.head, line: parts.line)
             },
             trend: values, latest: values.last.map { TrainingNumber.format($0) }, unit: unit.rawValue.uppercased(),
-            scrawl: scrawl, demo: searchURL(name: info.name, spanish: spanish))
+            scrawl: scrawl, demo: searchURL(name: info.name, spanish: spanish),
+            strength: strengthText(line, unit: unit, locale: locale))
+    }
+
+    /// "INTERMEDIATE" and "ADVANCED AT 253 LB" (nil at elite); nil without a graded level.
+    static func strengthText(_ line: StrengthLine?, unit: MassUnit, locale: Locale) -> (lit: Int?, word: String, next: String?)? {
+        guard let line, let word = line.word else { return nil }
+        let copy = TrainingCopy(locale: locale)
+        let next = line.next.map { next in
+            String(format: copy.text("strength.next"), locale: locale, copy.text(next.word),
+                   TrainingNumber.format(Mass.kilograms(next.kg).value(in: unit)) + " " + unit.rawValue)
+        }
+        return (line.level, copy.text(word), next)
     }
 
     /// "Pin your shoulders. Blades down…" → a short head and its line, as the prototype sets them. A cue whose first
@@ -179,6 +198,13 @@ struct DetailSurface: View {
                         }
                         .padding(.top, 12)
                         .accessibilityElement(children: .contain)
+                        // b29 S2: the strength line in the free space under the card (nothing below moves).
+                        if let strength = model.strength {
+                            BBDetailStrength(lit: strength.lit, word: Text(verbatim: strength.word.uppercased(with: locale)),
+                                             next: strength.next.map { Text(verbatim: $0) })
+                                .padding(.top, -1)
+                                .accessibilityIdentifier("detail.strength")
+                        }
                     }
                     Spacer(minLength: 12)
                     // 6 · .ythint + .btn.ghost.ytbtn
@@ -251,7 +277,11 @@ struct DetailFixture: View {
             if let entry = store.catalogue[id] {
                 DetailSurface(
                     model: DetailModel.make(exerciseID: id, entry: entry, trend: trend, unit: .lb, coach: "mack",
-                                            now: Self.now, locale: locale),
+                                            now: Self.now, locale: locale,
+                                            // b29 S2: 245 ÷ 168.4 = 1.45 → intermediate; advanced at 1.5 × 168.4 = 253 lb.
+                                            strength: state == .bench && id == "0025" ? StrengthLine(
+                                                level: 2, word: "strength.level.intermediate",
+                                                next: (word: "strength.level.advanced", kg: Mass(253, unit: .lb).kilograms)) : nil),
                     close: {}, watch: { _ in }, add: {})
             }
         }

@@ -18,7 +18,7 @@ extension WorkoutSummary {
     }
 
     private func volume(_ sets: [WorkoutSet]) -> Double {
-        sets.reduce(0) { $0 + max(0, $1.weightKg) * Double(max(0, $1.reps)) }
+        sets.reduce(0) { $0 + max(0, $1.weightKg) * Double(max(0, $1.reps)) + max(0, $1.extraVolumeKg ?? 0) }
     }
 
     func measure(_ metric: Metric) -> Double? {

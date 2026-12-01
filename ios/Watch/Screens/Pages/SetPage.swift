@@ -37,9 +37,7 @@ struct SetPage: View {
       TitleLine(text: model.name)
       Notch()
       HStack(alignment: .center, spacing: 4 * unit) {
-        Sticker(
-          "\((model.warmup ? Lex.warmup : Lex.set).text(language)) \(model.kindOrdinal) / \(model.kindTotal)",
-          tone: model.warmup ? .paper : .lime)
+        sticker
         Spacer(minLength: 0)
         badge(unit)
       }
@@ -49,7 +47,7 @@ struct SetPage: View {
         NumberTile(
           label: Fmt.unit(model.unit, language),
           value: model.unit == .bodyweight
-            ? WristWord.bodyweight.text(language) : Fmt.load(model.weight, language),
+            ? Fmt.bodyLoad(model.amountUnit == .seconds ? 0 : model.weight, language) : Fmt.load(model.weight, language),
           on: model.focus == .weight, muted: model.unit == .bodyweight, wide: true,
           ghosts: nil
         )
@@ -88,11 +86,33 @@ struct SetPage: View {
 
   private var step: Int { model.amountUnit == .seconds ? 5 : 1 }
 
+  /// "SET 2 / 4", "WARM-UP 1 / 2"; b34: "A2 · 2 / 4" for a superset member (lime), "DROP 1" for a drop (grey).
+  @ViewBuilder private var sticker: some View {
+    if let drop = model.drop {
+      Sticker("\(Lex.drop.text(language)) \(drop + 1)", tone: .grey)
+    } else if let tag = model.superset {
+      Sticker("\(tag) · \(model.kindOrdinal) / \(model.kindTotal)", tone: .lime)
+    } else {
+      Sticker(
+        "\((model.warmup ? Lex.warmup : Lex.set).text(language)) \(model.kindOrdinal) / \(model.kindTotal)",
+        tone: model.warmup ? .paper : .lime)
+    }
+  }
+
   @ViewBuilder private func badge(_ unit: CGFloat) -> some View {
     if let link {
       LinkChip(waiting: link, reachable: false, language: language)
     } else if model.provisional {
       Chip(WristWord.waiting.text(language), colour: Ink.yellow, outline: Ink.black)
+    } else if model.drop != nil, let weight = model.afterWeight, let amount = model.afterAmount {
+      // b34: what the drop comes after, no rest between: "AFTER 47.5 × 8".
+      Chip(
+        "\(Lex.after.text(language)) "
+          + Fmt.bare(weight: weight, amount: amount, unit: model.unit, amountUnit: model.amountUnit, language),
+        colour: Ink.dim, size: 11)
+    } else if model.noRest, clock.map({ $0.look == .window }) != false, overtime == nil {
+      // b34: straight on from the superset partner; the set clock shows again once the set runs late.
+      Chip(Lex.noRest.text(language), colour: Ink.lime, size: 11)
     } else if let clock {
       HStack(spacing: 3 * unit) {
         if onTime { GlyphView(glyph: .bolt, size: 11, colour: Ink.lime) }

@@ -105,6 +105,8 @@ struct WatchIdleLedger: Codable, Equatable {
 /// What a change looked like before its edit, for the stamp.
 struct WatchStampBase {
     let completed: [UUID: Date]
+    /// b34: logged drops per row before the edit (a drop logged after its set is a log for the wrist too).
+    var drops: [UUID: Int] = [:]
 }
 
 extension TrainingStore {
@@ -114,8 +116,13 @@ extension TrainingStore {
         assignWatchIDs(s, &ledger)
         rt.watch = ledger
         var completed: [UUID: Date] = [:]
-        for row in ordered(s).flatMap({ $0.sets ?? [] }) { if let at = row.completedAt { completed[row.id] = at } }
-        return WatchStampBase(completed: completed)
+        var drops: [UUID: Int] = [:]
+        for row in ordered(s).flatMap({ $0.sets ?? [] }) {
+            if let at = row.completedAt { completed[row.id] = at }
+            let logged = row.drops.filter(\.done).count
+            if logged > 0 { drops[row.id] = logged }
+        }
+        return WatchStampBase(completed: completed, drops: drops)
     }
 
     /// Ids for entries and rows that have none yet, in plan order. Deterministic, so a projection of a workout
@@ -160,6 +167,15 @@ extension TrainingStore {
                 ledger.missed[row.id] = nil
                 ledger.begun[row.id] = nil
                 if ledger.lastLogged == row.id { ledger.lastLogged = nil }
+            case (_?, _?) where row.drops.filter(\.done).count > before.drops[row.id, default: 0]:
+                // b34: a drop logged after its set: the set is the one an undo takes back from (its drop first), and
+                // the rest after the last drop is a new rest for the wrist's signal.
+                ledger.lastLogged = row.id
+                if let deadline = rt.restDeadline {
+                    ledger.restGeneration += 1
+                    ledger.restIdentity = watchContext?.identity ?? "phone/\(row.id.uuidString)/\(ledger.restGeneration)"
+                    ledger.restLength = max(0, Int(deadline.timeIntervalSince(rt.lastLoggedAt ?? now()).rounded()))
+                }
             default: break
             }
         }
@@ -200,6 +216,8 @@ extension TrainingStore {
         where !row.isWarmup && row.completedAt != nil && !row.isFailed && row.reps > 0 {
             let load: Double = Mass.kilograms(row.kg).value(in: unit)
             volume += load * Double(row.reps)
+            // b34: logged drops count toward the volume (never toward records).
+            volume += Mass.kilograms(row.dropVolumeKg).value(in: unit)
         }
         summary.volume = volume
         // FIXLIST-002: the summary's average heart rate is filled in from the device store when the watch's
@@ -230,13 +248,21 @@ extension TrainingStore {
         for entry in ordered(s) {
             let target = rt.targets[entry.id]
             put("e", entry.id, entry.exerciseID, entry.position, target?.kg, target?.reps, target?.timed)
+            // b34: the superset and finisher the wire's tags and drop rules are made of.
+            if entry.supersetGroup != nil || entry.finisherDrops > 0 {
+                put("g", entry.supersetGroup, entry.supersetRestSeconds, entry.supersetGapSeconds, entry.finisherDrops,
+                    entry.finisherDropPercent)
+            }
             for row in (entry.sets ?? []).sorted(by: { $0.position < $1.position }) {
                 put(
                     "r", row.id, row.position, row.kg, row.reps, rt.holdSeconds?[row.id], row.isWarmup, row.completedAt,
                     row.isFailed, row.isFilledFromPlan, row.isPR, rt.addedRows.contains(row.id),
                     rt.previousRows?[row.id]?.kg, rt.previousRows?[row.id]?.reps)
+                for drop in row.drops { put("d", drop.kg, drop.reps, drop.done) }
             }
         }
+        // b34: the drop chain, the drop offer and the rest's kind.
+        if rt.dropRow != nil || rt.dropOffer != nil || rt.restKind != nil { put("x", rt.dropRow, rt.dropOffer, rt.restKind) }
         put(rt.cursor, rt.restDeadline, rt.cardioMinutes, rt.cardioBegan, rt.cardioDone, rt.cardioSeconds,
             rt.cardioStartedAt, rt.cardioGoalSeconds, rt.cardioKind, rt.banked.count, rt.pausedAt)
         // The set's window the wire's `setEnd` is made of (a GO with no rest running changes nothing else).

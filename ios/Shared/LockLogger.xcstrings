@@ -792,6 +792,150 @@
           }
         }
       }
+    },
+    "lock.superset.noRestThen": {
+      "comment": "b34: working card block label in a superset: the partner follows with no rest (\"A2 · HIP THRUST\" below)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NO REST, THEN"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SIN DESCANSO, LUEGO"
+          }
+        }
+      }
+    },
+    "lock.superset.thenRest": {
+      "comment": "b34: working card block label: the round rest (or a risky pair's reset) follows this set",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "THEN REST"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LUEGO DESCANSA"
+          }
+        }
+      }
+    },
+    "lock.superset.round": {
+      "comment": "b34: \"2:00 · ROUND 2 OF 4\": rest length, round, rounds",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · ROUND %2$@ OF %3$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · RONDA %2$@ DE %3$@"
+          }
+        }
+      }
+    },
+    "lock.superset.roundRest": {
+      "comment": "b34: rest sticker after a superset's round",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ROUND REST"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DESCANSO DE RONDA"
+          }
+        }
+      }
+    },
+    "lock.superset.reset": {
+      "comment": "b34: rest sticker for a risky pair's reset rest between members",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RESET"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PAUSA"
+          }
+        }
+      }
+    },
+    "lock.drop.offer": {
+      "comment": "b34: quiet grey key beside UNDO after an exercise's last set (\"DROP 80?\")",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DROP %@?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿BAJADA %@?"
+          }
+        }
+      }
+    },
+    "lock.drop.tag": {
+      "comment": "b34: drop card tag (\"DROP 1\", \"DROP 1 / 2\")",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DROP %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BAJADA %@"
+          }
+        }
+      }
+    },
+    "lock.drop.after": {
+      "comment": "b34: drop card block label; the set's numbers below",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NO REST · AFTER SET %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SIN DESCANSO · TRAS LA SERIE %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

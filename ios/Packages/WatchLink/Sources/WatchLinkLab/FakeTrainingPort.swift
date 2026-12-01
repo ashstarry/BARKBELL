@@ -192,6 +192,9 @@ public final class FakeTrainingPort: PhoneTrainingPort, Codable {
       today.packsWaiting += result.packs
       snapshot.restEnd = nil
       snapshot.canUndo = supportsUndo
+    case .logDrop, .addDrop:
+      // b34: this stand-in never offers drops (`canDrop` stays nil), so a wrist never sends these to it.
+      return .unsupported
     case .completeCardio:
       guard snapshot.cardio != nil else { return .unavailable }
       snapshot.cardioCompletedAt = event
@@ -243,8 +246,8 @@ public final class FakeTrainingPort: PhoneTrainingPort, Codable {
     let count = rows.filter { $0.status == .logged }.count
     let ratio = Double(count) / Double(max(rows.count, 1))
     return FinishPreview(
-      counted: count, planned: rows.count, cards: [0.25, 0.60, 1.0].filter { ratio >= $0 }.count,
-      voidPack: ratio < 0.6)
+      counted: count, planned: rows.count, cards: [0.20, 0.60, 0.80].filter { ratio >= $0 }.count,
+      voidPack: false)
   }
 }
 

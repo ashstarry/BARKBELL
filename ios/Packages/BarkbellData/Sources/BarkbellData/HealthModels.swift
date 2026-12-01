@@ -2,7 +2,8 @@
 import Foundation
 import SwiftData
 
-/// Device-only bodyweight measurement, including manual calibration weight. Lives in the body store
+/// Device-only bodyweight measurement, including manual calibration weight, typed in (`source` "manual") or read from
+/// Apple Health (`source` "health", `id` = the Health sample's UUID; b29). Lives in the body store
 /// (`BarkbellStore.bodyModels`): never synced, kept in device backups (FIXLIST-002).
 @Model
 public final class BodyweightEntry {
@@ -13,6 +14,27 @@ public final class BodyweightEntry {
 
     /// Creates an unsaved record with schema defaults and a stable backup ID.
     public init() {}
+}
+
+/// Device-only height or body-fat measurement (b29, `docs/02` §5.57): typed in on the weight sheet, or read from
+/// Apple Health (then `source` is "health" and `id` is the Health sample's UUID). Lives in the body store
+/// (`BarkbellStore.bodyModels`) beside the body weights: never synced, kept in device backups. BMI is never stored;
+/// the app computes it from the weight and the height.
+@Model
+public final class BodyMeasurement {
+    public var id: UUID = UUID()
+    /// `heightKind` (centimetres) or `bodyFatKind` (percent, 0–100).
+    public var kind: String = ""
+    public var value: Double = 0
+    public var measuredAt: Date = Date()
+    /// "manual" or "health".
+    public var source: String = "manual"
+
+    /// Creates an unsaved record with schema defaults and a stable backup ID.
+    public init() {}
+
+    public static let heightKind = "height"
+    public static let bodyFatKind = "bodyFat"
 }
 
 /// Device-only sample for sleep, heart rate or HealthKit activity. Unit accompanies every value.

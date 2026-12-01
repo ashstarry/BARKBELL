@@ -14,6 +14,20 @@ public enum Action: Codable, Equatable, Sendable {
   case preview(WorkoutExit)
   case finish(WorkoutExit, confirmed: Bool)
   case completeCardio
+  /// b34: log the next open drop of the command's row (the set it hangs on) at this load (display units) and amount.
+  /// Sent only to a phone that says it understands it (`WorkoutState.canDrop`): an older phone cannot decode it.
+  case logDrop(weight: Double, amount: Int)
+  /// b34: hang one drop under the command's row (its move's last logged set; "DROP 37.5?"). Same rule as `logDrop`.
+  case addDrop
+}
+extension Action {
+  /// b34: an action an older phone cannot decode (the wrist sends it only when the snapshot's `canDrop` is true).
+  public var needsDrops: Bool {
+    switch self {
+    case .logDrop, .addDrop: true
+    default: false
+    }
+  }
 }
 /// One numbered watch mutation, including its target session and originating revision.
 public struct Command: Codable, Equatable, Sendable {

@@ -43,7 +43,7 @@ settings:
     # This shell declares no App Intents. Enable metadata extraction with the first intent.
     LM_SKIP_METADATA_EXTRACTION: YES
     # 1.0 everywhere: the App Store refuses an upload whose watch app or extension carries another version than the app.
-    MARKETING_VERSION: '1.0'
+    MARKETING_VERSION: '1.0.1'
     CURRENT_PROJECT_VERSION: '1'
 targets:
   BARKBELL:
@@ -159,7 +159,7 @@ targets:
         CODE_SIGN_ENTITLEMENTS: "$(BARKBELL_ENTITLEMENTS_$(BARKBELL_CLOUD_VARIANT)$(BARKBELL_MESSAGES_SUFFIX))"
         INFOPLIST_FILE: "$(BARKBELL_INFOPLIST_$(BARKBELL_CLOUD_VARIANT))"
         INFOPLIST_KEY_NSHealthUpdateUsageDescription: "Save your finished workouts to Apple Health, and let your coach speak during a workout while your phone is locked."
-        INFOPLIST_KEY_NSHealthShareUsageDescription: "Read sleep and watch heart rate to check last night’s sleep before training."
+        INFOPLIST_KEY_NSHealthShareUsageDescription: "Read sleep and watch heart rate to check last night’s sleep before training, and body weight, height and body fat for your body stats. It all stays on this iPhone."
         INFOPLIST_KEY_NSSupportsLiveActivities: YES
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
@@ -271,7 +271,7 @@ targets:
         WATCHOS_DEPLOYMENT_TARGET: "10.0"
         ENABLE_USER_SCRIPT_SANDBOXING: YES
         GENERATE_INFOPLIST_FILE: YES
-        MARKETING_VERSION: "1.0"
+        MARKETING_VERSION: "1.0.1"
         CURRENT_PROJECT_VERSION: 1
         PRODUCT_BUNDLE_IDENTIFIER: "$(BARKBELL_WATCH_BUNDLE_ID)"
         INFOPLIST_KEY_CFBundleDisplayName: "$(BARKBELL_DISPLAY_NAME)"
@@ -326,7 +326,7 @@ targets:
         WATCHOS_DEPLOYMENT_TARGET: "10.0"
         ENABLE_USER_SCRIPT_SANDBOXING: YES
         GENERATE_INFOPLIST_FILE: YES
-        MARKETING_VERSION: "1.0"
+        MARKETING_VERSION: "1.0.1"
         CURRENT_PROJECT_VERSION: 1
         PRODUCT_BUNDLE_IDENTIFIER: "$(BARKBELL_WATCH_WIDGETS_BUNDLE_ID)"
         INFOPLIST_KEY_CFBundleDisplayName: "$(BARKBELL_DISPLAY_NAME)"

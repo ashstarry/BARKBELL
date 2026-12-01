@@ -31,6 +31,15 @@ extension TrainingStore {
                         row.fields["warmup"] = true
                     }
                     if set.isFailed { row.fields["failure"] = true }
+                    // b34: logged drops ride on the row as openGym's drop set (`type`, `drops`): volume counts them,
+                    // progression, records and the 1-rep max read the row's own weight and reps only.
+                    let drops = set.drops.filter(\.done)
+                    if !drops.isEmpty {
+                        row.fields["type"] = "dropset"
+                        row.fields["drops"] = .array(drops.map {
+                            ["w": .number(Mass.kilograms($0.kg).value(in: unit)), "r": .number(Double($0.reps))]
+                        })
+                    }
                     if let rpe = set.rpe { row.fields["rpe"] = .number(rpe) }
                     return row
                 }
@@ -139,6 +148,8 @@ extension TrainingStore {
                 moves = Array(moves.prefix(count)).map {
                     TrainingMove(id: $0.id, sets: min(3, $0.sets), reps: $0.reps, kg: $0.kg, timed: $0.timed, baselineKg: $0.baselineKg)
                 }
+                // b34: only for someone who has linked a superset themselves: accessory moves go back to back.
+                if pr.usedSupersets == true { moves = quickPairs(moves) }
             }
             guard cardio || !moves.isEmpty else { throw TrainingError.unavailable }
             let s = WorkoutSession()
@@ -189,6 +200,29 @@ extension TrainingStore {
         return id
     }
 
+    /// b34: the quick builder's pairs: two neighbouring accessory moves (never a heavy barbell lift, a timed or cardio
+    /// move, or a risky pair) become a superset, first come first paired. The rest is the ordinary one.
+    func quickPairs(_ moves: [TrainingMove]) -> [TrainingMove] {
+        var out = moves
+        var i = 0
+        func fits(_ move: TrainingMove) -> ExerciseMovement? {
+            guard !move.timed, move.superset == nil, let m = catalogue[move.id]?.movement, m.category != "cardio",
+                  !SupersetRisk.heavy(m) else { return nil }
+            return m
+        }
+        while i + 1 < out.count {
+            if let a = fits(out[i]), let b = fits(out[i + 1]), SupersetRisk.assess(a, b) == nil {
+                let group = "q-" + String(i)
+                out[i].superset = group
+                out[i + 1].superset = group
+                i += 2
+            } else {
+                i += 1
+            }
+        }
+        return out
+    }
+
     func addEntry(
         _ move: TrainingMove, index: Int, session: WorkoutSession, rt: inout TrainingRuntime,
         ctx: ModelContext, user: UserProfile, program: TrainingProgramData,
@@ -214,6 +248,14 @@ extension TrainingStore {
         entry.position = index
         entry.workout = session
         entry.note = program.notes[move.id] ?? ""
+        // b34: the plan's superset and finisher (a timed or cardio move takes no drops).
+        entry.supersetGroup = move.superset
+        entry.supersetName = move.supersetName
+        entry.supersetRestSeconds = max(0, move.supersetRest ?? 0)
+        entry.supersetGapSeconds = max(0, move.supersetGap ?? 0)
+        entry.finisherDrops = move.timed || ex.category == "cardio" || BodyweightLift.applies(to: ex)
+            ? 0 : min(Self.dropLimit, max(0, move.finisherDrops ?? 0))
+        entry.finisherDropPercent = move.finisherPercent.map { min(90, max(1, $0)) } ?? Self.defaultDropPercent
         ctx.insert(entry)
         rt.targets[entry.id] = TrainingMove(
             id: move.id, sets: move.sets, reps: reps, kg: kg, timed: move.timed)
@@ -234,7 +276,7 @@ extension TrainingStore {
             } else {
                 previousAmount = work.reps
             }
-            rt.history[move.id] = TrainingPrevious(kg: work.kg, reps: previousAmount)
+            rt.history[move.id] = TrainingPrevious(kg: work.kg, reps: previousAmount, assist: work.assistLoad)
         }
         let previous = (last?.sets ?? []).filter { $0.completedAt != nil }.sorted { $0.position < $1.position }
         var previousRuntime: TrainingRuntime?
@@ -260,7 +302,9 @@ extension TrainingStore {
                 let past = group[position]
                 var lastRows = rt.previousRows ?? [:]
                 lastRows[row.id] = TrainingPrevious(
-                    kg: past.kg, reps: previousRuntime?.holdSeconds?[past.id] ?? past.reps)
+                    kg: past.kg, reps: previousRuntime?.holdSeconds?[past.id] ?? past.reps, assist: past.assistLoad)
+                // b29: a body-weight move keeps the direction the user last chose for this set (band, vest).
+                row.assistLoad = past.assistLoad
                 rt.previousRows = lastRows
             }
             ordinal[warm] = position + 1
@@ -278,6 +322,7 @@ extension TrainingStore {
             }
         }
         for _ in 0..<max(1, move.sets) { row(kg, reps, false) }
+        stampFinisher(entry)
         return entry
     }
 
@@ -287,6 +332,11 @@ extension TrainingStore {
     func select(_ entryID: UUID, _ s: WorkoutSession, _ rt: inout TrainingRuntime) throws {
         guard ordered(s).contains(where: { $0.id == entryID }) else {
             throw TrainingError.unknownExercise
+        }
+        // b34: moving to another exercise ends a drop chain (open spot drops go) and the "Add a drop?" offer.
+        if rt.cursor != entryID {
+            leaveDrops(s, &rt)
+            if rt.restKind == "gap" { rt.restKind = nil }
         }
         rt.cursor = entryID
     }
@@ -349,6 +399,8 @@ extension TrainingStore {
         row.position = ((entry.sets ?? []).map(\.position).max() ?? -1) + 1
         row.kg = target.kg
         row.reps = target.timed ? 0 : target.reps
+        // b29: an added set follows the direction of the exercise's last set (BW−20 stays BW−20).
+        row.assistLoad = (entry.sets ?? []).max { $0.position < $1.position }?.assistLoad
         if target.timed {
             var durations = rt.holdSeconds ?? [:]
             durations[row.id] = target.reps
@@ -359,24 +411,26 @@ extension TrainingStore {
         return row.id
     }
 
+    /// `assist` (b29, body-weight moves): the direction the user chose on the number sheet; nil keeps the row's own.
     @discardableResult func logSet(
         _ rowID: UUID, kg: Double, reps: Int, failed: Bool = false,
-        rpe: Double? = nil, confirmTypo: Bool = false, startedAt: Date? = nil
+        rpe: Double? = nil, confirmTypo: Bool = false, startedAt: Date? = nil, assist: Bool? = nil
     ) throws -> TrainingLogResult {
-        try logSet(rowID, kg: kg, reps: reps, failed: failed, rpe: rpe, confirmTypo: confirmTypo, startedAt: startedAt, at: nil)
+        try logSet(rowID, kg: kg, reps: reps, failed: failed, rpe: rpe, confirmTypo: confirmTypo, startedAt: startedAt, at: nil,
+                   assist: assist)
     }
 
     /// `logSet` completed at the tap time `at` (clamped to `min(now, max(start, at))`; nil: now). The set's
     /// completion and the rest it starts are anchored to that instant (WATCH-002). Phone callers pass no `at`.
     @discardableResult func logSet(
         _ rowID: UUID, kg: Double, reps: Int, failed: Bool = false,
-        rpe: Double? = nil, confirmTypo: Bool = false, startedAt: Date? = nil, at: Date?
+        rpe: Double? = nil, confirmTypo: Bool = false, startedAt: Date? = nil, at: Date?, assist: Bool? = nil
     ) throws -> TrainingLogResult {
         try validateLog(kg: kg, reps: reps, failed: failed, rpe: rpe)
         return try change { tx, s, rt in
             try logRow(
                 rowID, kg: kg, reps: reps, failed: failed, rpe: rpe, confirmTypo: confirmTypo, startedAt: startedAt,
-                at: at, tx: tx, session: s, state: &rt)
+                at: at, tx: tx, session: s, state: &rt, assist: assist)
         }
     }
 
@@ -391,7 +445,8 @@ extension TrainingStore {
     /// The body of `logSet` inside the caller's transaction.
     func logRow(
         _ rowID: UUID, kg: Double, reps: Int, failed: Bool, rpe: Double?, confirmTypo: Bool, startedAt: Date?,
-        at tap: Date?, tx: CardInventoryTransaction, session s: WorkoutSession, state rt: inout TrainingRuntime
+        at tap: Date?, tx: CardInventoryTransaction, session s: WorkoutSession, state rt: inout TrainingRuntime,
+        assist: Bool? = nil
     ) throws -> TrainingLogResult {
         do {
             guard let row = ordered(s).flatMap({ $0.sets ?? [] }).first(where: { $0.id == rowID }),
@@ -446,8 +501,16 @@ extension TrainingStore {
             row.isFailed = failed
             row.rpe = rpe
             row.completedAt = date
+            let movement = catalogue[entry.exerciseID]?.movement
+            let bodyweight = !target.timed && BodyweightLift.applies(to: movement)
+            if bodyweight, let assist { row.assistLoad = assist }
+            // b29: a body-weight move's record compares effective loads (the day's body weight ± the added load).
+            let (effective, previousBest) = bodyweight
+                ? try bodyweightRecordLoads(row, entry: entry, session: s, ctx: tx.context)
+                : (kg, previousMax)
             row.isPR =
-                lowSleep.choice(on: s.startedAt) != .trainLighter && !target.timed && !failed && !row.isWarmup && previousMax > 0 && kg > previousMax
+                lowSleep.choice(on: s.startedAt) != .trainLighter && !target.timed && !failed && !row.isWarmup
+                && previousBest > 0 && effective > previousBest
             if let offset = rt.nextRestOffset {
                 rt.measuredRest[row.id] = offset
             } else if let start = startedAt, let deadline = rt.restDeadline, start <= date,
@@ -462,11 +525,41 @@ extension TrainingStore {
             rt.cardioAtLog = cardio
             rt.lastLoggedAt = date
             rt.lastActivity = date
-            rt.restDeadline = date.addingTimeInterval(
-                Double(restOverride ?? tx.profile?.restSeconds ?? 90))
+            let rest = restOverride ?? tx.profile?.restSeconds ?? 90
+            rt.restDeadline = date.addingTimeInterval(Double(rest))
+            // b34: planned drops, the superset's next member or round rest, the quiet drop offer.
+            flowAfterSet(row, entry: entry, session: s, state: &rt, at: date, rest: rest)
             try bank(s, &rt, tx: tx)
             return .saved
         }
+    }
+
+    /// b29: the effective load of `row` (already holding its new numbers) and the best effective load before it — every
+    /// earlier finished workout's working sets of the exercise at that workout's nearest weigh-in, and this workout's
+    /// earlier sets at today's. Filled, warm-up and failed sets never count.
+    func bodyweightRecordLoads(_ row: SetEntry, entry: ExerciseEntry, session s: WorkoutSession, ctx: ModelContext) throws
+        -> (now: Double, before: Double)
+    {
+        let id = entry.exerciseID
+        let timeline = try bodyweightTimeline(ctx)
+        let today = Self.bodyKg(timeline, at: s.startedAt)
+        func counts(_ set: SetEntry) -> Bool {
+            set.completedAt != nil && !set.isWarmup && !set.isFailed && !set.isFilledFromPlan && set.reps > 0
+        }
+        var best = 0.0
+        let finished = try ctx.fetch(FetchDescriptor<WorkoutSession>()).filter { $0.endedAt != nil && $0.id != s.id }
+        for session in finished {
+            let body = Self.bodyKg(timeline, at: session.startedAt)
+            for other in session.entries ?? [] where other.exerciseID == id {
+                for set in (other.sets ?? []) where counts(set) { best = max(best, effectiveKg(set, exerciseID: id, bodyKg: body)) }
+            }
+        }
+        for other in ordered(s) where other.exerciseID == id {
+            for set in (other.sets ?? []) where set.id != row.id && counts(set) {
+                best = max(best, effectiveKg(set, exerciseID: id, bodyKg: today))
+            }
+        }
+        return (effectiveKg(row, exerciseID: id, bodyKg: today), best)
     }
 
     func adjustRest(seconds: Int) throws {
@@ -487,6 +580,9 @@ extension TrainingStore {
     func endRest(at tap: Date?, _ s: WorkoutSession, _ rt: inout TrainingRuntime) {
         let date = tap.map { min(now(), max(s.startedAt, $0)) } ?? now()
         resume(&rt, at: date)
+        // b34: the rest ended, so the "Add a drop?" offer goes with it.
+        rt.dropOffer = nil
+        rt.restKind = nil
         if let deadline = rt.restDeadline {
             rt.nextRestOffset = date.timeIntervalSince(deadline)
             // Device report 2026-11-29: the set begun now gets its window from now (the clock did not go on the wrist's
@@ -517,7 +613,23 @@ extension TrainingStore {
     }
 
     func trend(exerciseID: String) throws -> [TrainingTrendPoint] {
-        let (sessions, history) = try history(ModelContext(container), forProgression: false)
+        let ctx = ModelContext(container)
+        let (sessions, history) = try history(ctx, forProgression: false)
+        // b29: a body-weight move's 1-rep max is Epley over its effective loads (the workout's nearest weigh-in ± the
+        // added load); none of these moves has a strength standard.
+        if BodyweightLift.applies(to: catalogue[exerciseID]?.movement) {
+            let timeline = try bodyweightTimeline(ctx)
+            return sessions.compactMap { s in
+                guard let date = s.endedAt, let entry = ordered(s).first(where: { $0.exerciseID == exerciseID }) else { return nil }
+                let body = Self.bodyKg(timeline, at: s.startedAt)
+                let loads = (entry.sets ?? []).filter {
+                    !$0.isWarmup && !$0.isFailed && $0.completedAt != nil && !$0.isFilledFromPlan && $0.reps > 0
+                }.map { (effectiveKg($0, exerciseID: exerciseID, bodyKg: body), $0.reps) }.filter { $0.0 > 0 }
+                guard !loads.isEmpty else { return nil }
+                let estimate = loads.map { $0.1 == 1 ? $0.0 : $0.0 * (1 + Double($0.1) / 30) }.max() ?? 0
+                return TrainingTrendPoint(id: s.id, date: date, kg: estimate)
+            }
+        }
         return try sessions.compactMap { s in
             guard let date = s.endedAt,
                 let entry = ordered(s).first(where: { $0.exerciseID == exerciseID })

@@ -272,26 +272,52 @@ import UIKit
     func view(of s: WorkoutSession, _ rt: TrainingRuntime, tx: CardInventoryTransaction) throws
         -> TrainingSessionView
     {
-        let entries = ordered(s).map { entry in
+        let orderedEntries = ordered(s)
+        let badges = supersetBadges(ids: orderedEntries.map(\.exerciseID), groups: orderedEntries.map(\.supersetGroup))
+        let entries = orderedEntries.enumerated().map { position, entry in
+            let movement = catalogue[entry.exerciseID]?.movement
             let rows = (entry.sets ?? []).sorted { $0.position < $1.position }.map {
                 TrainingSetView(
                     id: $0.id, kg: $0.kg, reps: rt.holdSeconds?[$0.id] ?? $0.reps, isWarmup: $0.isWarmup,
                     isFailed: $0.isFailed,
                     completedAt: $0.completedAt, isPR: $0.isPR, previousKg: rt.previousRows?[$0.id]?.kg,
                     previousReps: rt.previousRows?[$0.id]?.reps, isFilledFromPlan: $0.isFilledFromPlan,
-                    isAdded: rt.addedRows.contains($0.id))
+                    isAdded: rt.addedRows.contains($0.id),
+                    assist: BodyweightLift.assists($0.assistLoad, movement: movement),
+                    previousAssist: BodyweightLift.assists(rt.previousRows?[$0.id]?.assist, movement: movement),
+                    drops: $0.drops)
             }
             let target = rt.targets[entry.id]
             let previous = rt.history[entry.exerciseID]
             return TrainingEntryView(
                 id: entry.id, exerciseID: entry.exerciseID, note: entry.note, rows: rows,
                 targetKg: target?.kg ?? 0, targetReps: target?.reps ?? 8, previousKg: previous?.kg,
-                previousReps: previous?.reps, timed: target?.timed ?? false)
+                previousReps: previous?.reps, timed: target?.timed ?? false,
+                bodyweight: !(target?.timed ?? false) && BodyweightLift.applies(to: movement),
+                assistsByDefault: BodyweightLift.assistsByDefault(movement), previousAssist: previous?.assist,
+                superset: badges[position], finisherDrops: entry.finisherDrops,
+                finisherPercent: entry.finisherDropPercent)
         }
         let score = try scored(s, rt, tx: tx)
         let gained = tx.journal.ledger.workoutCardsGained(id: s.id)
         let (rows, fillRows) = finishRows(s, rt)
-        let next = nextSet(entries, cursor: rt.cursor)
+        var next = nextSet(entries, cursor: rt.cursor)
+        // b34: a drop chain running: the next thing is that set's first open drop, no rest.
+        if let dropRow = rt.dropRow, let entry = entries.first(where: { $0.rows.contains { $0.id == dropRow } }),
+           let row = entry.rows.first(where: { $0.id == dropRow }), let open = row.drops.firstIndex(where: { !$0.done }) {
+            let work = entry.rows.filter { !$0.isWarmup }
+            next = TrainingNextSet(entryID: entry.id, rowID: row.id, index: (work.firstIndex { $0.id == row.id } ?? 0) + 1,
+                                   total: work.count, warmup: false,
+                                   seconds: Self.systemTestWindow ?? SetLength.seconds(catalogue[entry.exerciseID], timed: false, amount: row.drops[open].reps),
+                                   drop: open, plannedDrops: entry.finisherDrops)
+        }
+        let restNow = restOverride ?? tx.profile?.restSeconds ?? 90
+        let offer: TrainingDropOffer? = rt.dropOffer.flatMap { id in
+            guard rt.restDeadline != nil, let entry = entries.first(where: { $0.id == rt.cursor }),
+                  let row = entry.rows.first(where: { $0.id == id }) else { return nil }
+            return TrainingDropOffer(rowID: id, kg: nextDropKg(row.drops.last?.kg ?? row.kg,
+                                                               percent: entry.finisherPercent))
+        }
         return TrainingSessionView(
             id: s.id, name: s.name, startedAt: s.startedAt, entries: entries,
             current: entries.first { $0.id == rt.cursor } ?? entries.first,
@@ -311,7 +337,9 @@ import UIKit
             undoableSetID: batchUndo(rt, rows) ?? FinishFill.undo(fillRows).map { rows[$0].id },
             pausedAt: rt.pausedAt, pausedSeconds: (rt.pauses ?? []).reduce(0) { $0 + $1.end.timeIntervalSince($1.start) },
             nextSet: next, firstSetFrom: firstSetFrom(s, rt, entries, next: next),
-            setFrom: next != nil && rt.restDeadline == nil ? rt.setFrom : nil)
+            setFrom: next != nil && rt.restDeadline == nil ? rt.setFrom : nil,
+            dropRow: rt.dropRow, dropOffer: offer, restKind: rt.restDeadline == nil ? nil : rt.restKind,
+            flow: flowPreview(s, rt, rest: restNow))
     }
 
     /// TASK-030: when the first set's window began, while nothing of the workout is logged and a set is open (nil
@@ -490,6 +518,10 @@ import UIKit
     ) throws -> FinishPreview {
         // A tap time (the watch's finish) ends the workout at the tap, never before the start or after now.
         let moment = tap.map { min(now(), max(s.startedAt, $0)) } ?? now()
+        // b34: drops nobody logged are not part of the workout.
+        pruneOpenDrops(s)
+        rt.dropRow = nil
+        rt.dropOffer = nil
         if rt.cardioBegan && !rt.cardioDone {
             let limit =
                 exit == .automatic

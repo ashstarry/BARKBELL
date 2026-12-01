@@ -43,7 +43,7 @@ extension TrainingStore {
         return try ModelContext(container).fetch(
             FetchDescriptor<BodyweightEntry>(
                 predicate: #Predicate { $0.measuredAt >= from }, sortBy: [SortDescriptor(\.measuredAt, order: .reverse)])
-        ).map { BodyWeightEntryView(id: $0.id, measuredAt: $0.measuredAt, kg: $0.kg) }
+        ).map { BodyWeightEntryView(id: $0.id, measuredAt: $0.measuredAt, kg: $0.kg, fromHealth: $0.source == "health") }
     }
 
     /// The 7-day average, its change against the 7 days before, and the last 30 days' daily values.

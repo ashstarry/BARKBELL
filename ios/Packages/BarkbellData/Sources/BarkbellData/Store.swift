@@ -30,9 +30,12 @@ public enum BarkbellSchemaV2: VersionedSchema {
     /// Identifies the schema that adds the optional coach history timestamp.
     public static let versionIdentifier = Schema.Version(1, 1, 0)
     static let healthModels: [any PersistentModel.Type] = [BodyweightEntry.self, HealthObservation.self, BodyCalibration.self]
-    /// The shared training models with the given generation of the workout graph.
-    static func sharedTrainingModels(_ workouts: [any PersistentModel.Type]) -> [any PersistentModel.Type] {
-        [UserProfile.self, Routine.self, RoutineExercise.self, PlannedWorkout.self] + workouts
+    /// The shared training models with the given generation of the workout graph and of the plan graph (routines,
+    /// their moves and planned days). Schemas 1–7 store the frozen v7 plan graph (`BarkbellSchemaV7.planModels`).
+    static func sharedTrainingModels(
+        _ workouts: [any PersistentModel.Type], plan: [any PersistentModel.Type] = BarkbellSchemaV7.planModels
+    ) -> [any PersistentModel.Type] {
+        [UserProfile.self] + plan + workouts
             + [CardOwnership.self, DeckSlot.self, CardPack.self, WeeklyScore.self, StreakState.self, TradeRecord.self]
     }
     /// Schemas 1–4 store the frozen v4 workout graph.
@@ -144,9 +147,85 @@ public enum BarkbellSchemaV4: VersionedSchema {
 /// Adds `SetEntry.isFilledFromPlan` (rulebook §5.4). Every other model is unchanged.
 public enum BarkbellSchemaV5: VersionedSchema {
     public static let versionIdentifier = Schema.Version(1, 4, 0)
+    /// The workout graph as stored by schemas 5–6 (with `SetEntry.isFilledFromPlan`, before `SetEntry.assistLoad`).
+    /// Frozen: never edit. Versions 5 and 6 shared the live classes, so this copy reproduces their on-disk model exactly.
     static let workoutModels: [any PersistentModel.Type] = [
         WorkoutSession.self, ExerciseEntry.self, SetEntry.self, CardioSegment.self,
     ]
+
+    /// Frozen v5–v6 workout record.
+    @Model
+    public final class WorkoutSession {
+        public var id: UUID = UUID()
+        public var name: String = ""
+        public var routineID: UUID?
+        public var startedAt: Date = Date()
+        public var endedAt: Date?
+        public var outcome: String = "active"
+        public var completionFraction: Double = 0
+        public var score: Int = 0
+        public var lockedCardNumbers: [Int] = []
+        public var lockedCardStars: [Int] = []
+        @Relationship(deleteRule: .cascade, inverse: \ExerciseEntry.workout)
+        public var entries: [ExerciseEntry]?
+        @Relationship(deleteRule: .cascade, inverse: \CardioSegment.workout)
+        public var segments: [CardioSegment]?
+
+        /// Creates an unsaved v5 record.
+        public init() {}
+    }
+
+    /// Frozen v5–v6 movement record.
+    @Model
+    public final class ExerciseEntry {
+        public var id: UUID = UUID()
+        public var exerciseID: String = ""
+        public var position: Int = 0
+        public var note: String = ""
+        @Relationship(deleteRule: .cascade, inverse: \SetEntry.exercise)
+        public var sets: [SetEntry]?
+        public var workout: WorkoutSession?
+
+        /// Creates an unsaved v5 record.
+        public init() {}
+    }
+
+    /// Frozen v5–v6 set record, without the body-weight load direction.
+    @Model
+    public final class SetEntry {
+        public var id: UUID = UUID()
+        public var position: Int = 0
+        public var kg: Double = 0
+        public var reps: Int = 0
+        public var rpe: Double?
+        public var isWarmup: Bool = false
+        public var isFailed: Bool = false
+        public var isPR: Bool = false
+        public var completedAt: Date?
+        public var isFilledFromPlan: Bool = false
+        public var exercise: ExerciseEntry?
+
+        /// Creates an unsaved v5 record.
+        public init() {}
+    }
+
+    /// Frozen v5–v6 cardio record.
+    @Model
+    public final class CardioSegment {
+        public var id: UUID = UUID()
+        public var position: Int = 0
+        public var exerciseID: String?
+        public var kind: String = ""
+        public var durationSeconds: Int = 0
+        public var distanceMeters: Double?
+        public var speedKPH: Double?
+        public var inclinePercent: Double?
+        public var resistance: Int?
+        public var workout: WorkoutSession?
+
+        /// Creates an unsaved v5 record.
+        public init() {}
+    }
     static var trainingModels: [any PersistentModel.Type] {
         BarkbellSchemaV2.sharedTrainingModels(workoutModels) + [CoachHistory.self]
             + [CardRewardJournal.self, CardSettlementReceipt.self, CardPackReceipt.self]
@@ -156,7 +235,7 @@ public enum BarkbellSchemaV5: VersionedSchema {
 }
 
 /// Adds history-import batches (Strong / Hevy, IMPORT-001). Every other model is unchanged.
-/// V5 and V6 share the live workout classes; a later change to those classes must freeze a V5 copy first.
+/// V5 and V6 store the frozen v5 workout graph (`BarkbellSchemaV5.workoutModels`).
 public enum BarkbellSchemaV6: VersionedSchema {
     public static let versionIdentifier = Schema.Version(1, 5, 0)
     static var trainingModels: [any PersistentModel.Type] {
@@ -165,12 +244,170 @@ public enum BarkbellSchemaV6: VersionedSchema {
     public static var models: [any PersistentModel.Type] { trainingModels + BarkbellSchemaV2.healthModels }
 }
 
+/// b29 (`docs/02` §5.57): adds `SetEntry.assistLoad` (optional: older sets read nil, the exercise's own default) to
+/// the synced workout graph, and `BodyMeasurement` (height and body fat) to the body store, which never syncs.
+/// Every other model is unchanged. V7's workout and plan graphs are frozen below (V8 changed the live classes).
+public enum BarkbellSchemaV7: VersionedSchema {
+    public static let versionIdentifier = Schema.Version(1, 6, 0)
+    /// The workout graph as stored by schema 7 (with `SetEntry.assistLoad`, before drops and supersets). Frozen.
+    static let workoutModels: [any PersistentModel.Type] = [
+        WorkoutSession.self, ExerciseEntry.self, SetEntry.self, CardioSegment.self,
+    ]
+    /// The plan graph as stored by schemas 1–7 (before supersets and finishers on a routine's moves). Frozen.
+    static let planModels: [any PersistentModel.Type] = [Routine.self, RoutineExercise.self, PlannedWorkout.self]
+    static var trainingModels: [any PersistentModel.Type] {
+        BarkbellSchemaV2.sharedTrainingModels(workoutModels) + [CoachHistory.self]
+            + [CardRewardJournal.self, CardSettlementReceipt.self, CardPackReceipt.self]
+            + [TrainingProgramJournal.self, ActiveTrainingJournal.self] + [ImportBatchRecord.self]
+    }
+    static var healthModels: [any PersistentModel.Type] { BarkbellSchemaV2.healthModels + [BodyMeasurement.self] }
+    public static var models: [any PersistentModel.Type] { trainingModels + healthModels }
+
+    /// Frozen v1–v7 routine.
+    @Model
+    public final class Routine {
+        public var id: UUID = UUID()
+        public var name: String = ""
+        public var finisherMinutes: Int = 0
+        @Relationship(deleteRule: .cascade, inverse: \RoutineExercise.routine)
+        public var exercises: [RoutineExercise]?
+        @Relationship(deleteRule: .nullify, inverse: \PlannedWorkout.routine)
+        public var plannedDays: [PlannedWorkout]?
+
+        /// Creates an unsaved v7 record.
+        public init() {}
+    }
+
+    /// Frozen v1–v7 routine move, without superset or finisher fields.
+    @Model
+    public final class RoutineExercise {
+        public var id: UUID = UUID()
+        public var exerciseID: String = ""
+        public var position: Int = 0
+        public var targetSets: Int = 3
+        public var targetReps: Int = 8
+        public var targetKg: Double?
+        public var routine: Routine?
+
+        /// Creates an unsaved v7 record.
+        public init() {}
+    }
+
+    /// Frozen v1–v7 planned day.
+    @Model
+    public final class PlannedWorkout {
+        public var id: UUID = UUID()
+        public var day: Date = Date()
+        public var status: String = "planned"
+        public var workoutID: UUID?
+        public var routine: Routine?
+
+        /// Creates an unsaved v7 record.
+        public init() {}
+    }
+
+    /// Frozen v7 workout record.
+    @Model
+    public final class WorkoutSession {
+        public var id: UUID = UUID()
+        public var name: String = ""
+        public var routineID: UUID?
+        public var startedAt: Date = Date()
+        public var endedAt: Date?
+        public var outcome: String = "active"
+        public var completionFraction: Double = 0
+        public var score: Int = 0
+        public var lockedCardNumbers: [Int] = []
+        public var lockedCardStars: [Int] = []
+        @Relationship(deleteRule: .cascade, inverse: \ExerciseEntry.workout)
+        public var entries: [ExerciseEntry]?
+        @Relationship(deleteRule: .cascade, inverse: \CardioSegment.workout)
+        public var segments: [CardioSegment]?
+
+        /// Creates an unsaved v7 record.
+        public init() {}
+    }
+
+    /// Frozen v7 movement record, without superset or finisher fields.
+    @Model
+    public final class ExerciseEntry {
+        public var id: UUID = UUID()
+        public var exerciseID: String = ""
+        public var position: Int = 0
+        public var note: String = ""
+        @Relationship(deleteRule: .cascade, inverse: \SetEntry.exercise)
+        public var sets: [SetEntry]?
+        public var workout: WorkoutSession?
+
+        /// Creates an unsaved v7 record.
+        public init() {}
+    }
+
+    /// Frozen v7 set record, without drops.
+    @Model
+    public final class SetEntry {
+        public var id: UUID = UUID()
+        public var position: Int = 0
+        public var kg: Double = 0
+        public var reps: Int = 0
+        public var rpe: Double?
+        public var isWarmup: Bool = false
+        public var isFailed: Bool = false
+        public var isPR: Bool = false
+        public var completedAt: Date?
+        public var isFilledFromPlan: Bool = false
+        public var assistLoad: Bool?
+        public var exercise: ExerciseEntry?
+
+        /// Creates an unsaved v7 record.
+        public init() {}
+    }
+
+    /// Frozen v7 cardio record.
+    @Model
+    public final class CardioSegment {
+        public var id: UUID = UUID()
+        public var position: Int = 0
+        public var exerciseID: String?
+        public var kind: String = ""
+        public var durationSeconds: Int = 0
+        public var distanceMeters: Double?
+        public var speedKPH: Double?
+        public var inclinePercent: Double?
+        public var resistance: Int?
+        public var workout: WorkoutSession?
+
+        /// Creates an unsaved v7 record.
+        public init() {}
+    }
+}
+
+/// b34 (`docs/02` §5.57): supersets and drop sets. Adds optional/defaulted fields only (CloudKit-compatible, lightweight):
+/// on a routine's move and on a workout's movement the superset group, its name, the rest after each round, the reset
+/// between its members and the planned finisher (drops, percent); on a set its drops (weights, reps, done flags).
+/// Every other model is unchanged. V8 uses the live workout and plan classes; a later change to them must freeze a V8
+/// copy first.
+public enum BarkbellSchemaV8: VersionedSchema {
+    public static let versionIdentifier = Schema.Version(1, 7, 0)
+    static let workoutModels: [any PersistentModel.Type] = [
+        WorkoutSession.self, ExerciseEntry.self, SetEntry.self, CardioSegment.self,
+    ]
+    static let planModels: [any PersistentModel.Type] = [Routine.self, RoutineExercise.self, PlannedWorkout.self]
+    static var trainingModels: [any PersistentModel.Type] {
+        BarkbellSchemaV2.sharedTrainingModels(workoutModels, plan: planModels) + [CoachHistory.self]
+            + [CardRewardJournal.self, CardSettlementReceipt.self, CardPackReceipt.self]
+            + [TrainingProgramJournal.self, ActiveTrainingJournal.self] + [ImportBatchRecord.self]
+    }
+    static var healthModels: [any PersistentModel.Type] { BarkbellSchemaV7.healthModels }
+    public static var models: [any PersistentModel.Type] { trainingModels + healthModels }
+}
+
 /// Lightweight migration retains existing data when opening an older store.
 public enum BarkbellMigrationPlan: SchemaMigrationPlan {
     /// Ordered version history.
     public static var schemas: [any VersionedSchema.Type] {
         [BarkbellSchemaV1.self, BarkbellSchemaV2.self, BarkbellSchemaV3.self, BarkbellSchemaV4.self, BarkbellSchemaV5.self,
-         BarkbellSchemaV6.self]
+         BarkbellSchemaV6.self, BarkbellSchemaV7.self, BarkbellSchemaV8.self]
     }
     /// Ordered transitions between adjacent versions.
     public static var stages: [MigrationStage] {
@@ -178,7 +415,9 @@ public enum BarkbellMigrationPlan: SchemaMigrationPlan {
          .lightweight(fromVersion: BarkbellSchemaV2.self, toVersion: BarkbellSchemaV3.self),
          .lightweight(fromVersion: BarkbellSchemaV3.self, toVersion: BarkbellSchemaV4.self),
          .lightweight(fromVersion: BarkbellSchemaV4.self, toVersion: BarkbellSchemaV5.self),
-         .lightweight(fromVersion: BarkbellSchemaV5.self, toVersion: BarkbellSchemaV6.self)]
+         .lightweight(fromVersion: BarkbellSchemaV5.self, toVersion: BarkbellSchemaV6.self),
+         .lightweight(fromVersion: BarkbellSchemaV6.self, toVersion: BarkbellSchemaV7.self),
+         .lightweight(fromVersion: BarkbellSchemaV7.self, toVersion: BarkbellSchemaV8.self)]
     }
 }
 
@@ -203,7 +442,7 @@ public enum BarkbellStore {
     /// No health data: nothing read from Apple Health or the watch's sensors, no body data the user types in
     /// (`HealthDataGuardTests` keeps it that way).
     public static var syncedModels: [any PersistentModel.Type] {
-        BarkbellSchemaV6.trainingModels.filter { $0 != CoachHistory.self }
+        BarkbellSchemaV8.trainingModels.filter { $0 != CoachHistory.self }
     }
 
     /// The models that stay on this device in every build (sleep and heart-rate samples, the watch's average heart
@@ -213,9 +452,10 @@ public enum BarkbellStore {
         [HealthObservation.self, BodyCalibration.self, CoachHistory.self]
     }
 
-    /// Body data the user types in (body weights, FIXLIST-002): never mirrored, but kept in the device backup so a
-    /// device-to-device transfer or a restored backup brings it along. Also in the JSON backup.
-    public static var bodyModels: [any PersistentModel.Type] { [BodyweightEntry.self] }
+    /// Body data (body weights, FIXLIST-002; height and body fat, b29), typed in or read from Apple Health: never
+    /// mirrored, but kept in the device backup so a device-to-device transfer or a restored backup brings it along.
+    /// Also in the JSON backup.
+    public static var bodyModels: [any PersistentModel.Type] { [BodyweightEntry.self, BodyMeasurement.self] }
 
     /// Every model that never travels through iCloud: `deviceOnlyModels` and `bodyModels`.
     public static var localModels: [any PersistentModel.Type] { deviceOnlyModels + bodyModels }
@@ -227,7 +467,7 @@ public enum BarkbellStore {
         directory: URL? = nil,
         cloudContainerIdentifier: String? = nil
     ) throws -> ModelContainer {
-        let schema = Schema(versionedSchema: BarkbellSchemaV6.self)
+        let schema = Schema(versionedSchema: BarkbellSchemaV8.self)
         // DECISION: private sync is opt-in until the signing team supplies its container identifier.
         let cloud: ModelConfiguration.CloudKitDatabase = cloudContainerIdentifier.map { .private($0) } ?? .none
         let gymSchema = Schema(syncedModels)

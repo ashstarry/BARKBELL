@@ -6,7 +6,7 @@ import WatchLink
 
 /// `.sticker` — a slanted label. 22 pt high at the default size.
 struct Sticker: View {
-  enum Tone { case lime, red, yellow, paper, dark, mute }
+  enum Tone { case lime, red, yellow, paper, dark, mute, grey }
   @Environment(\.unit) private var unit
   let text: String
   var tone: Tone = .lime
@@ -27,6 +27,8 @@ struct Sticker: View {
     case .yellow: Ink.yellow
     case .paper: Ink.paper
     case .dark, .mute: Color(hex: 0x1C1C22)
+    // b34: a drop's tag — neutral grey, never red (red is for warnings only).
+    case .grey: Color(hex: 0xCFD0D8)
     }
   }
   private var letters: Color {

@@ -58,6 +58,24 @@ struct PlanFixture: View {
         /// TASK-028 A4: the Rest Shield up from Wednesday to Saturday — Monday done, the shielded sessions under NEXT
         /// WEEK; Tuesday's session was missed.
         case shield
+        /// b34 (`b34_superset_dropset_v4`, over the sample gym's "Lower body · Mon, Sat" with barbell squat 3 × 8, lever
+        /// leg extension 3 × 12 and lever lying leg curl 3 × 12): C0 the list as a never-user sees it.
+        case tuneC0 = "tune.c0"
+        /// C1: the leg extension's TUNE IT sheet, both options off.
+        case tuneC1 = "tune.c1"
+        /// C2: the superset just switched on for the first time — the line and the explainer under the switch.
+        case tuneC2 = "tune.c2"
+        /// C3: the linked pair in the list (chain key, A1 / A2, "SUPERSET 3 rounds · rest 1:30 after each").
+        case tuneC3 = "tune.c3"
+        /// C4: the sheet reopened on a linked move (the line and the (i) only).
+        case tuneC4 = "tune.c4"
+        /// R3: barbell squat 3 × 8 + barbell hip thrust 4 × 10 linked — the yellow chain, HEAVY PAIR, the safer partner.
+        case tuneR3 = "tune.r3"
+        /// PL1c: the leg extension at 3 × 8, 100 lb, with the finisher on (two drops, 20 % lighter).
+        case tuneFinisher = "tune.pl1c"
+
+        /// b34: a `plan.tune.*` state (the workout page over the sample gym, `PlanTuneFixture`).
+        var tunes: Bool { [.tuneC0, .tuneC1, .tuneC2, .tuneC3, .tuneC4, .tuneR3, .tuneFinisher].contains(self) }
     }
     let state: State
     @Environment(TrainingStore.self) private var store
@@ -210,7 +228,8 @@ struct PlanFixture: View {
         switch state {
         case .default, .library, .librarySearch, .libraryAll, .libraryPicked, .libraryField, .libraryScroll, .libraryScrub,
              .week, .moveList, .refusal,
-             .add, .workout, .midweek, .friday, .finished, .shield: break
+             .add, .workout, .midweek, .friday, .finished, .shield,
+             .tuneC0, .tuneC1, .tuneC2, .tuneC3, .tuneC4, .tuneR3, .tuneFinisher: break
         case .rest:
             days[4] = day("THU", "JUE", .rest)
             // A three-day week (Mon, Tue, Fri): Friday's card and the two done; nothing waits for next week.
@@ -265,9 +284,21 @@ struct PlanFixture: View {
 /// workout page with the real store behind them.
 private struct PlanEditFixture: View {
     let state: PlanFixture.State
+    /// Seeding the sample gym holds the main thread for a few seconds: draw one empty frame first, so the launch
+    /// screen goes and the screenshot tools wait for the page instead of catching the launch screen (`plan.add`).
+    @State private var drawn = false
     var body: some View {
         PlanLogFixtureFrame {
-            SampleGym { _ in Content(state: state) }
+            if drawn {
+                SampleGym { _ in
+                    if state.tunes { PlanTuneFixture(state: state) } else { Content(state: state) }
+                }
+            } else {
+                BBColor.background.task {
+                    try? await Task.sleep(for: .milliseconds(150))
+                    drawn = true
+                }
+            }
         }
         .accessibilityIdentifier("fixture.plan." + state.rawValue)
     }
@@ -320,7 +351,9 @@ extension PlanFixture {
         guard let i = arguments.firstIndex(of: "-ui-fixture"), arguments.indices.contains(i + 1) else { return nil }
         let name = arguments[i + 1]
         if name.hasPrefix("plan."), let state = State(rawValue: String(name.dropFirst(5))) {
-            if state == .add || state == .workout { return AnyView(PlanEditFixture(state: state)) }
+            if state == .add || state == .workout || state.tunes {
+                return AnyView(PlanEditFixture(state: state))
+            }
             return AnyView(PlanFixture(state: state))
         }
         if name.hasPrefix("log."), let state = LogFixture.State(rawValue: String(name.dropFirst(4))) {

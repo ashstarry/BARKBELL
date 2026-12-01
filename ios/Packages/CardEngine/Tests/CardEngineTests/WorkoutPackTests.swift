@@ -21,17 +21,17 @@ final class WorkoutPackTests: XCTestCase {
   }
   func testAllEighteenSettlementRows() throws {
     let rows: [Row] = [
-      .init(1, counts: [3]), .init(0.99, counts: [2]), .init(0.60, counts: [2]),
-      .init(0.59, .abandoned, counts: []),
-      .init(0.59, .unwell, counts: [1]), .init(0.25, .unwell, counts: [1]),
-      .init(0.24, .unwell, counts: []),
+      .init(1, counts: [3]), .init(0.79, counts: [2]), .init(0.60, counts: [2]),
+      .init(0.59, .abandoned, counts: [1]),
+      .init(0.59, .unwell, counts: [1]), .init(0.20, .unwell, counts: [1]),
+      .init(0.19, .unwell, counts: []),
       .init(0.30, .automatic, counts: [1]), .init(0.10, .automatic, counts: []),
       .init(1, record: true, counts: [3, 3]),
       .init(1, extra: true, counts: [3, 3]), .init(1, upgrade: true, counts: [3]),
       .init(0.70, upgrade: true, counts: [2]),
       .init(1, record: true, extra: true, upgrade: true, counts: [3, 3, 3]),
       .init(0.70, record: true, counts: [2, 3]),
-      .init(0.59, .abandoned, record: true, extra: true, counts: []),
+      .init(0.59, .abandoned, record: true, extra: true, counts: [1, 3, 3]),
       .init(1, .invalid, counts: []), .init(1, .third, record: true, counts: []),
     ]
     let catalog = try CardCatalog()

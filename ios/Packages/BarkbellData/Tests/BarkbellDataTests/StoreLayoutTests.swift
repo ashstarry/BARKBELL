@@ -11,10 +11,10 @@ final class StoreLayoutTests: XCTestCase {
     private func writeLayoutOne(at directory: URL, weights: [(UUID, Double)], coach: UUID?) throws {
         try FileManager.default.createDirectory(at: directory.appendingPathComponent("DeviceOnly"), withIntermediateDirectories: true)
         try autoreleasepool {
-            let old = try ModelContainer(for: Schema(versionedSchema: BarkbellSchemaV6.self), configurations: [
-                ModelConfiguration("Training", schema: Schema(BarkbellSchemaV6.trainingModels),
+            let old = try ModelContainer(for: Schema(versionedSchema: BarkbellSchemaV7.self), configurations: [
+                ModelConfiguration("Training", schema: Schema(BarkbellSchemaV7.trainingModels),
                                    url: directory.appendingPathComponent("Training.store"), cloudKitDatabase: .none),
-                ModelConfiguration("DeviceHealth", schema: Schema(BarkbellSchemaV2.healthModels),
+                ModelConfiguration("DeviceHealth", schema: Schema(BarkbellSchemaV7.healthModels),
                                    url: directory.appendingPathComponent("DeviceOnly/DeviceHealth.store"), cloudKitDatabase: .none),
             ])
             let context = ModelContext(old)
@@ -23,7 +23,7 @@ final class StoreLayoutTests: XCTestCase {
                 context.insert(row)
             }
             if let coach { let row = CoachHistory(); row.id = coach; row.payload = Data([9]); context.insert(row) }
-            let workout = WorkoutSession(); workout.name = "kept"; context.insert(workout)
+            let workout = BarkbellSchemaV7.WorkoutSession(); workout.name = "kept"; context.insert(workout)
             let sample = HealthObservation(); sample.kind = "sleep"; context.insert(sample)
             try context.save()
         }
@@ -93,8 +93,8 @@ final class StoreLayoutTests: XCTestCase {
     private func writeLayoutTwo(at directory: URL, weights: [(UUID, Double)], journal: (UUID, Double)?) throws {
         try FileManager.default.createDirectory(at: directory.appendingPathComponent("DeviceOnly"), withIntermediateDirectories: true)
         try autoreleasepool {
-            let old = try ModelContainer(for: Schema(versionedSchema: BarkbellSchemaV6.self), configurations: [
-                ModelConfiguration("GymFixture2", schema: Schema(BarkbellStore.syncedModels + [BodyweightEntry.self]),
+            let old = try ModelContainer(for: Schema(versionedSchema: BarkbellSchemaV7.self), configurations: [
+                ModelConfiguration("GymFixture2", schema: Schema(BarkbellSchemaV7.trainingModels.filter { $0 != CoachHistory.self } + [BodyweightEntry.self]),
                                    url: directory.appendingPathComponent("Training.store"), cloudKitDatabase: .none),
                 ModelConfiguration("DeviceFixture2", schema: Schema(BarkbellStore.deviceOnlyModels),
                                    url: directory.appendingPathComponent("DeviceOnly/DeviceHealth.store"), cloudKitDatabase: .none),
@@ -105,7 +105,7 @@ final class StoreLayoutTests: XCTestCase {
                 context.insert(row)
             }
             if let (id, bpm) = journal {
-                let workout = WorkoutSession(); workout.id = id; workout.name = "watched"; context.insert(workout)
+                let workout = BarkbellSchemaV7.WorkoutSession(); workout.id = id; workout.name = "watched"; context.insert(workout)
                 let row = ActiveTrainingJournal(); row.id = id
                 row.payload = try JSONSerialization.data(withJSONObject: [
                     "targets": [], "watch": ["revision": 7, "averageHeartRate": bpm, "joined": true,
@@ -140,7 +140,7 @@ final class StoreLayoutTests: XCTestCase {
         let gym = try XCTUnwrap(store.configurations.first { $0.name == BarkbellStore.gymConfiguration })
         XCTAssertFalse(gym.schema?.entities.contains { $0.name == "BodyweightEntry" } ?? true)
         let body = try XCTUnwrap(store.configurations.first { $0.name == BarkbellStore.bodyConfiguration })
-        XCTAssertEqual(body.schema?.entities.map(\.name), ["BodyweightEntry"])
+        XCTAssertEqual(Set(body.schema?.entities.map(\.name) ?? []), ["BodyweightEntry", "BodyMeasurement"])
         XCTAssertEqual(body.cloudKitContainerIdentifier, nil)
     }
 

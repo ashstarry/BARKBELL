@@ -354,7 +354,15 @@ extension TrainingStore {
                 let timed = program.timedSlots.contains(slot.id)
                 let base = normalizedTarget(slot.targetKg ?? 0, exerciseID: slot.exerciseID, timed: timed)
                 let displayed = !timed ? catalogue[slot.exerciseID].map { lowSleep.target(base, for: $0.movement, unit: unit, day: date) } ?? base : base
-                return TrainingMove(id: slot.exerciseID, sets: slot.targetSets, reps: slot.targetReps, kg: displayed, timed: timed, baselineKg: base)
+                var move = TrainingMove(id: slot.exerciseID, sets: slot.targetSets, reps: slot.targetReps, kg: displayed, timed: timed, baselineKg: base)
+                // b34: the slot's superset and finisher travel with it into the workout.
+                move.superset = slot.supersetGroup
+                move.supersetName = slot.supersetName
+                move.supersetRest = slot.supersetRestSeconds
+                move.supersetGap = slot.supersetGapSeconds
+                move.finisherDrops = slot.finisherDrops
+                move.finisherPercent = slot.finisherDropPercent
+                return move
             }
             return TrainingDay(
                 date: date, name: r?.name ?? "", exercises: moves, cardioMinutes: r?.finisherMinutes ?? 0,

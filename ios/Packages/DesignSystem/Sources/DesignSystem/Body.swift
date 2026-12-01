@@ -340,9 +340,13 @@ public struct BBBodyRecord: View {
     let change: Text?
     let gold: Bool
     let trace: [Double]
+    let level: BBStrengthLevel?
     /// `trace` (designed): daily values drawn as a faint line along the tile's bottom (`BBWeightLine`, 3 points or more).
-    public init(label: Text, value: Text, unit: Text?, change: Text? = nil, gold: Bool = false, trace: [Double] = []) {
+    /// `level` (b29): the strength-level row under the number (3 pt below, 16 tall); nil = no row.
+    public init(label: Text, value: Text, unit: Text?, change: Text? = nil, gold: Bool = false, trace: [Double] = [],
+                level: BBStrengthLevel? = nil) {
         self.label = label; self.value = value; self.unit = unit; self.change = change; self.gold = gold; self.trace = trace
+        self.level = level
     }
     public var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -363,6 +367,17 @@ public struct BBBodyRecord: View {
                 }
             }
             .bbLineBox(29.7, relativeTo: .title2)
+            if let level {
+                HStack(spacing: 8) {
+                    if let word = level.word {
+                        word.font(BBFont.face(.barlow(800), 13, relativeTo: .caption)).tracking(13 * 0.06)
+                            .textCase(.uppercase).foregroundStyle(BBColor.lime).lineLimit(1).minimumScaleFactor(0.7)
+                    }
+                    Spacer(minLength: 0)
+                    BBStrengthTicks(lit: level.lit)
+                }
+                .frame(minHeight: 16).padding(.top, 3)
+            }
         }
         .padding(.top, 8).padding(.bottom, 9).padding(.horizontal, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -385,14 +400,16 @@ public struct BBWeightLine: View {
     let ink: Color
     let dot: Color
     let width: CGFloat
-    public init(values: [Double], ink: Color = BBColor.text, dot: Color = BBColor.lime, width: CGFloat = 2.5) {
-        self.values = values.filter(\.isFinite); self.ink = ink; self.dot = dot; self.width = width
+    let minPad: Double
+    /// `minPad`: the least padding of the value range (0.5 for weights; 0.05 for a BMI, whose range is small).
+    public init(values: [Double], ink: Color = BBColor.text, dot: Color = BBColor.lime, width: CGFloat = 2.5, minPad: Double = 0.5) {
+        self.values = values.filter(\.isFinite); self.ink = ink; self.dot = dot; self.width = width; self.minPad = minPad
     }
     public var body: some View {
         Canvas { context, size in
             guard values.count >= 2 else { return }
             let low = values.min()!, high = values.max()!
-            let pad = max((high - low) * 0.15, 0.5)
+            let pad = max((high - low) * 0.15, minPad)
             let range = (high + pad) - (low - pad)
             let inset = width + 2
             func point(_ i: Int) -> CGPoint {
@@ -409,5 +426,235 @@ public struct BBWeightLine: View {
             context.fill(Path(ellipseIn: CGRect(x: last.x - r, y: last.y - r, width: 2 * r, height: 2 * r)), with: .color(dot))
         }
         .accessibilityHidden(true)
+    }
+}
+
+// MARK: - b29 · body numbers, strength level, muscle map
+
+/// One strength-level row (b29): the level word (nil: none yet) and how many of the five ticks are lit (nil: none).
+public struct BBStrengthLevel {
+    let word: Text?
+    let lit: Int?
+    public init(word: Text?, lit: Int?) { self.word = word; self.lit = lit }
+}
+
+/// `.pips` / `.ladder` (b29): five ticks from beginner to elite. Lit: lime with a 1.5 pt ink ring; unlit: the well with
+/// its 1.5 pt ring. `lit` = the level index (0 lights one tick); nil lights none.
+public struct BBStrengthTicks: View {
+    let lit: Int?
+    let width: CGFloat?
+    let height: CGFloat
+    let radius: CGFloat
+    /// Default: the tile's pips (8 × 10, radius 2.5, 3 apart). `width`: the detail's ladder (ticks share the width).
+    public init(lit: Int?, width: CGFloat? = nil, height: CGFloat = 10, radius: CGFloat = 2.5) {
+        self.lit = lit; self.width = width; self.height = height; self.radius = radius
+    }
+    public var body: some View {
+        HStack(spacing: 3) {
+            ForEach(0..<5, id: \.self) { i in
+                let on = lit.map { i <= $0 } ?? false
+                RoundedRectangle(cornerRadius: radius)
+                    .fill(on ? BBColor.lime : BBBodyInk.well)
+                    .background { RoundedRectangle(cornerRadius: radius + 1.5).fill(on ? BBColor.ink : BBBodyInk.wellRing).padding(-1.5) }
+                    .frame(width: width == nil ? 8 : nil, height: height)
+                    .frame(maxWidth: width == nil ? nil : .infinity)
+            }
+        }
+        .frame(width: width)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Lays its children side by side in fixed proportions of the width (the body numbers' 153 : 106 : 108 columns).
+struct BBProportionalRow: Layout {
+    let weights: [CGFloat]
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? 370
+        let total = weights.reduce(0, +)
+        let height = subviews.enumerated().map { i, view in
+            view.sizeThatFits(ProposedViewSize(width: width * weights[min(i, weights.count - 1)] / total, height: nil)).height
+        }.max() ?? 0
+        return CGSize(width: width, height: height)
+    }
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let total = weights.reduce(0, +)
+        var x = bounds.minX
+        for (i, view) in subviews.enumerated() {
+            let w = bounds.width * weights[min(i, weights.count - 1)] / total
+            view.place(at: CGPoint(x: x, y: bounds.minY), proposal: ProposedViewSize(width: w, height: bounds.height))
+            x += w
+        }
+    }
+}
+
+/// b29 option A: the weight tile grown into one strip of three columns — weight (7-day average), BMI, body fat. Each
+/// column: the label (Barlow 800 13, .1em, dim), the number (Anton 27, white) with its unit (Barlow 700 15, dim) and
+/// change (Barlow 700 15, lime), and the faint line of its days along the bottom. Columns 153 : 106 : 108, 1.5 pt
+/// rules between them. Plain numbers: no category words.
+public struct BBBodyStats: View {
+    public struct Column {
+        let label: Text
+        let value: Text
+        let unit: Text?
+        let change: Text?
+        let trace: [Double]
+        let minPad: Double
+        public init(label: Text, value: Text, unit: Text? = nil, change: Text? = nil, trace: [Double] = [], minPad: Double = 0.5) {
+            self.label = label; self.value = value; self.unit = unit; self.change = change; self.trace = trace; self.minPad = minPad
+        }
+    }
+    let columns: [Column]
+    public init(_ columns: [Column]) { self.columns = columns }
+
+    public var body: some View {
+        BBProportionalRow(weights: [153, 106, 108]) {
+            ForEach(Array(columns.enumerated()), id: \.offset) { i, column in
+                cell(column, first: i == 0)
+            }
+        }
+        .bbDarkCard()
+        .accessibilityElement(children: .combine)
+    }
+
+    private func cell(_ column: Column, first: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            column.label.font(BBFont.face(.barlow(800), 13, relativeTo: .caption)).tracking(13 * 0.1)
+                .foregroundStyle(BBColor.dim).lineLimit(1).minimumScaleFactor(0.6)
+                .frame(minHeight: 16)
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                column.value.font(BBFont.face(.anton, 27, relativeTo: .title2)).tracking(27 * 0.02).foregroundStyle(BBColor.text)
+                    .lineLimit(1).fixedSize()
+                if let unit = column.unit {
+                    unit.font(BBFont.face(.barlow(700), 15, relativeTo: .subheadline)).foregroundStyle(BBColor.dim)
+                        .lineLimit(1).fixedSize().padding(.leading, 5.5)
+                }
+                if let change = column.change {
+                    change.font(BBFont.face(.barlow(700), 15, relativeTo: .subheadline)).foregroundStyle(BBColor.lime)
+                        .lineLimit(1).fixedSize().padding(.leading, 6)
+                }
+                Spacer(minLength: 0)
+            }
+            .bbLineBox(29.7, relativeTo: .title2)
+        }
+        // 65.7 tall with the border, as the tiles beside it (the mock-up's `.dc` height).
+        .padding(.top, 6.5).padding(.bottom, 10.5).padding(.leading, first ? 10.5 : 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(alignment: .bottom) {
+            if column.trace.count >= 3 {
+                BBWeightLine(values: column.trace, ink: BBColor.dim.opacity(0.42), dot: BBColor.lime.opacity(0.8), width: 1.8,
+                             minPad: column.minPad)
+                    .frame(height: 20).padding(.leading, 12).padding(.trailing, 13.5).padding(.bottom, 5)
+            }
+        }
+        .overlay(alignment: .leading) { if !first { BBColor.line.frame(width: 1.5) } }
+        .clipped()
+    }
+}
+
+/// b29 option A: the muscle map card at the foot of the BODY page — "MUSCLES", the front and back figures (62 × 124,
+/// FRONT / BACK under them) and the legend on the right: up to three keys (a 15 pt swatch with an ink border, the key
+/// in Barlow 800 14, the muscles under it in Barlow 600 15). Empty: one plain line and its hint.
+public struct BBBodyMuscles: View {
+    public struct Key {
+        let color: Color
+        let title: Text
+        let names: String
+        public init(color: Color, title: Text, names: String) { self.color = color; self.title = title; self.names = names }
+    }
+    let label: Text
+    let fills: [String: Color]
+    let front: Text
+    let back: Text
+    let keys: [Key]
+    let empty: (title: Text, hint: String)?
+    public init(label: Text, fills: [String: Color], front: Text, back: Text, keys: [Key], empty: (title: Text, hint: String)? = nil) {
+        self.label = label; self.fills = fills; self.front = front; self.back = back; self.keys = keys; self.empty = empty
+    }
+
+    public var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            label.font(BBFont.face(.barlow(800), 13, relativeTo: .caption)).tracking(13 * 0.1)
+                .textCase(.uppercase).foregroundStyle(BBColor.dim).lineLimit(1).frame(minHeight: 16)
+                .accessibilityAddTraits(.isHeader)
+            HStack(alignment: .top, spacing: 12) {
+                HStack(spacing: 4) {
+                    figure(.front, front)
+                    figure(.back, back)
+                }
+                .fixedSize()
+                VStack(alignment: .leading, spacing: 11) {
+                    if let empty {
+                        VStack(alignment: .leading, spacing: 4) {
+                            empty.title.font(BBFont.face(.barlow(700), 16, relativeTo: .body)).foregroundStyle(BBColor.text)
+                                .bbLineBox(18.4, relativeTo: .body)
+                            Text(verbatim: empty.hint).font(BBFont.face(.barlow(600), 15, relativeTo: .subheadline))
+                                .foregroundStyle(Color(bbRGB: 0xB9BAC6)).fixedSize(horizontal: false, vertical: true)
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        ForEach(Array(keys.enumerated()), id: \.offset) { _, key in
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack(spacing: 7) {
+                                    RoundedRectangle(cornerRadius: 4).fill(key.color)
+                                        .overlay { RoundedRectangle(cornerRadius: 4).strokeBorder(BBColor.ink, lineWidth: 2) }
+                                        .background { RoundedRectangle(cornerRadius: 5.5).fill(BBBodyInk.wellRing).padding(-1.5) }
+                                        .frame(width: 15, height: 15)
+                                    key.title.font(BBFont.face(.barlow(800), 14, relativeTo: .subheadline)).tracking(14 * 0.08)
+                                        .textCase(.uppercase).foregroundStyle(BBColor.text).lineLimit(1)
+                                }
+                                .bbLineBox(14, relativeTo: .subheadline)
+                                // The browser's line breaks (SwiftUI sets Barlow ~1 % wider: `OnbScale.advanceFix`).
+                                Text(verbatim: key.names).font(BBFont.face(.barlow(600), 15, relativeTo: .subheadline))
+                                    .tracking(15 * OnbScale.advanceFix(.barlow(600)))
+                                    .foregroundStyle(Color(bbRGB: 0xB9BAC6)).padding(.leading, 22)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            .accessibilityElement(children: .combine)
+                        }
+                    }
+                }
+                .padding(.top, 6)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .padding(.top, 7.5).padding(.bottom, 8.5).padding(.horizontal, 10.5)
+        // The mock-up's card is 194 tall (191 inside the 1.5 pt border) whatever the legend holds.
+        .frame(maxWidth: .infinity, minHeight: 191, alignment: .topLeading)
+        .bbDarkCard()
+        .accessibilityElement(children: .contain)
+    }
+
+    private func figure(_ side: BBMuscleFigure.Side, _ caption: Text) -> some View {
+        VStack(spacing: 3) {
+            BBMuscleFigure(side, fills: fills).frame(width: 62, height: 124)
+            caption.font(BBFont.face(.barlow(800), 11, relativeTo: .caption2)).tracking(11 * 0.1)
+                .textCase(.uppercase).foregroundStyle(BBColor.mute).lineLimit(1).minimumScaleFactor(0.7)
+                .frame(width: 62)
+        }
+    }
+}
+
+/// b29 S2: the exercise detail's strength line under the 1-rep-max card — the five-tick ladder (76 × 12), the level
+/// (Anton 18, lime) and how far the next level is (Barlow 700 13, .06em, dim), in one dark card 46 tall.
+public struct BBDetailStrength: View {
+    let lit: Int?
+    let word: Text
+    let next: Text?
+    public init(lit: Int?, word: Text, next: Text?) { self.lit = lit; self.word = word; self.next = next }
+    public var body: some View {
+        HStack(spacing: 10) {
+            BBStrengthTicks(lit: lit, width: 76, height: 12, radius: 3)
+            word.font(BBFont.face(.anton, 18, relativeTo: .headline)).tracking(18 * 0.02).foregroundStyle(BBColor.lime)
+                .lineLimit(1).minimumScaleFactor(0.7)
+            Spacer(minLength: 0)
+            if let next {
+                next.font(BBFont.face(.barlow(700), 13, relativeTo: .caption)).tracking(13 * 0.06).textCase(.uppercase)
+                    .foregroundStyle(BBColor.dim).lineLimit(1).minimumScaleFactor(0.7)
+            }
+        }
+        .padding(.horizontal, 10.5)
+        .frame(maxWidth: .infinity, minHeight: 43)
+        .bbDarkCard()
+        .accessibilityElement(children: .combine)
     }
 }

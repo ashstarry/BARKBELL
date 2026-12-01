@@ -16,7 +16,8 @@ public struct WorkoutPackSchedule: Codable, Equatable, Sendable {
         self.completion = completion
     }
 
-    public static let standard = Self(firstProgress: 0.25, secondProgress: 0.60)
+    /// Founder, 2026-11-30: 20 % lights the first card, 60 % the second (and locks the pack), 80 % the third.
+    public static let standard = Self(firstProgress: 0.20, secondProgress: 0.60, completion: 0.80)
 
     func earned(at fraction: Double) -> [PackReason] {
         var result: [PackReason] = []

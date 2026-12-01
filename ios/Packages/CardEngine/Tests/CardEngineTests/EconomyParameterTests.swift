@@ -16,13 +16,14 @@ final class EconomyParameterTests: XCTestCase {
             let id = UUID()
             var w = session(6)
             var banked: [PackReason] = []
-            for (fraction, reason): (Double, PackReason?) in [(0.24,nil),(0.25,.quarter),(0.59,nil),(0.60,.sixtyPercent),(0.99,nil),(1,.complete)] {
+            let c = schedule.completion
+            for (fraction, reason): (Double, PackReason?) in [(0.19,nil),(0.20,.quarter),(0.59,nil),(0.60,.sixtyPercent),(c-0.01,nil),(c,.complete)] {
                 w.completionFraction = fraction
                 let fresh = reason.map { reasons.contains($0) ? [$0] : [] } ?? []
                 banked += fresh
                 let preview = PackProgress(w, schedule: schedule)
                 XCTAssertEqual(preview.milestones, banked)
-                XCTAssertEqual(preview.locked, fraction >= 0.60)
+                XCTAssertEqual(preview.locked, fraction >= 0.20)
                 XCTAssertEqual(ledger.recordProgress(id: id, score: ScoreEngine.score(w, deck: empty)), fresh)
                 ledger = try JSONDecoder().decode(RewardLedger.self, from: JSONEncoder().encode(ledger))
             }

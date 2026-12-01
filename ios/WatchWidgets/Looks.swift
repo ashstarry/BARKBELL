@@ -474,14 +474,23 @@ enum WidgetLooks {
   /// "NEXT 60 × 8" — the next set of the rest card.
   static func nextLine(_ state: WidgetState) -> String {
     let set = nextSet(state)
-    return set.isEmpty ? Lex.nextUp.text(state.language) : "\(Lex.nextUp.text(state.language)) \(set)"
+    // b34: the order the wrist walks: "NEXT · A1 60 × 8" for a superset member, "NEXT · DROP 37.5 × 8" for a drop.
+    let tag = state.nextDrop > 0 ? Lex.drop.text(state.language) : state.nextTag
+    let word = Lex.nextUp.text(state.language) + (tag.map { " · \($0)" } ?? "")
+    return set.isEmpty ? word : "\(word) \(set)"
   }
 
   /// "60 × 8", "62,5 × 8" in Spanish, "BW × 12", "BW × 45 S".
   static func nextSet(_ state: WidgetState) -> String {
     if state.nextAmount > 0 {
       let amount = state.nextAmountUnit == .seconds ? "\(state.nextAmount) S" : "\(state.nextAmount)"
-      guard let weight = state.nextWeight, state.nextUnit != .bodyweight else {
+      if state.nextUnit == .bodyweight {
+        // b29: "BW+10 × 8", "BW−20 × 8" (signed added load), plain "BW × 12".
+        let word = WristWord.bodyweight.text(state.language)
+        guard let weight = state.nextWeight, weight != 0, state.nextAmountUnit != .seconds else { return "\(word) × \(amount)" }
+        return "\(word)\(weight < 0 ? "\u{2212}" : "+")\(Fmt.load(abs(weight), state.language)) × \(amount)"
+      }
+      guard let weight = state.nextWeight else {
         return "\(WristWord.bodyweight.text(state.language)) × \(amount)"
       }
       return "\(Fmt.load(weight, state.language)) × \(amount)"

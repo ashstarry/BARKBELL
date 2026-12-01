@@ -104,6 +104,93 @@ import XCTest
         XCTAssertNotEqual(try gym.ledger().kind(on: gym.day(3)), .trained, "an emptied workout is no longer a trained day")
     }
 
+    // MARK: b34 drops and supersets
+
+    /// A bench workout whose last set has two logged drops and a planned one never done, and a row move linked to it
+    /// as a superset.
+    func dropsAndPair(_ gym: RulesGym) throws -> UUID {
+        let id = try bench(gym, day: 3, kg: [60, 70])
+        let ctx = ModelContext(gym.db)
+        let w = try XCTUnwrap(ctx.fetch(FetchDescriptor<WorkoutSession>(predicate: #Predicate { $0.id == id })).first)
+        let benchEntry = try XCTUnwrap(w.entries?.first)
+        benchEntry.supersetGroup = "sg-0-1"; benchEntry.supersetRestSeconds = 90; benchEntry.supersetGapSeconds = 30
+        let last = try XCTUnwrap(benchEntry.sets?.first { $0.position == 1 })
+        last.drops = [SetDrop(kg: 55, reps: 8, done: true), SetDrop(kg: 45, reps: 8, done: true), SetDrop(kg: 35, reps: 8, done: false)]
+        let row = ExerciseEntry(); row.exerciseID = "0027"; row.position = 1; row.workout = w
+        row.supersetGroup = "sg-0-1"; row.supersetRestSeconds = 90; row.supersetGapSeconds = 30
+        ctx.insert(row)
+        let s = SetEntry(); s.kg = 50; s.reps = 10; s.completedAt = w.startedAt.addingTimeInterval(400); s.exercise = row
+        ctx.insert(s)
+        try ctx.save()
+        return id
+    }
+
+    func entries(_ gym: RulesGym, _ id: UUID) throws -> [ExerciseEntry] {
+        let w = try XCTUnwrap(ModelContext(gym.db).fetch(FetchDescriptor<WorkoutSession>(predicate: #Predicate { $0.id == id })).first)
+        return (w.entries ?? []).sorted { $0.position < $1.position }
+    }
+
+    /// Editing a set's own numbers keeps its drops (logged and planned) and the superset as they were.
+    func testEditingASetKeepsItsDropsAndTheSuperset() throws {
+        let gym = try RulesGym()
+        let id = try dropsAndPair(gym)
+        try gym.at(4, 9)
+        var draft = try XCTUnwrap(gym.store.historyWorkout(id))
+        XCTAssertEqual(draft.moves.map(\.supersetGroup), ["sg-0-1", "sg-0-1"], "the page reads the pair")
+        let row = try XCTUnwrap(draft.moves.first?.rows.last)
+        XCTAssertEqual(row.drops.count, 3)
+        draft.setRow(row.id, kg: 72.5, reps: 6, rpe: 9)
+        draft.addRow(to: try XCTUnwrap(draft.moves.first?.id))
+        try gym.store.saveHistoryEdit(draft)
+        let saved = try entries(gym, id)
+        let sets = (saved[0].sets ?? []).sorted { $0.position < $1.position }
+        XCTAssertEqual(sets[1].kg, 72.5)
+        XCTAssertEqual(sets[1].drops, [SetDrop(kg: 55, reps: 8, done: true), SetDrop(kg: 45, reps: 8, done: true),
+                                       SetDrop(kg: 35, reps: 8, done: false)], "the drops ride along untouched")
+        XCTAssertEqual(sets[2].drops, [], "an added set is a fresh set, without the drops of the one it copies")
+        XCTAssertEqual(saved.map(\.supersetGroup), ["sg-0-1", "sg-0-1"])
+        XCTAssertEqual(saved.map(\.supersetRestSeconds), [90, 90])
+        XCTAssertEqual(saved.map(\.supersetGapSeconds), [30, 30])
+        let workout = try XCTUnwrap(sessions(gym).first { $0.id == id })
+        XCTAssertEqual(try program(gym).workoutEdits?[id.uuidString]?.signature, GymMerge.workoutSignature(workout))
+    }
+
+    /// Changing, removing and adding a drop is saved, and the merge mark covers it.
+    func testChangingRemovingAndAddingDrops() throws {
+        let gym = try RulesGym()
+        let id = try dropsAndPair(gym)
+        try gym.at(4, 9)
+        var draft = try XCTUnwrap(gym.store.historyWorkout(id))
+        let row = try XCTUnwrap(draft.moves.first?.rows.last)
+        draft.setDrop(row: row.id, index: 0, kg: 57.5, reps: 7)
+        draft.removeDrop(row: row.id, index: 1)
+        try gym.store.saveHistoryEdit(draft)
+        func drops() throws -> [SetDrop] {
+            try XCTUnwrap(entries(gym, id).first?.sets?.first { $0.position == 1 }).drops
+        }
+        XCTAssertEqual(try drops(), [SetDrop(kg: 57.5, reps: 7, done: true), SetDrop(kg: 35, reps: 8, done: false)])
+        let marked = try XCTUnwrap(program(gym).workoutEdits?[id.uuidString]?.signature)
+        XCTAssertEqual(marked, GymMerge.workoutSignature(try XCTUnwrap(sessions(gym).first { $0.id == id })))
+        var again = try XCTUnwrap(gym.store.historyWorkout(id))
+        let move = try XCTUnwrap(again.moves.first)
+        XCTAssertEqual(again.dropRow(of: move.id)?.id, row.id, "a new drop hangs on the last logged working set")
+        again.addDrop(to: move.id, kg: 50, limit: TrainingStore.dropLimit)
+        try gym.store.saveHistoryEdit(again)
+        XCTAssertEqual(try drops().last, SetDrop(kg: 50, reps: 7, done: true), "the reps of the drop before it")
+        XCTAssertNotEqual(try program(gym).workoutEdits?[id.uuidString]?.signature, marked, "the drops are in the signature")
+    }
+
+    /// Removing one move of a pair leaves its partner unlinked; the pair is never half-linked.
+    func testRemovingAPartnerUnlinksTheOther() throws {
+        let gym = try RulesGym()
+        let id = try dropsAndPair(gym)
+        try gym.at(4, 9)
+        var draft = try XCTUnwrap(gym.store.historyWorkout(id))
+        draft.removeMove(try XCTUnwrap(draft.moves.last?.id))
+        try gym.store.saveHistoryEdit(draft)
+        XCTAssertEqual(try entries(gym, id).map(\.supersetGroup), [nil])
+    }
+
     // MARK: Ledger and streak
 
     /// The only workout of a day deleted: the day is no longer trained, the streak follows, the calendar row is open

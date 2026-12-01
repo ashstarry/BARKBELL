@@ -21,6 +21,10 @@ enum LockAction: Hashable, Sendable {
     case cardioDone
     /// TASK-027: RESUME on a paused workout.
     case resume
+    /// b34: the quiet "DROP 80?" key after an exercise's last set: one drop hung on that set, next with no rest.
+    case addDrop(row: UUID)
+    /// b34: LOG on the drop card: the open drop of that set, as shown.
+    case logDrop(row: UUID)
 }
 
 /// Runs a lock-screen action. In the app it reaches `LiveWorkout`; the extension never runs these intents (a
@@ -222,6 +226,37 @@ struct LockResumeIntent: LiveActivityIntent {
     }
 }
 
+/// b34: "DROP 80?" on the rest card after an exercise's last set: hangs one drop on that set (`addDrop`); the rest
+/// ends and the drop card follows (no rest).
+struct LockAddDropIntent: LiveActivityIntent {
+    static var title: LocalizedStringResource = "Add a drop"
+    static var isDiscoverable: Bool { false }
+    static var authenticationPolicy: IntentAuthenticationPolicy { .alwaysAllowed }
+    @Parameter(title: "Workout") var workout: String
+    @Parameter(title: "Set") var row: String
+    init() {}
+    init(workout: UUID, row: UUID) { self.workout = workout.uuidString; self.row = row.uuidString }
+    @MainActor func perform() async throws -> some IntentResult {
+        try await LockLoggerRouter.run(.addDrop(row: LockLoggerRouter.uuid(row)), workout: workout)
+        return .result()
+    }
+}
+
+/// b34: LOG on the drop card: the set's open drop as shown (`logDrop`).
+struct LockLogDropIntent: LiveActivityIntent {
+    static var title: LocalizedStringResource = "Log drop"
+    static var isDiscoverable: Bool { false }
+    static var authenticationPolicy: IntentAuthenticationPolicy { .alwaysAllowed }
+    @Parameter(title: "Workout") var workout: String
+    @Parameter(title: "Set") var row: String
+    init() {}
+    init(workout: UUID, row: UUID) { self.workout = workout.uuidString; self.row = row.uuidString }
+    @MainActor func perform() async throws -> some IntentResult {
+        try await LockLoggerRouter.run(.logDrop(row: LockLoggerRouter.uuid(row)), workout: workout)
+        return .result()
+    }
+}
+
 /// Device report 2026-11-28 (the lock-screen keys did not act on the phone): every key press leaves two lines — that it
 /// was received, then which process ran it and how it ended — in the App Group, where the admin panel shows the last
 /// sixteen (Admin › 7 Outside the app: "Last lock-screen key" and "Lock-screen keys received"). Nothing about the
@@ -260,6 +295,8 @@ enum LockKeyTrace {
         case .cardioPause: "CARDIO PAUSE"
         case .cardioDone: "CARDIO DONE"
         case .resume: "RESUME"
+        case .addDrop: "DROP?"
+        case .logDrop: "LOG DROP"
         }
     }
 }

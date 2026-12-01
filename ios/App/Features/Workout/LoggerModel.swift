@@ -20,6 +20,33 @@ struct LoggerModel {
     let state: RowState
     /// The most recently logged set of the workout: tapping its check takes it back (`TrainingStore.undoLastSet()`).
     var undoable = false
+    /// b34: the drops hung under this set (nil: none).
+    var strip: DropStrip? = nil
+  }
+  /// b34: a set's drop strip, formatted (`LoggerPairs.Strip`).
+  struct DropStrip: Equatable {
+    struct Chip: Equatable {
+      let text: String
+      let state: LoggerPairs.Strip.Chip
+      /// VoiceOver: "Drop 1: 80 × 6".
+      let label: String
+    }
+    let planned: Bool
+    let chips: [Chip]
+    let tail: LoggerPairs.Strip.Tail
+    /// "2 drops · no rest" (planned only).
+    let label: String
+    let undoable: Bool
+    let running: Bool
+  }
+  /// b34: the superset line over the clock ("No rest, then" + "A2 Barbell hip thrust").
+  struct PairLine: Equatable {
+    let label: String
+    let name: String
+    /// The partner the line names (a tap goes there); nil for "A2 alone" (a tap starts the set).
+    let partner: UUID?
+    /// "A2 alone" stays during the rest; the partner line shows only while the set itself is on.
+    var duringRest: Bool { partner == nil }
   }
   struct Pip: Identifiable {
     let id: Int
@@ -41,9 +68,9 @@ struct LoggerModel {
   var summary: String
   var finishLit: Bool
   var packProgress: Double
-  /// Cards in today's workout pack (0–3): one lights at 25, 60 and 100 % of the plan.
+  /// Cards in today's workout pack (0–3): one lights at 20, 60 and 80 % of the plan.
   var packCards: Int
-  /// From 60 % (two cards) the pack is the user's even if they stop.
+  /// From the first card the pack is the user's even if they stop.
   var packSecured: Bool
   var pips: [Pip]
   var exerciseID: String
@@ -85,8 +112,21 @@ struct LoggerModel {
   var showsFlash = false
   /// Mock-up b21: "EXERCISE 2 / 4" on the picture, and the exercises its arrows (and a swipe) go to.
   var steps = ExerciseOrder.Steps()
+  /// b34: the superset tag on the picture ("A1"; nil outside a superset) and its yellow "!" (a risky pair).
+  var pairTag: String? = nil
+  var pairRisky = false
+  /// b34: "No rest, then  A2 …" / "Round 4  A2 alone · …" over the clock or in the ready box.
+  var pairLine: PairLine? = nil
+  /// b34: the rest clock's tag when it is not the plain "REST" ("ROUND 2 DONE · REST", "HEAVY PAIR · RESET").
+  var restTag: String? = nil
+  /// b34: the quiet "Add a drop? · 80" chip (the row it hangs on, its words), nil otherwise.
+  var dropOffer: (rowID: UUID, label: String, short: String)? = nil
+  /// b34: a drop chain of this exercise runs (no rest; the set clock times the drop).
+  var dropRunning = false
 
   var paused: Bool { pausedAt != nil }
+  /// b34: every set is in and no drop of it runs (the DONE stamp, the way on to the next exercise).
+  var finished: Bool { exerciseDone && !dropRunning }
   /// The workout's running time at `now`, paused time left out.
   func activeSeconds(_ now: Date) -> TimeInterval {
     max(0, now.timeIntervalSince(startedAt) - pausedSeconds - (pausedAt.map { max(0, now.timeIntervalSince($0)) } ?? 0))
@@ -96,7 +136,7 @@ struct LoggerModel {
   var currentRow: Row? { rows.first { $0.state == .current } }
 
   /// Where the three cards of today's pack light up (docs/06 §5.3).
-  static let milestones: [Double] = [0.25, 0.6, 1.0]
+  static let milestones: [Double] = [0.2, 0.6, 0.8]
 }
 
 extension LoggerModel {
@@ -105,13 +145,18 @@ extension LoggerModel {
   @MainActor static func make(
     session: TrainingSessionView, entry: TrainingEntryView, catalogue: (String) -> CatalogueExercise?,
     unit: MassUnit, plates: PlateCalculator.Row?, deckIDs: [String], liveCards: Set<String>,
-    sound: String?, shakes: Int, locale: Locale
+    sound: String?, shakes: Int, locale: Locale, pairGap: Int = 0
   ) -> LoggerModel {
     func weight(_ kg: Double) -> String { WorkoutCopy.number(Mass.kilograms(kg).value(in: unit), locale) }
+    // b29: a body-weight move's cell says BW, BW+10 or BW−20 (it used to say "0").
+    func load(_ kg: Double, assist: Bool) -> String {
+      entry.bodyweight ? BodyweightLift.label(kg: kg, assist: assist, unit: unit, word: WorkoutCopy.text("logger.bw", locale)) : weight(kg)
+    }
     let lang: ExerciseLanguage = locale.language.languageCode?.identifier == "es" ? .spanish : .english
     let move = catalogue(entry.exerciseID)
     let logged = session.entries.flatMap(\.rows).filter { $0.completedAt != nil && !$0.isFailed }
-    let moved = logged.reduce(0) { $0 + $1.kg * Double($1.reps) }
+    // b34: logged drops count toward the weight moved.
+    let moved = logged.reduce(0) { $0 + $1.kg * Double($1.reps) + $1.drops.filter(\.done).reduce(0) { $0 + $1.kg * Double($1.reps) } }
     let summary = WorkoutCopy.text(
       logged.count == 1 ? "%@ set done · %@ %@ moved" : "%@ sets done · %@ %@ moved", locale,
       String(logged.count), weight(moved), unit.rawValue)
@@ -122,14 +167,15 @@ extension LoggerModel {
       let last =
         entry.timed
         ? row.previousReps.map { String($0) + " s" } ?? "—"
-        : row.previousKg.flatMap { kg in row.previousReps.map { weight(kg) + "×" + String($0) } } ?? "—"
+        : row.previousKg.flatMap { kg in row.previousReps.map { load(kg, assist: row.previousAssist) + "×" + String($0) } } ?? "—"
       return Row(
         id: row.id, index: ix,
         badge: row.isWarmup
           ? WorkoutCopy.text("Warm", locale) : String(entry.rows[...ix].filter { !$0.isWarmup }.count),
         warm: row.isWarmup, last: last, pr: row.isPR && state == .logged,
-        weight: entry.timed ? String(entry.targetReps) + " s" : weight(row.kg), reps: String(row.reps),
-        state: state, undoable: state != .current && state != .pending && row.id == session.undoableSetID)
+        weight: entry.timed ? String(entry.targetReps) + " s" : load(row.kg, assist: row.assist), reps: String(row.reps),
+        state: state, undoable: state != .current && state != .pending && LoggerPairs.rowUndoable(row, session),
+        strip: LoggerPairs.strip(row, session).map { dropStrip($0, unit: unit, locale: locale) })
     }
     let done = entry.rows.filter { $0.completedAt != nil || $0.isFailed }.count
     // Mock-up b21: the next exercise is the one after this in the workout's order (wrapping round), as the lock screen
@@ -148,7 +194,7 @@ extension LoggerModel {
         live: id.map(liveCards.contains) ?? false)
     }
     let nextKg = entry.rows.first { $0.id == first }?.kg ?? entry.targetKg
-    return LoggerModel(
+    var model = LoggerModel(
       startedAt: session.startedAt, summary: summary,
       finishLit: (session.score?.workout.completionFraction ?? 0) >= 1,
       packProgress: session.progress, packCards: min(3, max(0, session.cardsGained)), packSecured: session.lockedPacks,
@@ -159,8 +205,9 @@ extension LoggerModel {
       tallyDone: done, tallyTotal: entry.rows.count,
       unitHeader: entry.timed ? WorkoutCopy.text("Target", locale) : unit.rawValue.uppercased(),
       timed: entry.timed, rows: rows, note: entry.note,
-      platesCaption: entry.timed ? nil : plates.map { platesCaption($0, kg: nextKg, unit: unit, locale: locale) },
-      plates: entry.timed ? [] : plates.map { plateChips($0, unit: unit, locale: locale) } ?? [],
+      // b29: no plate strip on a body-weight move.
+      platesCaption: entry.timed || entry.bodyweight ? nil : plates.map { platesCaption($0, kg: nextKg, unit: unit, locale: locale) },
+      plates: entry.timed || entry.bodyweight ? [] : plates.map { plateChips($0, unit: unit, locale: locale) } ?? [],
       next: next, restEnd: session.restDeadline, sound: sound, shakes: shakes,
       restStart: session.lastLoggedAt, setSeconds: session.nextSet?.seconds,
       setTag: session.nextSet.map {
@@ -172,6 +219,71 @@ extension LoggerModel {
       setsLeft: entry.rows.filter { !$0.isWarmup && !$0.isAdded && $0.completedAt == nil && !$0.isFailed }.count,
       anyLogged: entry.rows.contains { !$0.isWarmup && $0.completedAt != nil },
       steps: ExerciseOrder.steps(session.entries.map(\.id), current: entry.id))
+    model.pair(session: session, entry: entry, catalogue: catalogue, unit: unit, locale: locale, gap: pairGap)
+    return model
+  }
+
+  /// b34: the superset tag, line and clock tags, and the drop offer of `entry`.
+  @MainActor mutating func pair(
+    session: TrainingSessionView, entry: TrainingEntryView, catalogue: (String) -> CatalogueExercise?, unit: MassUnit,
+    locale: Locale, gap: Int
+  ) {
+    func text(_ key: String, _ args: CVarArg...) -> String {
+      String(format: WorkoutCopy.text(key, locale), locale: locale, arguments: args)
+    }
+    func name(_ id: UUID) -> String {
+      WorkoutCopy.exercise(catalogue(session.entries.first { $0.id == id }?.exerciseID ?? ""), locale)
+    }
+    pairTag = entry.superset?.tag
+    pairRisky = entry.superset?.risky ?? false
+    switch LoggerPairs.line(session, entry, gap: gap) {
+    case .partner(let id, let tag, let gap)?:
+      let full = name(id)
+      pairLine = PairLine(
+        label: gap > 0 ? text("logger.superset.resetThen", WorkoutCopy.clock(Double(gap))) : text("logger.superset.noRestThen"),
+        name: tag + " " + full.prefix(1).uppercased() + full.dropFirst(), partner: id)
+    case .alone(let round, let tag, let done)?:
+      pairLine = PairLine(
+        label: text("logger.superset.round", String(round)), name: text("logger.superset.alone", tag, name(done)), partner: nil)
+    case nil:
+      pairLine = nil
+    }
+    switch LoggerPairs.setTag(session, entry) {
+    case .drop(let n, let of)?:
+      setTag = of > 0 ? text("logger.clock.dropOf", String(n), String(of)) : text("logger.clock.drop", String(n))
+    case .member(let tag, let set, let of)?: setTag = text("logger.clock.memberSet", tag, String(set), String(of))
+    case .noRest(let tag)?: setTag = text("logger.clock.noRest", tag)
+    case nil: break
+    }
+    switch LoggerPairs.restTag(session, entry) {
+    case .round(let n)?: restTag = text("logger.clock.roundRest", String(n))
+    case .reset?: restTag = text("logger.clock.reset")
+    case nil: restTag = nil
+    }
+    dropRunning = session.dropRow.map { id in entry.rows.contains { $0.id == id } } ?? false
+    if let offer = session.dropOffer, entry.rows.contains(where: { $0.id == offer.rowID }) {
+      let weight = WorkoutCopy.number(Mass.kilograms(offer.kg).value(in: unit), locale)
+      dropOffer = (offer.rowID, text("logger.drop.offer", weight), text("logger.drop.offer.short", weight))
+    }
+  }
+
+  /// b34: a set's drop strip in the workout's unit.
+  static func dropStrip(_ strip: LoggerPairs.Strip, unit: MassUnit, locale: Locale) -> DropStrip {
+    func w(_ kg: Double) -> String { WorkoutCopy.number(Mass.kilograms(kg).value(in: unit), locale) }
+    let chips = strip.chips.enumerated().map { i, chip -> DropStrip.Chip in
+      let (text, kg, reps): (String, Double, Int?) =
+        switch chip {
+        case .done(let kg, let reps), .active(let kg, let reps): (w(kg) + " × " + String(reps), kg, reps)
+        case .waiting(let kg): (w(kg), kg, nil)
+        }
+      let label = WorkoutCopy.text("logger.drop.a11y", locale, String(i + 1), w(kg), reps.map(String.init) ?? "—")
+      return DropStrip.Chip(text: text, state: chip, label: label)
+    }
+    let count = strip.chips.count
+    let label = count == 1 ? WorkoutCopy.text("logger.drop.planned.one", locale)
+      : WorkoutCopy.text("logger.drop.planned.other", locale, String(count))
+    return DropStrip(planned: strip.planned, chips: chips, tail: strip.tail, label: label, undoable: strip.undoable,
+                     running: strip.running)
   }
 
   /// The coach's scribble for the set about to start; it changes every set.
@@ -202,9 +314,16 @@ extension LoggerModel {
 
   static func platesCaption(_ row: PlateCalculator.Row, kg: Double, unit: MassUnit, locale: Locale) -> String {
     let total = WorkoutCopy.number(Mass.kilograms(kg).value(in: unit), locale) + " " + unit.rawValue.uppercased()
+    // 2026-11-30 (founder): "22.5 KG · EACH SIDE" read as 22.5 kg on each side; the pair case now says what the
+    // total is made of ("22.5 KG = BAR + EACH SIDE", then the plates for one side).
+    if !row.barOnly && row.kind == .pairs {
+      var line = total + " = " + WorkoutCopy.text("Bar + each side", locale)
+      let missing = row.stack.missing.value(in: unit)
+      if missing > 0 { line += " · " + WorkoutCopy.text("%@ short", locale, WorkoutCopy.number(missing, locale)) }
+      return line
+    }
     var parts = [total]
-    parts.append(
-      WorkoutCopy.text(row.barOnly ? "Bar only" : row.kind == .pairs ? "Each side" : "On the stack", locale))
+    parts.append(WorkoutCopy.text(row.barOnly ? "Bar only" : "On the stack", locale))
     let missing = row.stack.missing.value(in: unit)
     if missing > 0 { parts.append(WorkoutCopy.text("%@ short", locale, WorkoutCopy.number(missing, locale))) }
     return parts.joined(separator: " · ")
@@ -215,7 +334,8 @@ extension LoggerModel {
     return row.stack.plates.enumerated().map { i, mass in
       let value = mass.value(in: unit)
       let (fill, ink) = plateColor(value, unit: unit)
-      return Plate(id: i, label: WorkoutCopy.number(value, locale), color: fill, ink: ink)
+      // Plates keep two decimals: a 1.25 kg plate must not read "1.2" (founder's 15 Pro, 2026-11-30).
+      return Plate(id: i, label: TrainingNumber.format(value, decimals: 2), color: fill, ink: ink)
     }
   }
 

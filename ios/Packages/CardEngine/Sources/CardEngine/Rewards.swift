@@ -73,7 +73,7 @@ public struct PackProgress: Sendable {
     public init(_ workout: WorkoutSummary, schedule: WorkoutPackSchedule? = nil) {
         fraction = workout.packProgress
         cardsGained = workout.eligible ? Self.cards(at:fraction) : 0
-        locked = cardsGained >= 2
+        locked = cardsGained >= 1
         milestones = workout.eligible ? schedule?.earned(at:fraction) ?? (cardsGained > 0 ? [.workout] : []) : []
     }
 }
@@ -130,10 +130,11 @@ public struct RewardLedger: Codable, Sendable {
         PackProgress.cards(at:pending[id]?.shownFraction ?? 0)
     }
 
-    /// Whether the workout pack is locked (kept whatever way the workout ends), judged by the current progress
-    /// rather than the high-water mark: an undo below 60 % unlocks it again.
+    /// Whether the workout pack is the user's (kept whatever way the workout ends): from its first card, judged by
+    /// the current progress rather than the high-water mark, so an undo below 20 % takes it back.
+    /// Founder 2026-11-30: no 60 % lock any more; ending by hand keeps every card earned.
     public func workoutPackLocked(id: UUID) -> Bool {
-        PackProgress.cards(at:pending[id]?.fraction ?? 0) >= 2
+        PackProgress.cards(at:pending[id]?.fraction ?? 0) >= 1
     }
 
     // Key by civil date so travel within a calendar week does not duplicate rewards.
@@ -217,10 +218,10 @@ public struct RewardLedger: Codable, Sendable {
             }
         }
         var rewards: [EarnedPack] = []
-        let canKeep = w.unwellExit || exit == .automatic || bank.fraction >= 0.60
+        // Founder 2026-11-30: however the workout ends, it keeps the cards it earned (the 60 % void is gone).
         let firstTwo = sessions[day, default: 0] < Self.packWorkoutsPerDay
         sessions[day, default: 0] += 1
-        if firstTwo && canKeep {
+        if firstTwo {
             if let schedule = customSchedule {
                 rewards = schedule.earned(at: bank.fraction).map { EarnedPack(pack: Pack(.standard, related: traits), reason: $0) }
             } else {
@@ -342,14 +343,15 @@ public enum NoPackReason: String, Codable, Sendable, CaseIterable {
     case underQuarter
     /// Planned sets logged under 20 s apart took the progress under the line that would have paid.
     case rapidSets
-    /// Ended by hand under 60 % (FINISH or END): the pack is void (the forgotten-workout save and an unwell exit keep it).
+    /// Retired 2026-11-30 (ending by hand under 60 % used to void the pack). Never returned now; kept so stored
+    /// results still decode.
     case endedEarly
 }
 
 extension RewardLedger {
     /// The rule that keeps `id` from paying a workout pack if it is settled now with `score` and `exit`; nil when it
     /// would pay one (or was already settled). Call it before `settle`: it reads the same facts `settle` does (the
-    /// eligibility, the day's quota, the banked and filtered progress, the 60 % rule) and changes nothing.
+    /// eligibility, the day's quota, the banked and filtered progress) and changes nothing.
     public func noPackReason(id: UUID, score: ScoreBreakdown, exit: WorkoutExit) -> NoPackReason? {
         let w = score.workout
         guard settled[id] == nil, w.source == .tracked else { return nil }
@@ -360,13 +362,11 @@ extension RewardLedger {
         let paid = max(pending[id]?.fraction ?? 0, w.packProgress)
         // The same workout with no rapid-log filter.
         let unfiltered = max(paid, max(0, min(1, w.completionFraction)))
-        // `settle` keeps the pack only from 60 %, unless the workout was left (forgotten) or ended unwell.
-        let pays = { (fraction: Double) in
-            !schedule.earned(at: fraction).isEmpty && (w.unwellExit || exit == .automatic || fraction >= 0.60)
-        }
+        // `settle` keeps whatever the workout earned, however it ends.
+        let pays = { (fraction: Double) in !schedule.earned(at: fraction).isEmpty }
         if pays(paid) { return nil }
         // Rapid sets are the reason only when the same workout without the filter would have paid.
         if pays(unfiltered) { return .rapidSets }
-        return schedule.earned(at: paid).isEmpty ? .underQuarter : .endedEarly
+        return .underQuarter
     }
 }

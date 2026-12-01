@@ -117,10 +117,18 @@ public enum GymMerge {
         func t(_ date: Date?) -> String { date.map { String(Int64($0.timeIntervalSince1970.rounded(.down))) } ?? "-" }
         var parts = [workout.id.uuidString, t(workout.startedAt), t(workout.endedAt), workout.outcome, workout.name]
         for entry in (workout.entries ?? []).sorted(by: { $0.id.uuidString < $1.id.uuidString }) {
-            parts.append(["E", entry.id.uuidString, entry.exerciseID, String(entry.position), entry.note].joined(separator: ","))
+            // b34: the superset joins only when set, so every signature written before it stays the same.
+            parts.append((["E", entry.id.uuidString, entry.exerciseID, String(entry.position), entry.note]
+                          + (entry.supersetGroup.map { ["g" + $0, String(entry.supersetRestSeconds), String(entry.supersetGapSeconds)] } ?? []))
+                .joined(separator: ","))
             for row in (entry.sets ?? []).sorted(by: { $0.id.uuidString < $1.id.uuidString }) {
-                parts.append(["S", row.id.uuidString, String(row.position), n(row.kg), String(row.reps), n(row.rpe),
-                              String(row.isWarmup), String(row.isFailed), String(row.isFilledFromPlan), t(row.completedAt)]
+                // b29: the load direction joins only when set, so every signature written before it stays the same.
+                parts.append((["S", row.id.uuidString, String(row.position), n(row.kg), String(row.reps), n(row.rpe),
+                               String(row.isWarmup), String(row.isFailed), String(row.isFilledFromPlan), t(row.completedAt)]
+                              + (row.assistLoad.map { ["a" + String($0)] } ?? [])
+                              // b34: drops join only when present (older signatures unchanged).
+                              + (row.dropKg.isEmpty ? [] : ["d" + zip(row.dropKg, zip(row.dropReps, row.dropDone))
+                                  .map { n($0.0) + "x" + String($0.1.0) + ($0.1.1 ? "+" : "-") }.joined(separator: ";")]))
                     .joined(separator: ","))
             }
         }
@@ -618,8 +626,9 @@ private struct Merger {
         func second(_ date: Date?) -> String { date.map { String(Int64($0.timeIntervalSince1970.rounded(.down))) } ?? "-" }
         let entries = (workout.entries ?? []).sorted { ($0.position, $0.exerciseID) < ($1.position, $1.exerciseID) }.map { entry in
             entry.exerciseID + "#" + String(entry.position) + ":" + (entry.sets ?? []).sorted { $0.position < $1.position }.map {
-                [String($0.position), String($0.kg), String($0.reps), String($0.rpe ?? -1), String($0.isWarmup),
-                 String($0.isFailed), String($0.isFilledFromPlan), second($0.completedAt)].joined(separator: ",")
+                ([String($0.position), String($0.kg), String($0.reps), String($0.rpe ?? -1), String($0.isWarmup),
+                  String($0.isFailed), String($0.isFilledFromPlan), second($0.completedAt)]
+                 + ($0.assistLoad.map { ["a" + String($0)] } ?? [])).joined(separator: ",")
             }.joined(separator: ";")
         }
         let segments = (workout.segments ?? []).sorted { $0.position < $1.position }.map {

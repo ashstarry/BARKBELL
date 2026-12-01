@@ -119,6 +119,27 @@ struct BarkbellWorkoutAttributes: ActivityAttributes {
         /// Cards in the finished workout's pack (done state).
         var cards: Int
 
+        // b34 (supersets and drop sets, mock-up `b34_superset_dropset_v4` L1–L5). All optional with no value by
+        // default, so a state written before them still decodes (and a user who never links or drops sees none).
+        /// The superset member's tag in front of the set count ("A1" → "A1 · SET 2 / 3"): the set on the keys while
+        /// working, the set the rest leads to while resting. Nil outside a superset (and on warm-ups).
+        var superset: String? = nil
+        /// The drop card: the drop's number ("1", or "1 / 2" when planned) for the grey "DROP 1" tag. Set: the keys
+        /// act on the open drop of `rowID`'s (logged) set, and LOG logs that drop.
+        var drop: String? = nil
+        /// The working card's lower block when it says what logging leads to (replaces LAST / NEXT), app-formatted:
+        /// "NO REST, THEN" / "A2 · HIP THRUST", "THEN REST" / "2:00 · ROUND 2 OF 4", "NO REST · AFTER SET 3" /
+        /// "100 × 8 ✓".
+        var flowLabel: String? = nil
+        var flowValue: String? = nil
+        /// What the running rest is: "round" (ROUND REST, after a superset's round), "gap" (RESET, a risky pair's
+        /// reset between members); nil: the ordinary REST.
+        var restKind: String? = nil
+        /// The quiet "DROP 80?" key beside UNDO while the rest after an exercise's last set runs: the drop's weight in
+        /// the display unit, and the set it hangs on.
+        var dropOffer: String? = nil
+        var dropOfferRowID: UUID? = nil
+
         /// The tier's gentle over-run look (yellow "Rest is over") applies.
         var gentle: Bool { tier == "chill" }
         /// The clock the surface draws: the rest's (resting), or TASK-030's first set's (working, nothing logged yet).

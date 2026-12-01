@@ -254,11 +254,44 @@ final class LiveWorkout {
     private func apply(_ action: LockAction, _ p: Parts, _ s: TrainingSessionView) throws {
         let store = p.store, rest = p.rest, coach = p.coach
         let target = LiveWorkoutProjection.target(s)
+        // b34: the drop card's keys act on the open drop of the set it follows (`rowID` is that set).
+        let drop = LiveWorkoutProjection.phase(s) == .working ? LiveWorkoutProjection.dropTarget(s) : nil
         switch action {
         case .log(let row):
             try log(p, s, row: row, failed: false)
         case .missed(let row):
+            if let drop, drop.row.id == row {
+                try store.skipDrops(rowID: row)
+                if let deadline = store.active?.restDeadline {
+                    rest.start(workoutID: s.id, deadline: AppClock.real(deadline), heavy: false)
+                }
+                return
+            }
             try log(p, s, row: row, failed: true)
+        case .reps(let rowID, let by) where drop?.row.id == rowID:
+            guard let drop else { return }
+            let value = max(1, drop.row.drops[drop.index].reps + by.signum())
+            if value != drop.row.drops[drop.index].reps { try store.setOpenDrop(rowID, reps: value) }
+        case .weight(let rowID, let by) where drop?.row.id == rowID:
+            guard let drop, by != 0, !drop.entry.bodyweight else { return }
+            let current = drop.row.drops[drop.index].kg
+            guard let kg = try store.nextLoadableWeight(from: current, exerciseID: drop.entry.exerciseID, up: by > 0)
+            else { return }
+            if abs(kg - current) > 1e-6 { try store.setOpenDrop(rowID, kg: kg) }
+        case .addDrop(let row):
+            // Only the offer the surface shows, while its rest runs.
+            guard LiveWorkoutProjection.phase(s) == .resting, s.dropOffer?.rowID == row else { return }
+            try store.addDrop(rowID: row)
+            rest.stop()
+            coach.endPresentation()
+        case .logDrop(let row):
+            guard let drop, drop.row.id == row else { return }
+            let open = drop.row.drops[drop.index]
+            try store.logDrop(rowID: row, kg: open.kg, reps: open.reps)
+            if let deadline = store.active?.restDeadline {
+                // The drops are done: the exercise's rest runs (a superset moves on).
+                rest.start(workoutID: s.id, deadline: AppClock.real(deadline), heavy: false)
+            }
         case .reps(let rowID, let by):
             guard LiveWorkoutProjection.phase(s) == .working, let (entry, row) = target, row.id == rowID else { return }
             let step = entry.timed ? 5 : 1

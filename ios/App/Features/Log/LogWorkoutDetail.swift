@@ -19,6 +19,8 @@ struct LogDetailActions {
 /// (weight × reps, RPE, warm-ups, missed and "by plan" sets, records), cardio blocks, the movements' notes.
 /// "Edit" turns the numbers into keys (the logger's number sheet and typo check), adds "+ Add set", a remove key per
 /// set, "Remove exercise", the date and start, and "Delete workout" at the bottom. "Done" saves, "Cancel" discards.
+/// b34: a superset shows its chain joint and A1 / A2 tags (H1c); a set's logged drops hang under it (H2b) and are
+/// corrected, removed or (for drop-set users) added in edit mode.
 struct LogWorkoutDetailView: View {
     let original: WorkoutDraft
     /// Who put it into Apple Health (the delete confirmation says when the watch's copy stays there).
@@ -40,9 +42,13 @@ struct LogWorkoutDetailView: View {
     @State private var warnings: [TypoWarning] = []
     @State private var pending: (kg: Double, reps: Int, rpe: Double?)?
     @State private var problem = false
+    /// b34: the drop being corrected (its place in the set's drops) while the `.drop` sheet is up.
+    @State private var dropIndex: Int?
+    /// b34: the user has done a drop set before (`usedDropSets`): editing offers "Add a drop" on every move.
+    @State private var dropsOptedIn = false
 
     enum Sheet: String, Identifiable {
-        case set, typo, cardio
+        case set, typo, cardio, drop
         var id: String { rawValue }
     }
 
@@ -73,8 +79,12 @@ struct LogWorkoutDetailView: View {
                         Text(verbatim: copy.text("log.workout.empty")).font(BBFont.face(.barlow(700), 15, relativeTo: .body))
                             .foregroundStyle(BBColor.dim).accessibilityIdentifier("log.workout.empty")
                     }
+                    let supersets = LogSupersetLayout(draft.moves)
                     ForEach(Array(draft.moves.enumerated()), id: \.element.id) { index, move in
-                        moveCard(move, index: index)
+                        moveCard(move, index: index, tag: supersets.tags[index])
+                            .overlay(alignment: .topLeading) {
+                                if let joint = supersets.joints[index] { supersetJoint(joint, index: index) }
+                            }
                     }
                     ForEach(Array(draft.cardio.enumerated()), id: \.element.id) { index, block in
                         cardioCard(block, index: index)
@@ -91,6 +101,7 @@ struct LogWorkoutDetailView: View {
         .foregroundStyle(BBColor.text)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("log.workout.page")
+        .task { dropsOptedIn = (try? store.programData().usedDropSets) == true }
         .sheet(item: $sheet) { sheetContent($0) }
         .alert(Text(verbatim: copy.text("log.workout.delete.title")), isPresented: $asking) {
             Button(role: .destructive) {
@@ -213,14 +224,32 @@ struct LogWorkoutDetailView: View {
 
     private func weight(_ kg: Double) -> String { WorkoutCopy.number(Mass.kilograms(kg).value(in: unit), locale) }
 
-    private func moveCard(_ move: WorkoutDraft.Move, index: Int) -> some View {
+    private func moveCard(_ move: WorkoutDraft.Move, index: Int, tag: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(verbatim: store.displayName(exerciseID: move.exerciseID, language: language))
                     .font(BBFont.face(.anton, 21, relativeTo: .title3)).tracking(0.21).textCase(.uppercase)
                     .lineLimit(2).minimumScaleFactor(0.75)
                     .accessibilityAddTraits(.isHeader)
+                if let tag {
+                    // b34 H1c: the paper A1 / A2 tag, its foot on the name's baseline, tilted −3°.
+                    LogMiniTag(text: tag)
+                        .alignmentGuide(.firstTextBaseline) { $0[.bottom] }
+                        .rotationEffect(.degrees(-3))
+                        .accessibilityIdentifier("log.workout.superset.\(index)")
+                }
                 Spacer(minLength: 0)
+            }
+            if let kg = move.bodyKg {
+                // b29: the day's body weight, once per card; the cells stay as logged (BW, BW+10).
+                let day = String(format: copy.text("log.workout.bodyweightDay"), locale: locale,
+                                 weight(kg) + " " + unit.rawValue)
+                Text(verbatim: (move.countsBodyweight ? day + " · " + copy.text("log.workout.bodyweightCounts") : day)
+                    .uppercased(with: locale))
+                    .font(BBFont.face(.barlow(800), 12, relativeTo: .caption)).tracking(12 * 0.12)
+                    .foregroundStyle(BBColor.mute).lineLimit(2).minimumScaleFactor(0.8)
+                    .padding(.top, 6).padding(.bottom, 7)
+                    .accessibilityIdentifier("log.workout.bodyweight.\(index)")
             }
             if !move.note.isEmpty {
                 BBNote(Text(verbatim: move.note)).fixedSize().padding(.bottom, 2)
@@ -233,7 +262,13 @@ struct LogWorkoutDetailView: View {
             .foregroundStyle(BBColor.mute).lineLimit(1).minimumScaleFactor(0.8)
             .accessibilityHidden(true)
             ForEach(Array(move.rows.enumerated()), id: \.element.id) { position, row in
-                setRow(row, in: move, move: index, position: position)
+                VStack(spacing: 0) {
+                    setRow(row, in: move, move: index, position: position)
+                    if !move.timed, row.drops.contains(where: \.done) {
+                        // b34 H2b: the row stays as it is; its logged drops hang under it (42.5 below its top, as on the mock-up).
+                        dropStrip(row, move: index, position: position).padding(.top, 2.5).padding(.bottom, 0.5)
+                    }
+                }
             }
             if editing { moveLinks(move, index: index) }
         }
@@ -249,7 +284,9 @@ struct LogWorkoutDetailView: View {
         let badge = row.isWarmup ? copy.text("Warm")
             : String(move.rows[...position].filter { !$0.isWarmup }.count)
         let amount = move.timed ? row.hold.map { String($0) } ?? String(row.reps) : String(row.reps)
-        let load = move.timed ? "—" : weight(row.kg)
+        let load = move.timed ? "—" : move.bodyweight
+            ? BodyweightLift.label(kg: row.kg, assist: row.assist ?? move.assistsByDefault, unit: unit,
+                                   word: copy.text("logger.bw")) : weight(row.kg)
         let editable = editing && !(move.timed && draft.isImported)
         return BBSetsColumns(height: rowHeight) {
             BBBadge(Text(verbatim: badge), warm: row.isWarmup)
@@ -290,7 +327,70 @@ struct LogWorkoutDetailView: View {
                 }
             }
         }
-        .bbCurrentRow(editing && editable && sheet != nil && values.rowID == row.id)
+        .bbCurrentRow(editing && editable && sheet != nil && sheet != .drop && values.rowID == row.id)
+    }
+
+    // MARK: b34 supersets and drops
+
+    /// The chain key on the joint above a superset member's card (the middle of the 14 pt gap, centred 24 pt in
+    /// from the card's edge, over its border) and, on the first joint, "SUPERSET · 3 ROUNDS" beside it (−2°).
+    private func supersetJoint(_ joint: LogSupersetLayout.Joint, index: Int) -> some View {
+        let names = [joint.upper, joint.lower].map {
+            draft.moves.indices.contains($0) ? store.displayName(exerciseID: draft.moves[$0].exerciseID, language: language) : ""
+        }
+        return ZStack(alignment: .topLeading) {
+            LogChainKey()
+                .offset(x: 8, y: -23.15)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(verbatim: String(format: copy.text("superset.link.a11y"), locale: locale,
+                                                          names[0], names[1])))
+                .accessibilityIdentifier("log.workout.chain.\(index)")
+            if let rounds = joint.rounds {
+                LogMiniTag(text: rounds == 1 ? copy.text("superset.history.one")
+                           : String(format: copy.text("superset.history.other"), locale: locale, String(rounds)))
+                    .rotationEffect(.degrees(-2))
+                    .offset(x: 66, y: -17)
+                    .accessibilityIdentifier("log.workout.supersetRounds.\(index)")
+            }
+        }
+        .allowsHitTesting(false)
+    }
+
+    private func dropStrip(_ row: WorkoutDraft.Row, move index: Int, position: Int) -> some View {
+        let chips = row.drops.enumerated().filter { $0.element.done }.map { i, drop in
+            LogDropStrip.Chip(id: i, text: weight(drop.kg) + " × " + String(drop.reps),
+                              spoken: String(format: copy.text("logger.drop.a11y"), locale: locale,
+                                             String(row.drops[...i].filter(\.done).count), weight(drop.kg) + " " + unit.rawValue,
+                                             String(drop.reps)))
+        }
+        return LogDropStrip(
+            chips: chips, label: copy.text("logger.drop.noRest"), editing: editing,
+            removeLabel: copy.text("log.workout.removeDrop"), identifier: "log.workout.drops.\(index).\(position)",
+            edit: { openDrop(row, index: $0) },
+            remove: { if let last = chips.last { draft.removeDrop(row: row.id, index: last.id) } })
+    }
+
+    private func openDrop(_ row: WorkoutDraft.Row, index: Int) {
+        guard editing, row.drops.indices.contains(index) else { return }
+        var next = LoggerDraft()
+        next.rowID = row.id
+        next.load = TrainingNumber.format(Mass.kilograms(row.drops[index].kg).value(in: unit), grouping: false)
+        next.reps = String(row.drops[index].reps)
+        values = next
+        field = .weight
+        dropIndex = index
+        sheet = .drop
+    }
+
+    /// "Add a drop" in edit mode: only for a user who has done drop sets, or a move that already has one; hangs a
+    /// drop about 20 % lighter (openGym `nextDropWeight`) on the move's last logged working set.
+    private func addDropTarget(_ move: WorkoutDraft.Move) -> (row: WorkoutDraft.Row, kg: Double)? {
+        guard !move.bodyweight, dropsOptedIn || move.rows.contains(where: { $0.drops.contains(where: \.done) }),
+              let row = draft.dropRow(of: move.id), row.drops.count < TrainingStore.dropLimit else { return nil }
+        let base = row.drops.last(where: \.done)?.kg ?? row.kg
+        let kg = store.nextDropKg(base, percent: TrainingStore.defaultDropPercent)
+        guard base > 0, kg > 0, kg < base else { return nil }
+        return (row, kg)
     }
 
     /// The second column: RPE, "by plan", missed.
@@ -309,6 +409,22 @@ struct LogWorkoutDetailView: View {
             }
             .buttonStyle(BBPressStyle()).disabled(move.rows.isEmpty)
             .accessibilityIdentifier("log.workout.addSet.\(index)")
+            if let target = addDropTarget(move) {
+                // b34: quiet and grey, like the logger's "Add a drop?" chip; never shown to someone who never dropped.
+                Button { draft.addDrop(to: move.id, kg: target.kg, limit: TrainingStore.dropLimit) } label: {
+                    HStack(spacing: 3) {
+                        LogLineGlyph(kind: .drop).stroke(style: StrokeStyle(lineWidth: 3 * 14 / 24, lineCap: .round, lineJoin: .round))
+                            .frame(width: 14, height: 14)
+                        Text(verbatim: copy.text("log.workout.addDrop")).textCase(.uppercase)
+                            .lineLimit(1).minimumScaleFactor(0.7)
+                    }
+                    .foregroundStyle(BBColor.dim)
+                    .bbHitArea(width: 60, height: 17)
+                }
+                .buttonStyle(BBPressStyle())
+                .accessibilityIdentifier("log.workout.addDrop.\(index)")
+                .layoutPriority(-1)
+            }
             Spacer(minLength: 0)
             Button { draft.removeMove(move.id) } label: {
                 Text(verbatim: copy.text("log.workout.removeExercise")).textCase(.uppercase).foregroundStyle(BBColor.coral)
@@ -328,6 +444,7 @@ struct LogWorkoutDetailView: View {
         next.load = TrainingNumber.format(Mass.kilograms(row.kg).value(in: unit), grouping: false)
         next.reps = String(row.hold ?? row.reps)
         next.rpe = row.rpe.map { TrainingNumber.format($0, grouping: false) } ?? ""
+        next.assist = row.assist ?? located(row.id)?.0.assistsByDefault ?? false
         values = next
         self.field = field
         sheet = .set
@@ -340,7 +457,7 @@ struct LogWorkoutDetailView: View {
 
     private func apply(confirmed: Bool) {
         guard let (move, row) = located(values.rowID) else { sheet = nil; return }
-        let numbers = pending ?? values.numbers(unit: unit, locale: locale).map { ($0.kg, $0.reps, $0.rpe) }
+        let numbers = pending ?? values.numbers(unit: unit, locale: locale, bodyweight: move.bodyweight).map { ($0.kg, $0.reps, $0.rpe) }
         guard let (kg, reps, rpe) = numbers else { return }
         if !confirmed, !move.timed, kg != row.kg || reps != row.reps {
             let found = actions.typo(move, original.moves.first { $0.id == move.id }?.rows.first { $0.id == row.id } ?? row,
@@ -352,7 +469,7 @@ struct LogWorkoutDetailView: View {
                 return
             }
         }
-        draft.setRow(row.id, kg: kg, reps: reps, rpe: rpe)
+        draft.setRow(row.id, kg: kg, reps: reps, rpe: rpe, assist: move.bodyweight ? values.assist : nil)
         pending = nil
         sheet = nil
     }
@@ -442,11 +559,25 @@ struct LogWorkoutDetailView: View {
         case .set:
             LoggerNumberSheet(
                 draft: $values, selected: field, failed: located(values.rowID)?.1.isFailed == true, unit: unit,
-                timed: located(values.rowID)?.0.timed == true, title: "log.workout.fixSet", action: "log.workout.saveSet",
+                timed: located(values.rowID)?.0.timed == true, bodyweight: located(values.rowID)?.0.bodyweight == true,
+                title: "log.workout.fixSet", action: "log.workout.saveSet",
                 cancel: { sheet = nil }
             ) {
                 pending = nil
                 apply(confirmed: false)
+            }
+        case .drop:
+            LoggerNumberSheet(
+                draft: $values, selected: field, failed: false, unit: unit, timed: false,
+                title: "log.workout.fixSet", action: "log.workout.saveSet",
+                cancel: { sheet = nil; dropIndex = nil }
+            ) {
+                // A drop is a weight and reps only: the sheet's RPE is not kept.
+                guard let id = values.rowID, let index = dropIndex,
+                      let numbers = values.numbers(unit: unit, locale: locale) else { return }
+                draft.setDrop(row: id, index: index, kg: numbers.kg, reps: numbers.reps)
+                dropIndex = nil
+                sheet = nil
             }
         case .typo:
             typoPane

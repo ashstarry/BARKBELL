@@ -65,6 +65,7 @@
       if let view = GroupAFixtures.view(id, sample) { return view }
       if let view = GroupBFixtures.view(id, sample) { return view }
       if let view = GroupCFixtures.view(id, sample) { return view }
+      if let view = SupersetFixtures.view(id, sample) { return view }
       return AnyView(
         Text("No fixture \(id)").font(.footnote).multilineTextAlignment(.center))
     }

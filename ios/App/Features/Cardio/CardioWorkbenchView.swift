@@ -175,7 +175,7 @@ struct CardioWorkbenchView: View {
       circuit.flatMap { CircuitClock.left($0, now: Double(seconds) * 1000) }.map(Int.init)
       ?? max(0, goal - seconds)
     let logged = s.entries.flatMap(\.rows).filter { $0.completedAt != nil && !$0.isFailed }
-    let moved = logged.reduce(0) { $0 + $1.kg * Double($1.reps) }
+    let moved = logged.reduce(0) { $0 + $1.kg * Double($1.reps) + $1.drops.filter(\.done).reduce(0) { $0 + $1.kg * Double($1.reps) } }
     let summary = copy(
       logged.count == 1 ? "%@ set done · %@ %@ moved" : "%@ sets done · %@ %@ moved",
       String(logged.count), WorkoutCopy.number(Mass.kilograms(moved).value(in: store.unit), locale),

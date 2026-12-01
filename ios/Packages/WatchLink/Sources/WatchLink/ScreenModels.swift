@@ -17,11 +17,54 @@ public struct SetScreen: Codable, Equatable, Sendable {
   public var kindTotal: Int { countOfKind ?? total }
   public var provisional: Bool { rowID < 0 }
   public let showCrownHint: Bool
-  /// Build the default amount-focused draft for the pending row, returning nil if none exists.
+  /// b34: the move's superset tag ("A2"), nil when done on its own. Warm-ups never carry it (done alone).
+  public private(set) var superset: String?
+  /// b34: the set arrived straight from its superset partner with no rest ("NO REST" on the set page).
+  public private(set) var noRest = false
+  /// b34: this page logs a drop of the set (0-based: "DROP 1" is 0) rather than the set itself.
+  public private(set) var drop: Int?
+  /// b34: what the drop comes after ("AFTER 47.5 × 8"): the set's or the previous drop's load and amount.
+  public private(set) var afterWeight: Double?, afterAmount: Int?
+  /// The draft's identity: a drop page of a set is a new draft, not the set's.
+  public var key: String { "\(rowID)/\(drop.map(String.init) ?? "-")" }
+  /// Build the default amount-focused draft for the pending row (or the drop that is next), returning nil if none
+  /// exists.
   public init?(state: WorkoutState, teaching: CrownTeaching) {
+    if let target = state.dropTarget, let drops = target.row.drops {
+      // b34: a drop chain runs: the drop is next, no rest, whatever the current move says.
+      let move = target.move
+      let open = drops[target.drop]
+      moveID = move.id
+      rowID = target.row.id
+      name = move.name
+      let work = move.rows.filter { !$0.warmup }
+      ordinal = (move.rows.firstIndex { $0.id == target.row.id } ?? 0) + 1
+      total = move.rows.count
+      withinKind = (work.firstIndex { $0.id == target.row.id } ?? 0) + 1
+      countOfKind = work.count
+      weight = open.weight
+      amount = open.amount
+      warmup = false
+      unit = move.unit
+      amountUnit = move.amountUnit
+      previousWeight = nil
+      previousAmount = nil
+      choices = move.unit == .bodyweight ? [] : Array(Set(move.loads + [open.weight])).sorted()
+      coach = state.coach
+      showCrownHint = false
+      drop = target.drop
+      let before = target.drop > 0 ? drops[target.drop - 1] : nil
+      afterWeight = before?.weight ?? target.row.weight
+      afterAmount = before?.amount ?? target.row.amount
+      return
+    }
     guard let move = state.move, let row = state.row,
       let index = move.rows.firstIndex(where: { $0.id == row.id })
     else { return nil }
+    if !row.warmup, let tag = move.superset {
+      superset = tag.tag
+      noRest = state.straightOn == true && state.restEnd == nil
+    }
     moveID = move.id
     rowID = row.id
     name = move.name
@@ -54,7 +97,7 @@ public struct SetScreen: Codable, Equatable, Sendable {
       weight = choices[min(choices.count - 1, max(0, index + detents))]
     }
   }
-  public var log: Action { .log(weight: weight, amount: amount) }
+  public var log: Action { drop == nil ? .log(weight: weight, amount: amount) : .logDrop(weight: weight, amount: amount) }
 }
 /// Exclusive primary-screen route, including cardio before final completion.
 public enum MainPage: Equatable, Sendable {

@@ -80,6 +80,24 @@ struct LockWords {
     func rest(_ key: String) -> String { SharedCopy.text(key, .rest, language: language) }
 }
 
+/// b34: the tags of supersets and drops (mock-up `b34_superset_dropset_v4` L1–L5), shared by the card and the island.
+extension BarkbellWorkoutAttributes.ContentState {
+    /// "SET 2 / 4", "WARM-UP 1 / 2", or a superset member's "A1 · SET 2 / 3".
+    func setTag(_ words: LockWords) -> String {
+        (superset.map { $0 + " · " } ?? "") + words(warmup ? "lock.warmup" : "lock.set") + " \(setIndex) / \(setTotal)"
+    }
+    /// The working card's tag: the set's, or the drop card's grey "DROP 1".
+    func workTag(_ words: LockWords) -> String { drop.map { words("lock.drop.tag", $0) } ?? setTag(words) }
+    /// The rest's own word: REST, ROUND REST (after a superset's round) or RESET (a risky pair's reset).
+    func restWord(_ words: LockWords) -> String {
+        switch restKind {
+        case "round": words("lock.superset.roundRest")
+        case "gap": words("lock.superset.reset")
+        default: words.rest("rest.title.running")
+        }
+    }
+}
+
 // MARK: - Over-run (system-switched at the deadline)
 
 extension EnvironmentValues {
@@ -409,6 +427,25 @@ struct LockQuietKeyFace: View {
     }
 }
 
+/// b34 (L4c): the quiet "↘ DROP 80?" key: a grey dashed outline, grey words, nothing lime (opt-in, never a nudge).
+struct LockDropKeyFace: View {
+    let word: String
+    var height: CGFloat = 40
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "arrow.down.right").font(.system(size: 12, weight: .heavy))
+            Text(verbatim: word).font(LockType.barlow(13, scaled: true)).tracking(1.3).lineLimit(1).minimumScaleFactor(0.6)
+        }
+        .foregroundStyle(LockInk.dim)
+        .padding(.horizontal, 8)
+        .frame(maxWidth: .infinity)
+        .frame(height: height)
+        .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(LockInk.pausedLine, style: StrokeStyle(lineWidth: 2, dash: [4, 2.2])) }
+        .frame(height: 44)
+        .contentShape(Rectangle())
+    }
+}
+
 /// A small dark key (− / + of a stepper, −15 / +15).
 struct LockSmallKeyFace: View {
     let text: String
@@ -494,8 +531,10 @@ struct LockHeader: View {
             switch state.phase {
             case .working:
                 name
-                // TASK-030: the first set's clock runs: its tag in the white look's paper.
-                LockSticker(text: setLabel, fill: rest != nil ? LockInk.paper : state.warmup ? LockInk.yellow : LockInk.lime)
+                // TASK-030: the first set's clock runs: its tag in the white look's paper. b34: a drop's tag is grey.
+                LockSticker(text: state.workTag(words),
+                            fill: state.drop != nil ? LockInk.quietText : rest != nil ? LockInk.paper
+                                : state.warmup ? LockInk.yellow : LockInk.lime)
                     .layoutPriority(1)
             case .resting:
                 ClockLadder(rest: rest, alignment: .leading) { phase in
@@ -524,13 +563,11 @@ struct LockHeader: View {
             .font(LockType.anton(19, scaled: true)).tracking(0.4).foregroundStyle(LockInk.text)
             .lineLimit(1).truncationMode(.tail).minimumScaleFactor(0.8)
     }
-    private var setLabel: String {
-        words(state.warmup ? "lock.warmup" : "lock.set") + " \(state.setIndex) / \(state.setTotal)"
-    }
-    /// REST, then the set the rest leads to ("SET 3 / 4"), RUNNING LATE, LATE.
+    private var setLabel: String { state.setTag(words) }
+    /// REST (b34: ROUND REST, RESET), then the set the rest leads to ("SET 3 / 4"), RUNNING LATE, LATE.
     private func restTitle(_ phase: WorkoutClockPhase) -> String {
         switch phase {
-        case .rest: words.rest("rest.title.running")
+        case .rest: state.restWord(words)
         case .set: setLabel
         case .runningLate: words.rest("rest.title.runningLate")
         case .late: words.rest("rest.title.late")
@@ -640,12 +677,23 @@ struct LockControls: View {
         case .paused:
             EmptyView()
         case .resting, .complete:
-            if let undo = state.undo, let row = state.undoRowID {
-                Button(intent: LockUndoIntent(workout: workoutID, row: row)) {
-                    LockQuietKeyFace(symbol: "arrow.uturn.backward", word: words("lock.undo") + " " + undo, height: quietHeight)
+            HStack(spacing: 8) {
+                if let undo = state.undo, let row = state.undoRowID {
+                    Button(intent: LockUndoIntent(workout: workoutID, row: row)) {
+                        LockQuietKeyFace(symbol: "arrow.uturn.backward", word: words("lock.undo") + " " + undo, height: quietHeight)
+                    }
+                    .buttonStyle(.plain).accessibilityLabel(Text(verbatim: words("lock.a11y.undo", undo)))
+                    .accessibilityIdentifier("lock.undo")
                 }
-                .buttonStyle(.plain).accessibilityLabel(Text(verbatim: words("lock.a11y.undo", undo)))
-                .accessibilityIdentifier("lock.undo")
+                // b34 (L4c): after an exercise's last set, one quiet grey key beside UNDO; −15 / +15 and GO stay put.
+                if state.phase == .resting, let kg = state.dropOffer, let row = state.dropOfferRowID {
+                    let word = words("lock.drop.offer", kg)
+                    Button(intent: LockAddDropIntent(workout: workoutID, row: row)) {
+                        LockDropKeyFace(word: word, height: quietHeight)
+                    }
+                    .buttonStyle(.plain).frame(width: 126)
+                    .accessibilityLabel(Text(verbatim: word)).accessibilityIdentifier("lock.drop.add")
+                }
             }
         case .cardio:
             if let cardio = state.cardio {
@@ -668,9 +716,17 @@ struct LockControls: View {
 
     /// LAST 195 × 8, or NEXT · LEG CURL on the exercise's last set.
     @ViewBuilder private var info: some View {
+        // b34: what logging leads to in a superset, or the set a drop follows, comes first (L1, L2, L5: label 13 pt,
+        // value 13.5 pt in the text white).
         let lines: (String, String)? = state.nextLift.map { (words("lock.next") + " ·", $0.uppercased(with: Locale(identifier: state.language))) }
             ?? state.last.map { (words("lock.last"), $0) }
-        if let (label, value) = lines {
+        if let label = state.flowLabel, let value = state.flowValue {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(verbatim: label).font(LockType.barlow(13, scaled: true)).tracking(1.3).foregroundStyle(LockInk.dim)
+                Text(verbatim: value).font(LockType.barlow(13.5, scaled: true)).tracking(1).foregroundStyle(LockInk.text)
+            }
+            .lineLimit(1).minimumScaleFactor(0.6)
+        } else if let (label, value) = lines {
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: label).foregroundStyle(LockInk.dim)
                 Text(verbatim: value).foregroundStyle(Color(white: 0.9))
@@ -698,12 +754,15 @@ struct LockControls: View {
 
     private var weightStepper: some View {
         let row = state.rowID
-        let off = state.timed || state.weight.isEmpty
+        // b29: a body-weight move's load ("BW+10") reads in the column, steppers off, as plain BW does.
+        let body = state.weight.isEmpty || state.weight.hasPrefix(words("lock.bw"))
+        let off = state.timed || body
         return HStack(spacing: 0) {
             stepKey(text: "−", enabled: !off && state.canLighter && row != nil, label: "lock.a11y.lighter", id: "lock.weight.less") {
                 LockWeightIntent(workout: workoutID, row: row ?? UUID(), step: -1)
             }
-            valueColumn(label: off ? words("lock.load") : state.unit, value: off ? words("lock.bw") : state.weight, muted: off)
+            valueColumn(label: off ? words("lock.load") : state.unit,
+                        value: off ? (state.weight.isEmpty ? words("lock.bw") : state.weight) : state.weight, muted: off)
             stepKey(text: "+", enabled: !off && state.canHeavier && row != nil, label: "lock.a11y.heavier", id: "lock.weight.more") {
                 LockWeightIntent(workout: workoutID, row: row ?? UUID(), step: 1)
             }
@@ -818,7 +877,15 @@ struct LockControls: View {
     @ViewBuilder private var mainKey: some View {
         switch state.phase {
         case .working:
-            if let row = state.rowID {
+            if let row = state.rowID, state.drop != nil {
+                // b34: LOG on the drop card logs the drop (the set it follows stays as it was).
+                Button(intent: LockLogDropIntent(workout: workoutID, row: row)) {
+                    LockMainKeyFace(symbol: "checkmark", word: words("lock.log"), size: keySize)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(verbatim: words("lock.a11y.log", (state.weight.isEmpty ? words("lock.bw") : state.weight) + " × " + state.reps)))
+                .accessibilityIdentifier("lock.log")
+            } else if let row = state.rowID {
                 Button(intent: LockLogSetIntent(workout: workoutID, row: row)) {
                     LockMainKeyFace(symbol: "checkmark", word: words("lock.log"), size: keySize)
                 }
@@ -1065,7 +1132,8 @@ struct LockIslandBottom: View {
             }
         case .working:
             Text(verbatim: state.timed ? state.reps + " S"
-                 : (state.weight.isEmpty ? words("lock.bw") : state.weight + " " + state.unit) + " × " + state.reps)
+                 : (state.weight.isEmpty ? words("lock.bw")
+                    : state.weight.hasPrefix(words("lock.bw")) ? state.weight : state.weight + " " + state.unit) + " × " + state.reps)
                 .font(LockType.anton(30)).foregroundStyle(LockInk.text)
         case .paused:
             Text(verbatim: words("lock.paused")).font(LockType.anton(30)).tracking(1.2).foregroundStyle(LockInk.dim)
@@ -1111,8 +1179,9 @@ struct LockIslandTop: View {
             HStack(spacing: 6) {
                 switch state.phase {
                 case .working:
-                    LockSticker(text: words(state.warmup ? "lock.warmup" : "lock.set") + " \(state.setIndex) / \(state.setTotal)",
-                                fill: rest != nil ? LockInk.paper : state.warmup ? LockInk.yellow : LockInk.lime, size: 11)
+                    LockSticker(text: state.workTag(words),
+                                fill: state.drop != nil ? LockInk.quietText : rest != nil ? LockInk.paper
+                                    : state.warmup ? LockInk.yellow : LockInk.lime, size: 11)
                 case .resting:
                     ClockLadder(rest: rest, alignment: .trailing) { phase in
                         LockSticker(text: title(phase), fill: ClockLook.accent(phase), ink: ClockLook.ink(phase), size: 11)
@@ -1135,8 +1204,8 @@ struct LockIslandTop: View {
 
     private func title(_ phase: WorkoutClockPhase) -> String {
         switch phase {
-        case .rest: words.rest("rest.title.running")
-        case .set: words(state.warmup ? "lock.warmup" : "lock.set") + " \(state.setIndex) / \(state.setTotal)"
+        case .rest: state.restWord(words)
+        case .set: state.setTag(words)
         // The island's corner is narrow: yellow says LATE too (its colour, the "+" and no lean tell it from red).
         case .runningLate: words.rest("rest.short.late")
         case .late: words.rest("rest.title.late")

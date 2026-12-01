@@ -14,7 +14,8 @@ import SwiftUI
 /// - `body.default` = `b5_body_settings.html` left phone; `body.<mood>` (fresh, praise, asleep, stone, upperOff,
 ///   vacation), `body.turned` (TURN pressed), `body.nogoal` (no weekly cardio goal) are designed from it;
 ///   `body.weight` (the weight sheet, no entries yet) and `body.weightlog` (the sheet with five entries and the
-///   30-day line; the tile with its faint line).
+///   30-day line, height and body fat from Apple Health: b29 S1); `body.bottom` (b29 A2: scrolled to the muscle map)
+///   and `body.freshBottom` (A3: a new user, nothing yet).
 /// - `settings.<state>`: the page and each detail page (`SettingsFixtures.swift`).
 /// - `sleep.prompt`, `sleep.rest`, `sleep.lighter`: the low-sleep care moment over the home fixture;
 ///   `sleep.tag`: the logger with the "25 % lighter" marker where the logger group would put it.
@@ -101,13 +102,19 @@ private struct BodyFixture: View {
     let goal: Int
     /// The weight sheet: nil = closed, false = no entries, true = with entries.
     let weightSheet: Bool?
+    /// b29: the page scrolled to its foot (A2, A3) and the new user's empty numbers (A3).
+    let bottom: Bool
+    let empty: Bool
     @State private var turned = false
     @Environment(\.locale) private var locale
 
     init?(state: String) {
         weightSheet = state == "weight" ? false : state == "weightlog" ? true : nil
+        bottom = ["bottom", "freshBottom"].contains(state)
+        empty = state == "freshBottom"
         switch state {
-        case "default", "weight", "weightlog": mood = .asleep; turnedStart = false; goal = 40
+        case "default", "weight", "weightlog", "bottom": mood = .asleep; turnedStart = false; goal = 40
+        case "freshBottom": mood = .fresh; turnedStart = false; goal = 40
         case "turned": mood = .asleep; turnedStart = true; goal = 40
         case "nogoal": mood = .asleep; turnedStart = false; goal = 0
         default:
@@ -122,19 +129,57 @@ private struct BodyFixture: View {
         let model = BodyModel(
             female: BodyGroupFixture.female, mood: mood, days: days, coachID: BodyGroupFixture.coach,
             line: copy.text("body.line." + mood.rawValue), cardioMinutes: mood == .fresh ? 0 : 20, cardioGoal: goal,
-            records: [
+            stats: empty ? [
+                .init(id: "weight", label: copy.text("WEIGHT · 7-DAY AVG"), value: "—"),
+                .init(id: "bmi", label: copy.text("body.stat.bmi"), value: "—"),
+                .init(id: "fat", label: copy.text("body.stat.fat"), value: "—"),
+            ] : [
                 .init(id: "weight", label: copy.text("WEIGHT · 7-DAY AVG"), value: "168.4", unit: "lb", change: "\u{2212}0.6",
-                      trace: weightSheet == true ? Self.trace : []),
-                .init(id: "squat", label: copy.text("BEST SQUAT"), value: "265", unit: "lb", gold: true),
-                .init(id: "bench", label: copy.text("BEST BENCH"), value: "185", unit: "lb", gold: true),
-                .init(id: "deadlift", label: copy.text("BEST DEADLIFT"), value: "315", unit: "lb", gold: true),
-            ], picture: BodyGroupFixture.picture)
+                      trace: Self.trace),
+                .init(id: "bmi", label: copy.text("body.stat.bmi"), value: "24.2", change: "\u{2212}0.1",
+                      trace: Self.trace.map { $0 * 0.45359237 / (1.778 * 1.778) }, minPad: 0.05),
+                .init(id: "fat", label: copy.text("body.stat.fat"), value: "18.2", unit: "%", change: "\u{2212}0.3",
+                      trace: Self.fat),
+            ],
+            records: [
+                lift("squat", "BEST SQUAT", "265", 1), lift("bench", "BEST BENCH", "185", 2),
+                lift("deadlift", "BEST DEADLIFT", "315", 2), lift("press", "body.best.press", "115", 1),
+            ],
+            muscles: empty ? BodyModel.muscles([:], copy: copy) : BodyModel.Muscles(states: Self.muscles, keys: [
+                (.recovering, [copy.text("muscle.chest"), copy.text("muscle.frontDelts"), copy.text("muscle.triceps")].joined(separator: "\u{00A0}· ")),
+                (.ready, [copy.text("muscle.back"), copy.text("muscle.biceps"), copy.text("muscle.abs")].joined(separator: "\u{00A0}· ")),
+                (.dusty, [copy.text("muscle.quads"), copy.text("muscle.hamstrings"), copy.text("muscle.glutes"), copy.text("muscle.calves")].joined(separator: "\u{00A0}· ")),
+            ]),
+            picture: BodyGroupFixture.picture)
         BodySurface(model: model, turned: $turned)
+            .environment(\.bodyScrollsToFoot, bottom)
             .onAppear { turned = turnedStart }
             .loggerPaperSheet(isPresented: weightSheet != nil, onDismiss: {}) {
-                BodyWeightSheet(unit: "lb", entries: weightSheet == true ? entries : [], trace: weightSheet == true ? Self.trace : [])
+                BodyWeightSheet(unit: "lb", entries: weightSheet == true ? entries : [], trace: weightSheet == true ? Self.trace : [],
+                                height: weightSheet == true ? .init(text: "5 ft 10 in", fromHealth: true) : nil,
+                                bodyFat: weightSheet == true ? .init(text: "18.2 %", fromHealth: true) : nil)
             }
     }
+
+    private func lift(_ id: String, _ key: String, _ value: String, _ level: Int) -> BodyModel.Record {
+        let copy = TrainingCopy(locale: locale)
+        let words = ["strength.level.beginner", "strength.level.novice", "strength.level.intermediate",
+                     "strength.level.advanced", "strength.level.elite"]
+        return .init(id: id, label: copy.text(key), value: empty ? "—" : value, unit: empty ? "" : "lb", gold: !empty,
+                     level: empty ? (nil, nil) : (words[level], level))
+    }
+
+    /// The mock-up's muscles: upper body hit yesterday, legs asleep 18 days.
+    static let muscles: [String: MuscleState] = [
+        "chest": .recovering, "front-delts": .recovering, "side-delts": .recovering, "rear-delts": .recovering,
+        "triceps": .recovering, "biceps": .ready, "lats": .ready, "upper-back": .ready, "trapezius": .ready,
+        "forearm": .ready, "abs": .ready, "obliques": .ready, "serratus": .ready, "lower-back": .dusty,
+        "gluteal": .dusty, "quadriceps": .dusty, "hamstring": .dusty, "calves": .dusty, "tibialis": .dusty,
+        "adductors": .dusty, "hip-flexors": .dusty,
+    ]
+    /// 18 days of body fat (%).
+    static let fat: [Double] = [18.8, 18.7, 18.9, 18.6, 18.6, 18.7, 18.5, 18.5, 18.6, 18.4, 18.4, 18.3, 18.5, 18.3, 18.2, 18.3,
+                                18.1, 18.2]
 
     /// 18 days of a gently wandering weight (lb).
     static let trace: [Double] = [169.6, 169.4, 169.8, 169.2, 169.0, 169.3, 168.9, 168.8, 169.1, 168.6, 168.7, 168.4,

@@ -7,8 +7,8 @@ final class RewardTests: XCTestCase {
     func testDropBoundariesLockAndRapidLogs() {
         var w = session(10)
         for (fraction, expected, locked) in [
-            (0.249, 0, false), (0.25, 1, false), (0.5999, 1, false),
-            (0.60, 2, true), (0.99, 2, true), (1.0, 3, true),
+            (0.199, 0, false), (0.20, 1, true), (0.5999, 1, true),
+            (0.60, 2, true), (0.799, 2, true), (0.80, 3, true), (1.0, 3, true),
         ] {
             w.completionFraction = fraction
             let p = PackProgress(w)
@@ -20,9 +20,9 @@ final class RewardTests: XCTestCase {
         XCTAssertEqual(PackProgress(w).fraction, 0.9)
         w.sets[2].secondsSincePreviousLog = 20
         XCTAssertEqual(PackProgress(w).fraction, 1)
-        w.filteredPackCompletion = 0.5
+        w.filteredPackCompletion = 0.15
         XCTAssertFalse(PackProgress(w).locked)
-        XCTAssertEqual(PackProgress(w).milestones, [.workout])
+        XCTAssertEqual(PackProgress(w).milestones, [])
     }
 
     func testRewindKeepsShownCardsButSettlesFinalProgress() throws {
@@ -36,8 +36,8 @@ final class RewardTests: XCTestCase {
         XCTAssertEqual(ledger.recordProgress(id: id, score: ScoreEngine.score(w, deck: d)), [.workout, .record])
         XCTAssertEqual(ledger.workoutCardsGained(id: id), 2)
         XCTAssertTrue(ledger.workoutPackLocked(id: id))
-        // Undo the record set: below 60 %, no record any more.
-        w.completionFraction = 0.5
+        // Undo back under the first card (20 %), no record any more.
+        w.completionFraction = 0.15
         w.sets[0].personalRecord = false
         ledger.rewindProgress(id: id, score: ScoreEngine.score(w, deck: d))
         XCTAssertEqual(ledger.workoutCardsGained(id: id), 2)
@@ -45,9 +45,9 @@ final class RewardTests: XCTestCase {
         var probe = ledger
         var rng = Seeded()
         XCTAssertEqual(probe.settle(id: id, score: ScoreEngine.score(w, deck: d), exit: .abandoned, using: &rng).map(\.reason), [])
-        // Logging again restores the lock; the record pack does not come back.
+        // Logging again restores the lock (the workout pack is earned again); the record pack does not come back.
         w.completionFraction = 0.6
-        XCTAssertEqual(ledger.recordProgress(id: id, score: ScoreEngine.score(w, deck: d)), [])
+        XCTAssertEqual(ledger.recordProgress(id: id, score: ScoreEngine.score(w, deck: d)), [.workout])
         XCTAssertTrue(ledger.workoutPackLocked(id: id))
         rng = Seeded()
         let packs = ledger.settle(id: id, score: ScoreEngine.score(w, deck: d), exit: .abandoned, using: &rng)
@@ -69,8 +69,11 @@ final class RewardTests: XCTestCase {
         }
         var w = session()
         w.completionFraction = 0.25
-        XCTAssertEqual(rewards(w, .abandoned), [])
+        XCTAssertEqual(rewards(w, .abandoned), [.workout])
         XCTAssertEqual(rewards(w, .automatic), [.workout])
+        w.completionFraction = 0.15
+        XCTAssertEqual(rewards(w, .abandoned), [])
+        w.completionFraction = 0.25
         w.unwellExit = true
         XCTAssertEqual(rewards(w, .abandoned), [.workout])
         w.completionFraction = 0.1

@@ -167,25 +167,33 @@ import WatchLink
         var moves: [WatchLink.Move] = []
         var pendingMoves: [Int] = []
         var cursorMove: Int?
-        for entry in store.ordered(s) {
+        // b34: superset tags (with the round's rest and the reset between members) and drop rules for the wire.
+        let ordered = store.ordered(s)
+        let badges = store.supersetBadges(ids: ordered.map(\.exerciseID), groups: ordered.map(\.supersetGroup))
+        let units = store.supersetUnits(ordered)
+        for entry in ordered {
             guard let moveID = ledger.moveIDs[entry.id] else { continue }
             let target = rt.targets[entry.id]
             let timed = target?.timed ?? false
             let movement = store.catalogue[entry.exerciseID]?.movement
             let sets = (entry.sets ?? []).sorted { $0.position < $1.position }
-            let bodyweight =
-                timed || (movement?.equipment == "body weight" && (target?.kg ?? 0) == 0 && sets.allSatisfy { $0.kg == 0 })
+            // b29: every body-weight move is `.bodyweight` on the wrist; its weight is the signed added load in the
+            // display unit (+10 = "BW+10", −20 = "BW−20", 0 = "BW"), never stepped with the crown.
+            let bodyweight = timed || BodyweightLift.applies(to: movement)
+            func bodyLoad(_ kg: Double, _ stored: Bool?) -> Double {
+                timed ? 0 : Self.display(kg, unit) * (BodyweightLift.assists(stored, movement: movement) ? -1 : 1)
+            }
             let loadUnit: LoadUnit = bodyweight ? .bodyweight : unit == .lb ? .lb : .kg
             var rows: [SetRow] = []
             for row in sets {
                 guard let rowID = ledger.rowIDs[row.id] else { continue }
                 let amount = timed ? rt.holdSeconds?[row.id] ?? 0 : row.reps
-                var wire = SetRow(id: rowID, weight: bodyweight ? 0 : Self.display(row.kg, unit), amount: amount)
+                var wire = SetRow(id: rowID, weight: bodyweight ? bodyLoad(row.kg, row.assistLoad) : Self.display(row.kg, unit), amount: amount)
                 wire.warmup = row.isWarmup
                 if row.completedAt != nil {
                     if let mark = ledger.missed[row.id] {
                         wire.status = .missed
-                        wire.weight = bodyweight ? 0 : Self.display(mark.kg, unit)
+                        wire.weight = bodyweight ? bodyLoad(mark.kg, row.assistLoad) : Self.display(mark.kg, unit)
                         wire.amount = mark.amount
                     } else {
                         wire.status = row.isFailed && amount == 0 ? .missed : .logged
@@ -193,6 +201,12 @@ import WatchLink
                 }
                 wire.loggedAt = row.completedAt
                 wire.addedBy = ledger.addedBy[row.id]
+                // b34: the drops hung on the set, in the row's display units (signed like the row on a body-weight move).
+                let drops = row.drops.map {
+                    DropStep(weight: bodyweight ? bodyLoad($0.kg, row.assistLoad) : Self.display($0.kg, unit), amount: $0.reps,
+                             logged: $0.done)
+                }
+                wire.drops = drops.isEmpty ? nil : drops
                 if let begun = ledger.begun[row.id] {
                     wire.startedAt = begun.at
                     wire.onTime = begun.onTime
@@ -206,8 +220,20 @@ import WatchLink
                 loads: bodyweight ? [] : Self.loads(around: sets.map(\.kg), target: target?.kg, movement, unit),
                 rows: rows)
             move.rest = rest
+            if let index = ordered.firstIndex(where: { $0.id == entry.id }), let badge = badges[index],
+                let unitIndexes = units.first(where: { $0.contains(index) })
+            {
+                move.superset = SupersetTag(
+                    tag: badge.tag, group: badge.letter, member: badge.member, size: badge.size, risky: badge.risky,
+                    roundRest: store.roundRest(ordered, unit: unitIndexes, rest: rest),
+                    gap: unitIndexes.map { ordered[$0].supersetGapSeconds }.max() ?? 0)
+            }
+            move.drop = DropRule(
+                percent: entry.finisherDropPercent, planned: entry.finisherDrops, pounds: unit == .lb,
+                offers: !timed && store.droppable(entry))
             if let previous = rt.history[entry.exerciseID] {
-                move.previousWeight = bodyweight ? nil : Self.display(previous.kg, unit)
+                move.previousWeight = bodyweight ? (timed || previous.kg == 0 ? nil : bodyLoad(previous.kg, previous.assist))
+                    : Self.display(previous.kg, unit)
                 move.previousAmount = previous.reps
             }
             moves.append(move)
@@ -244,6 +270,31 @@ import WatchLink
             state.setEnd = from.addingTimeInterval(Double(next.seconds))
         }
         state.paused = running && rt.pausedAt != nil ? true : nil
+        // b34: the drop chain, the quiet drop offer, the rest's kind, the superset flow and the drop actions.
+        state.canDrop = true
+        if running, let id = rt.dropRow, let set = ordered.flatMap({ $0.sets ?? [] }).first(where: { $0.id == id }),
+            set.drops.contains(where: { !$0.done })
+        {
+            state.dropRow = ledger.rowIDs[id]
+        }
+        if running, let offer = live?.dropOffer, let wireRow = ledger.rowIDs[offer.rowID],
+            let set = ordered.flatMap({ $0.sets ?? [] }).first(where: { $0.id == offer.rowID })
+        {
+            let movement = set.exercise.flatMap { store.catalogue[$0.exerciseID]?.movement }
+            let weight = BodyweightLift.applies(to: movement)
+                ? Self.display(offer.kg, unit) * (BodyweightLift.assists(set.assistLoad, movement: movement) ? -1 : 1)
+                : Self.display(offer.kg, unit)
+            state.dropOffer = DropOffer(row: wireRow, weight: weight)
+        }
+        state.restKind = state.restEnd == nil ? nil : live?.restKind.map(RestKind.init(rawValue:))
+        state.straightOn = running && rt.restDeadline == nil && rt.setFrom != nil && rt.setFrom == rt.lastLoggedAt ? true : nil
+        switch live?.flow {
+        case .partner(let entryID, let gap)?:
+            state.flow = ledger.moveIDs[entryID].map { FlowHint(partner: $0, gap: gap, roundRest: nil, round: 0, rounds: 0) }
+        case .roundRest(let seconds, let round, let rounds)?:
+            state.flow = FlowHint(partner: nil, gap: 0, roundRest: seconds, round: round, rounds: rounds)
+        case nil: state.flow = nil
+        }
         state.restIdentity = ledger.restIdentity
         state.restGeneration = ledger.restGeneration
         state.restLength = ledger.restLength ?? rest
@@ -637,14 +688,17 @@ extension TrainingWatchPort {
             let t = try target(command.row)
             guard t.row.status == .pending else { throw Refusal(reason: .alreadyLogged) }
             let bodyweight = t.move.unit == .bodyweight
-            guard weight.isFinite, amount > 0, bodyweight ? weight == 0 : t.move.loads.contains(weight) else {
+            // b29: a body-weight row logs as it stands (BW, BW+10 …): the wrist sends its weight back, or 0.
+            guard weight.isFinite, amount > 0, bodyweight ? (weight == 0 || weight == t.row.weight) : t.move.loads.contains(weight) else {
                 throw Refusal(reason: .invalidValue)
             }
             let unit = store.unit
-            let kg = bodyweight ? 0 : Mass(weight, unit: unit).kilograms
+            let typed = bodyweight ? 0 : Mass(weight, unit: unit).kilograms
             return try accept { tx, s, rt in
                 rt.watch?.joined = true
                 Self.follow(t.entry, &rt)
+                let own = store.ordered(s).flatMap { $0.sets ?? [] }.first { $0.id == t.set }?.kg ?? 0
+                let kg = bodyweight ? own : typed
                 let result = try store.logRow(
                     t.set, kg: kg, reps: amount, failed: false, rpe: nil, confirmTypo: false, startedAt: nil,
                     at: event, tx: tx, session: s, state: &rt)
@@ -735,6 +789,38 @@ extension TrainingWatchPort {
             })
             guard let stored else { throw TrainingError.missingSession }
             return stored
+        case .logDrop(let weight, let amount):
+            // b34: the set's next open drop, through the store's `logDrop` in the receipt's transaction. The wrist sends
+            // the drop's own load back (or a load from the move's choices); the stored kilograms are kept for the former.
+            let t = try target(command.row)
+            guard t.row.status == .logged else { throw Refusal(reason: .setGone) }
+            guard let open = t.row.drops?.first(where: { !$0.logged }) else { throw Refusal(reason: .alreadyLogged) }
+            guard weight.isFinite, amount > 0,
+                weight == open.weight || (t.move.unit != .bodyweight && weight >= 0 && t.move.loads.contains(weight))
+            else { throw Refusal(reason: .invalidValue) }
+            let typed = Mass(weight, unit: store.unit).kilograms
+            return try accept { tx, s, rt in
+                guard let set = store.ordered(s).flatMap({ $0.sets ?? [] }).first(where: { $0.id == t.set }),
+                    let stored = set.drops.first(where: { !$0.done })
+                else { throw Refusal(reason: .alreadyLogged) }
+                rt.watch?.joined = true
+                Self.follow(t.entry, &rt)
+                try store.logDrop(
+                    t.set, kg: weight == open.weight ? stored.kg : typed, reps: amount, at: event, tx: tx, session: s,
+                    state: &rt)
+                if !Self.anyOpen(store, s) { rt.restDeadline = nil }
+            }
+        case .addDrop:
+            // b34: "DROP 37.5?" on the wrist: one drop under the move's last logged set, next with no rest.
+            let t = try target(command.row)
+            guard t.row.status == .logged, !t.row.warmup, t.move.drop != nil else { throw Refusal(reason: .setGone) }
+            guard (t.row.drops ?? []).allSatisfy(\.logged), (t.row.drops?.count ?? 0) < TrainingStore.dropLimit else {
+                throw Refusal(reason: .invalidValue)
+            }
+            return try accept { _, s, rt in
+                rt.watch?.joined = true
+                _ = try store.addDrop(t.set, s, &rt, at: event)
+            }
         case .completeCardio:
             guard state.cardio != nil else { throw Refusal(reason: .unavailable) }
             return try accept { tx, s, rt in

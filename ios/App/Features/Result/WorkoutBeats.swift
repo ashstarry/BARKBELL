@@ -82,7 +82,7 @@ struct WorkoutBeat: View {
         let time = sec >= 3600 ? String(format: "%d:%02d:%02d", sec / 3600, sec / 60 % 60, sec % 60)
             : String(format: "%d:%02d", sec / 60, sec % 60)
         let records = work.filter(\.personalRecord)
-        let volume = work.reduce(0) { $0 + max(0, $1.weightKg) * Double(max(0, $1.reps)) }
+        let volume = work.reduce(0) { $0 + max(0, $1.weightKg) * Double(max(0, $1.reps)) + max(0, $1.extraVolumeKg ?? 0) }
         let weekday = summary.start.formatted(.dateTime.weekday(.abbreviated).locale(locale)).uppercased(with: locale)
         let cardio = summary.cardio.reduce(0) { $0 + max(0, $1.minutes) }
         // DECISION: one hippo is a rounded 1,500 kg; shown from one hippo up, whole hippos from ten.

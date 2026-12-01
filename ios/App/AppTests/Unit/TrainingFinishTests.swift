@@ -200,8 +200,8 @@ final class TrainingFinishTests: XCTestCase {
                     _ = try s.logSet(row.id, kg: row.kg, reps: row.reps)
                 }
                 XCTAssertEqual(s.active?.cardsGained, 0)  // three sets: not yet a valid workout
-                clock.advance(8 * 60 + 119)  // four more: 7 of 12, valid but under 60 %
-                expected = (4, 0, true, true)
+                clock.advance(8 * 60 + 119)  // four more: 7 of 12, valid, under 60 %: one card, kept (no 60 % void)
+                expected = (4, 1, false, true)
             case .allLogged:
                 for row in working {
                     clock.advance(100)

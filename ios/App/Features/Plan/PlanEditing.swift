@@ -149,13 +149,18 @@ struct PlanAddSheet: View {
 }
 
 /// Designed: a − value + stepper on paper (white face, 2 pt ink, radius 10; Anton 26 value; Barlow 800 13 label;
-/// 44 pt keys).
+/// 44 pt keys). b34: the TUNE IT sheet's finisher steppers are 42 tall with an Anton 22 value (`stepBox(l, n, 42, 22)`).
 struct PlanStepper: View {
     let label: String
     let value: String
     let id: String
     let less: Bool
     let more: Bool
+    var idPrefix = "plan.add."
+    var height: CGFloat = 48
+    var size: CGFloat = 26
+    /// b34 `stepBox`: the keys sit inside the 2 pt border (`.bx i` 44 pt after the border).
+    var keyInset: CGFloat = 0
     let change: (Int) -> Void
     @SoundFX private var effects
 
@@ -164,14 +169,15 @@ struct PlanStepper: View {
             Text(verbatim: label).font(BBFont.face(.barlow(800), 13, relativeTo: .caption)).tracking(1.3).textCase(.uppercase)
                 .foregroundStyle(BBColor.paperCaption).lineLimit(1)
             HStack(spacing: 0) {
-                key(.minus, enabled: less, step: -1).accessibilityIdentifier("plan.add." + id + ".less")
-                Text(verbatim: value).font(BBFont.face(.anton, 26, relativeTo: .title2)).foregroundStyle(BBColor.ink)
+                key(.minus, enabled: less, step: -1).accessibilityIdentifier(idPrefix + id + ".less")
+                Text(verbatim: value).font(BBFont.face(.anton, size, relativeTo: .title2)).foregroundStyle(BBColor.ink)
                     .monospacedDigit().contentTransition(.numericText())
                     .frame(maxWidth: .infinity)
-                    .accessibilityIdentifier("plan.add." + id + ".value")
-                key(.plus, enabled: more, step: 1).accessibilityIdentifier("plan.add." + id + ".more")
+                    .accessibilityIdentifier(idPrefix + id + ".value")
+                key(.plus, enabled: more, step: 1).accessibilityIdentifier(idPrefix + id + ".more")
             }
-            .frame(height: 48)
+            .padding(.horizontal, keyInset)
+            .frame(height: height)
             .bbBox(10, fill: .white, border: BBColor.ink, width: 2, shadow: CGSize(width: 2, height: 3))
         }
         .frame(maxWidth: .infinity)
@@ -233,11 +239,18 @@ struct PlanWorkoutSheet: View {
     let routineID: UUID
     /// The routine's name and moves when it is not editable (not in the rotation).
     let fallbackName: String
+    /// b34 fixtures: a move whose TUNE IT sheet is open from the start, and whether its superset explainer is too.
+    var openTune: UUID? = nil
+    var openExplainer = false
     @Environment(TrainingStore.self) private var store
     @Environment(\.locale) private var locale
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.defaultMinListRowHeight) private var minRowHeight
     @SoundFX private var effects
     @State private var workout: PlanWorkout?
+    /// b34: the move whose TUNE IT sheet is open.
+    @State private var tune: UUID?
+    @State private var tuneExplainer = false
     @State private var toast: (text: String, undo: () -> Void)?
     @State private var toastID = 0
     @State private var failed = false
@@ -250,12 +263,32 @@ struct PlanWorkoutSheet: View {
         VStack(alignment: .leading, spacing: 0) {
             header
             if let workout {
+                let badges = store.planSupersets(workout.moves)
+                let pairs = store.planPairSummaries(workout)
+                let rows = PlanListRow.rows(workout.moves.map(\.id), pairs: Set(pairs.keys))
                 List {
-                    ForEach(workout.moves) { move in
-                        row(move).listRowBackground(Color.clear).listRowSeparator(.hidden)
-                            .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 8))
+                    ForEach(rows) { item in
+                        switch item {
+                        case .move(let index, _):
+                            let move = workout.moves[index]
+                            card(move, badge: badges[index], above: index > 0 ? workout.moves[index - 1] : nil)
+                                .listRowBackground(Color.clear).listRowSeparator(.hidden)
+                                .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 8))
+                        case .pair(let last):
+                            // b34: a linked group's line, a row of its own so the drag handles stay on the cards.
+                            if let pair = pairs[last] {
+                                PlanPairFooter(pair: pair, routineID: routineID, changed: { withAnimation(.snappy) { reload() } },
+                                               failed: { failed = true })
+                                    .listRowBackground(Color.clear).listRowSeparator(.hidden)
+                                    // The line runs past the cards to 16 pt from the edge (a fixed row has no drag handle).
+                                    .listRowInsets(EdgeInsets(top: 5.3, leading: 16, bottom: 2.8, trailing: 16))
+                                    .moveDisabled(true)
+                            }
+                        }
                     }
-                    .onMove(perform: move)
+                    .onMove { from, to in
+                        if let (moves, target) = PlanListRow.moveOffsets(from, to, in: rows) { move(moves, target) }
+                    }
                     if workout.cardioMinutes > 0 {
                         Text(verbatim: copy.text("plan.workout.cardio", String(workout.cardioMinutes)))
                             .font(BBFont.face(.barlow(700), 16, relativeTo: .body)).foregroundStyle(BBColor.rose)
@@ -265,6 +298,9 @@ struct PlanWorkoutSheet: View {
                 }
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
+                // b34: a group's line is shorter than a row's usual minimum (only when a group exists, so a list
+                // without one stays as it was).
+                .environment(\.defaultMinListRowHeight, pairs.isEmpty ? minRowHeight : 0)
                 .environment(\.editMode, .constant(.active))
                 .accessibilityIdentifier("plan.workout.list")
             } else {
@@ -284,8 +320,18 @@ struct PlanWorkoutSheet: View {
                     .comicSlam(toastID)
             }
         }
+        // b34: a move's TUNE IT sheet (paper over the page, like the library's ADD sheet).
+        .loggerPaperSheet(isPresented: tune != nil, onDismiss: { tune = nil }) {
+            if let tune {
+                PlanTuneSheet(slotID: tune, routineID: routineID, explain: tuneExplainer) { withAnimation(.snappy) { reload() } }
+                    .id(tune)
+            }
+        }
         .presentationDragIndicator(.visible)
-        .onAppear(perform: reload)
+        .onAppear {
+            reload()
+            if let openTune, tune == nil { tuneExplainer = openExplainer; tune = openTune }
+        }
         .alert(copy.text("plan.refusal.failed"), isPresented: $failed) { Button(copy.text("Close")) {} }
         .accessibilityIdentifier("plan.workout")
     }
@@ -313,7 +359,9 @@ struct PlanWorkoutSheet: View {
         .padding(.horizontal, 16).padding(.top, 18).padding(.bottom, 10)
     }
 
-    private func row(_ move: PlanWorkoutMove) -> some View {
+    /// One move's card. b34: `badge` tags a linked move; `above` is the move before it (the chain key on the joint
+    /// opens that one's sheet).
+    private func card(_ move: PlanWorkoutMove, badge: SupersetBadge?, above: PlanWorkoutMove?) -> some View {
         let name = store.displayName(exerciseID: move.exerciseID, language: language)
         let cardio = PlanEditWords.isCardio(move.exerciseID, store)
         return HStack(spacing: 10) {
@@ -324,10 +372,14 @@ struct PlanWorkoutSheet: View {
                 .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(BBColor.ink, lineWidth: 2) }
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: name).font(BBFont.face(.barlow(700), 17, relativeTo: .body)).lineLimit(2)
-                Text(verbatim: words.prescription(sets: move.sets, amount: move.amount, timed: move.timed, cardio: cardio))
+                Text(verbatim: words.prescription(sets: move.sets, amount: move.amount, timed: move.timed, cardio: cardio)
+                     + (cardio ? "" : PlanTuneWords.finisherHint(move.finisherDrops)))
                     .font(BBFont.face(.mono(800), 13, relativeTo: .caption)).foregroundStyle(BBColor.dim)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            .accessibilityAction(named: Text(verbatim: copy.text("plan.tune.title"))) { open(move.id) }
+            .accessibilityIdentifier("plan.workout.tune." + move.exerciseID)
             // A List row keeps `.borderless` (a custom style could make the whole row the target), so this key is not
             // a shared key style: it cues the small key's click itself (TASK-031 allow-list).
             Button { effects.cue(.smallKey); remove(move, name: name) } label: {
@@ -342,7 +394,33 @@ struct PlanWorkoutSheet: View {
         }
         .padding(.vertical, 6).padding(.horizontal, 10)
         .bbBox(12, fill: BBColor.card, border: BBColor.line, width: 1.5)
+        .overlay(alignment: .topLeading) {
+            if let badge { PlanPairTag(tag: badge.tag).offset(x: 6, y: 2) }
+        }
+        .planTuneTap { open(move.id) }
+        // b34: the card holds its parts (the ✕ keeps its own id); VoiceOver opens TUNE IT from the move's name.
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("plan.workout.move." + move.exerciseID)
+        .overlay(alignment: .top) {
+            // b34: the chain key on the joint between this card and the one above it (4 pt above the card's top edge).
+            if let badge, badge.member > 1, let above {
+                PlanChainKey(risky: badge.risky)
+                    .planTuneTap { open(above.id) }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAction { open(above.id) }
+                    .accessibilityLabel(Text(verbatim: copy.text(
+                        "superset.link.a11y", store.displayName(exerciseID: above.exerciseID, language: language), name)))
+                    .accessibilityIdentifier("plan.workout.chain." + move.exerciseID)
+                    .offset(x: 5, y: -20)
+            }
+        }
+    }
+
+    /// b34: opens a move's TUNE IT sheet.
+    private func open(_ slot: UUID) {
+        tuneExplainer = false
+        tune = slot
     }
 
     // MARK: Edits

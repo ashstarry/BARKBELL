@@ -49,6 +49,12 @@ extension RoutineExercise: BackupModel {
         .init("targetSets", \.targetSets),
         .init("targetReps", \.targetReps),
         .init("targetKg", \.targetKg),
+        .init("supersetGroup", \.supersetGroup, missing: nil),
+        .init("supersetName", \.supersetName, missing: nil),
+        .init("supersetRestSeconds", \.supersetRestSeconds, missing: 0),
+        .init("supersetGapSeconds", \.supersetGapSeconds, missing: 0),
+        .init("finisherDrops", \.finisherDrops, missing: 0),
+        .init("finisherDropPercent", \.finisherDropPercent, missing: 20),
     ]
     static let backupLinks: [BackupLink<RoutineExercise>] = [
         .init("routineID", \.routine),
@@ -88,6 +94,12 @@ extension ExerciseEntry: BackupModel {
         .init("exerciseID", \.exerciseID),
         .init("position", \.position),
         .init("note", \.note),
+        .init("supersetGroup", \.supersetGroup, missing: nil),
+        .init("supersetName", \.supersetName, missing: nil),
+        .init("supersetRestSeconds", \.supersetRestSeconds, missing: 0),
+        .init("supersetGapSeconds", \.supersetGapSeconds, missing: 0),
+        .init("finisherDrops", \.finisherDrops, missing: 0),
+        .init("finisherDropPercent", \.finisherDropPercent, missing: 20),
     ]
     static let backupLinks: [BackupLink<ExerciseEntry>] = [
         .init("workoutID", \.workout),
@@ -106,6 +118,10 @@ extension SetEntry: BackupModel {
         .init("isPR", \.isPR),
         .init("completedAt", \.completedAt),
         .init("isFilledFromPlan", \.isFilledFromPlan, missing: false),
+        .init("assistLoad", \.assistLoad, missing: nil),
+        .init("dropKg", \.dropKg, missing: []),
+        .init("dropReps", \.dropReps, missing: []),
+        .init("dropDone", \.dropDone, missing: []),
     ]
     static let backupLinks: [BackupLink<SetEntry>] = [
         .init("exerciseID", \.exercise),
@@ -134,6 +150,16 @@ extension BodyweightEntry: BackupModel {
         .init("id", \.id),
         .init("measuredAt", \.measuredAt),
         .init("kg", \.kg),
+        .init("source", \.source),
+    ]
+}
+
+extension BodyMeasurement: BackupModel {
+    static let backupFields: [BackupField<BodyMeasurement>] = [
+        .init("id", \.id),
+        .init("kind", \.kind),
+        .init("value", \.value),
+        .init("measuredAt", \.measuredAt),
         .init("source", \.source),
     ]
 }
@@ -306,4 +332,9 @@ extension ImportBatchRecord: BackupModel {
 }
 
 /// Format 4 adds history-import batches.
-let backupTables: [BackupTable] = journalBackupTables + [.init("importBatchRecord", ImportBatchRecord.self)]
+let importBackupTables: [BackupTable] = journalBackupTables + [.init("importBatchRecord", ImportBatchRecord.self)]
+
+/// Format 5 (b29) adds height and body-fat measurements (and `SetEntry.assistLoad`, read as nil when missing).
+/// Format 6 (b34) has the same tables; it adds superset and finisher fields to routine moves and workout movements and
+/// drops to sets (all read as "none" when missing, so every older format still restores).
+let backupTables: [BackupTable] = importBackupTables + [.init("bodyMeasurement", BodyMeasurement.self)]

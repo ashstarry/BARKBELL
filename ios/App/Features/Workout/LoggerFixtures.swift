@@ -67,7 +67,12 @@ struct LoggerFixture: View {
   static let now = Date(timeIntervalSinceReferenceDate: 786_000_000)
 
   var body: some View {
-    let (session, entry) = Self.session(state, exerciseID: Self.exerciseOverride ?? "3593")
+    let exerciseID = Self.exerciseOverride ?? "3593"
+    // b29 (S3, S3b): a body-weight override (0652 pull-up, 1222 assisted chin-up) logs BW, BW+10, BW−20.
+    let movement = store.catalogue[exerciseID]?.movement
+    let (session, entry) = Self.session(
+      state, exerciseID: exerciseID, bodyweight: BodyweightLift.applies(to: movement),
+      assisted: BodyweightLift.assistsByDefault(movement))
     var model = LoggerModel.make(
       session: session, entry: entry, catalogue: { store.catalogue[$0] }, unit: .lb,
       plates: Self.plates(for: entry), deckIDs: ["2", "1", "3"], liveCards: Self.fresh.contains(state) ? [] : ["2", "1"],
@@ -130,8 +135,8 @@ struct LoggerFixture: View {
     .accessibilityIdentifier("fixture.logger." + state.rawValue)
     .sheet(isPresented: $editing) {
       LoggerNumberSheet(
-        draft: $draft, selected: .weight, failed: false, unit: .lb, timed: false, cancel: { editing = false },
-        save: { editing = false })
+        draft: $draft, selected: .weight, failed: false, unit: .lb, timed: false, bodyweight: entry.bodyweight,
+        cancel: { editing = false }, save: { editing = false })
     }
     .sheet(isPresented: $exiting) {
       TrainingExitSheet(
@@ -210,14 +215,18 @@ struct LoggerFixture: View {
   /// The time the fixture's next set should take (the mock-up's flash shows it: 1:34).
   static let setSeconds = 94
 
-  static func session(_ state: State, exerciseID: String = "3593") -> (TrainingSessionView, TrainingEntryView) {
+  static func session(_ state: State, exerciseID: String = "3593", bodyweight: Bool = false, assisted: Bool = false)
+    -> (TrainingSessionView, TrainingEntryView)
+  {
     let id = { (n: Int) in UUID(uuidString: String(format: "00000000-0000-0000-0000-%012d", n))! }
     let logged = now.addingTimeInterval(-60)
     func row(_ n: Int, _ pounds: Double, warm: Bool = false, done: Bool, pr: Bool = false,
              last: (Double, Int)? = nil) -> TrainingSetView {
-      TrainingSetView(
+      var view = TrainingSetView(
         id: id(n), kg: lb(pounds), reps: 8, isWarmup: warm, isFailed: false,
         completedAt: done ? logged : nil, isPR: pr, previousKg: last.map { lb($0.0) }, previousReps: last?.1)
+      view.assist = assisted; view.previousAssist = assisted
+      return view
     }
     let doneCount: Int
     switch state {
@@ -226,15 +235,21 @@ struct LoggerFixture: View {
     case .pr, .undo: doneCount = 3
     default: doneCount = 2
     }
+    // b29: the pull-up of mock-up S3 (BW, then BW+10 after BW+5 last time) and the assisted chin-up of S3b.
+    let loads: [Double] = !bodyweight ? [135, 205, 205, 205] : assisted ? [0, 20, 20, 15] : [0, 10, 10, 10]
+    let lasts: [(Double, Int)?] = !bodyweight ? [(135, 8), nil, (195, 8), (195, 7)]
+      : assisted ? [(0, 8), (25, 8), (25, 8), (20, 7)] : [(0, 8), nil, (5, 8), (5, 7)]
     let rows = [
-      row(1, 135, warm: true, done: doneCount > 0, last: (135, 8)),
-      row(2, 205, done: doneCount > 1, pr: true),
-      row(3, 205, done: doneCount > 2, pr: state == .pr || state == .done, last: (195, 8)),
-      row(4, 205, done: doneCount > 3, last: (195, 7)),
+      row(1, loads[0], warm: true, done: doneCount > 0, last: lasts[0]),
+      row(2, loads[1], done: doneCount > 1, pr: true, last: lasts[1]),
+      row(3, loads[2], done: doneCount > 2, pr: state == .pr || state == .done, last: lasts[2]),
+      row(4, loads[3], done: doneCount > 3, last: lasts[3]),
     ]
-    let squat = TrainingEntryView(
+    var squat = TrainingEntryView(
       id: id(100), exerciseID: exerciseID, note: fresh.contains(state) ? "" : "Rack: hole 14", rows: rows,
-      targetKg: lb(205), targetReps: 8, previousKg: lb(195), previousReps: 8, timed: false)
+      targetKg: lb(loads[1]), targetReps: 8, previousKg: lb(bodyweight ? (assisted ? 25 : 5) : 195), previousReps: 8, timed: false)
+    squat.bodyweight = bodyweight
+    squat.assistsByDefault = assisted
     let thrust = TrainingEntryView(
       id: id(200), exerciseID: "1060", note: "",
       rows: (0..<4).map { TrainingSetView(id: id(201 + $0), kg: lb(185), reps: 10, isWarmup: false, isFailed: false,
@@ -272,7 +287,7 @@ struct LoggerFixture: View {
       case .late, .chillLate: now.addingTimeInterval(-Double(setSeconds) - 138)
       default: now.addingTimeInterval(47)
       }
-    // Pack progress and today's cards (one at 25 %, two and locked at 60 %, three at 100 %).
+    // Pack progress and today's cards (one at 20 %, two and locked at 60 %, three at 80 %).
     let (progress, cards): (Double, Int) =
       switch state {
       case .ready, .firstSet, .firstSetOver, .firstSetPaused: (0, 0)
